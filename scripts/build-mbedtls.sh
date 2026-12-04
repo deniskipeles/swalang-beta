@@ -8,6 +8,9 @@ MBEDTLS_DIR="$EXT_DIR/mbedtls"
 export TFPSA_CMAKE="$MBEDTLS_DIR/tf-psa-crypto/core/CMakeLists.txt"
 
 TARGETS=("x86_64-linux-gnu.2.17" "x86_64-windows-gnu")
+if [ -n "${SWALANG_TARGETS:-}" ]; then
+    read -r -a TARGETS <<< "$SWALANG_TARGETS"
+fi
 
 restore_tfpsa_cmake() {
     if [ -f "$TFPSA_CMAKE" ]; then

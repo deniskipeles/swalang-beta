@@ -8,6 +8,9 @@ BIN_DIR="$PROJECT_ROOT/bin"
 
 # Targeting glibc 2.17 for Linux to ensure maximum portability with dlopen()
 TARGETS=("x86_64-linux-gnu.2.17" "x86_64-windows-gnu")
+if [ -n "${SWALANG_TARGETS:-}" ]; then
+    read -r -a TARGETS <<< "$SWALANG_TARGETS"
+fi
 
 mkdir -p "$EXT_DIR"
 
@@ -220,7 +223,10 @@ build_lib() {
     popd > /dev/null
 }
 
-LIBS=("mongoose") # "yyjson" "sqlite3" "cjson" "zlib" "zstd" "xz" "pcre2" "libuv")
+LIBS=("mongoose" "yyjson" "sqlite3" "cjson" "zlib" "zstd" "xz" "pcre2" "libuv")
+if [ -n "${SWALANG_LIBS:-}" ]; then
+    read -r -a LIBS <<< "$SWALANG_LIBS"
+fi
 
 for target in "${TARGETS[@]}"; do
     for lib in "${LIBS[@]}"; do

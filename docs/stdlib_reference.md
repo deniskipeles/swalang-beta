@@ -57,7 +57,13 @@ Regular expression interface using PCRE2.
 Cryptography and hashing.
 
 ### [`zlib`](stdlib/zlib.md)
-Compression/decompression.
+Deflate compression/decompression and CRC-32 checksums.
+
+### `lzma`
+XZ/LZMA compression/decompression using liblzma.
+
+### `zstd`
+Zstandard compression/decompression using libzstd.
 
 ---
 
@@ -73,6 +79,5 @@ Embedded graphics library.
 
 ## Other Modules
 
-- **`lzma`**: Compression using the LZMA algorithm.
 - **`uv`**: Low-level bindings to libuv.
 - **`yyjson`**: High-performance JSON library.

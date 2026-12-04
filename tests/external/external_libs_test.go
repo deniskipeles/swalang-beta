@@ -5,6 +5,7 @@ package external_test
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"runtime"
 	"testing"
 
@@ -22,13 +23,15 @@ func getLibPath(target, lib, baseName string) string {
 		platform = "x86_64-windows-gnu"
 	}
 
-	// Try relative to project root (from tests dir)
-	path := fmt.Sprintf("../bin/%s/%s/%s%s%s", platform, lib, prefix, baseName, ext)
-	if _, err := os.Stat(path); err == nil {
-		return path
+	wd, err := os.Getwd()
+	if err == nil {
+		root := filepath.Clean(filepath.Join(wd, "..", ".."))
+		path := filepath.Join(root, "bin", platform, lib, prefix+baseName+ext)
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
 	}
 
-	// Try relative to current dir
 	return fmt.Sprintf("bin/%s/%s/%s%s%s", platform, lib, prefix, baseName, ext)
 }
 
@@ -47,9 +50,11 @@ lib_path = %q
 try:
     lib = ffi.CDLL(lib_path)
     print("Mongoose loaded")
-    version_fn = lib.mg_version([], ffi.c_char_p)
-    v = version_fn()
-    print(f"Mongoose version: {v}")
+    mgr = ffi.malloc(8192)
+    lib.mg_mgr_init([ffi.c_void_p], None)(mgr)
+    lib.mg_mgr_free([ffi.c_void_p], None)(mgr)
+    ffi.free(mgr)
+    print("Mongoose manager lifecycle OK")
 except Exception as e:
     print(f"Error: {e}")
     raise e

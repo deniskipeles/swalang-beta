@@ -28,7 +28,10 @@ Run it with::
 import mongoose
 
 
-def handle_request(connection, request):
+def handle_request(connection, event, request):
+    if event != "HTTP_REQUEST":
+        return None
+
     print(f"received {request.method} {request.uri}")
 
     if request.method == "POST":

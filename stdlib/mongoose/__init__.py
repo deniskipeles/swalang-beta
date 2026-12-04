@@ -251,7 +251,7 @@ def url_decode(s, is_form=True):
             result_chars.append(c)
             i = i + 1
 
-    return bytes(result_chars).decode('utf-8', errors='replace')
+    return bytes(result_chars).decode('utf-8')
 
 
 def _hex_nibble(b):

@@ -29,11 +29,23 @@ import mongoose
 request_finished = False
 
 
-def handle_response(connection, response):
+def handle_response(connection, event, response):
     global request_finished
-    print("server responded")
-    print(f"body: {response.body}")
-    request_finished = True
+
+    if event == "CONNECT":
+        # mg_http_connect only opens the socket. Send the request once the
+        # TCP connection is ready.
+        mongoose.send(
+            connection,
+            "GET /api HTTP/1.0\r\nHost: localhost\r\n\r\n",
+        )
+    elif event == "RESPONSE":
+        print("server responded")
+        print(f"body: {response.body}")
+        request_finished = True
+    elif event == "ERROR":
+        print(f"connection error: {response}")
+        request_finished = True
 
 
 manager = mongoose.Manager()

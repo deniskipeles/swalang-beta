@@ -12,6 +12,7 @@ import (
 	"github.com/deniskipeles/pylearn/internal/lexer"
 	"github.com/deniskipeles/pylearn/internal/object"
 	"github.com/deniskipeles/pylearn/internal/parser"
+	"github.com/deniskipeles/pylearn/internal/stdlib/ffi3"
 	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
 )
 
@@ -98,6 +99,7 @@ func Eval(t *testing.T, input string, opts ...EvalOptions) object.Object {
 	}
 
 	mainCtx := interpreter.NewInterpreterContext(env)
+	ffi3.SetGlobalExecutionContext(mainCtx)
 	evaluated := interpreter.Eval(program, mainCtx)
 
 	if errObj, ok := evaluated.(*object.Error); ok {

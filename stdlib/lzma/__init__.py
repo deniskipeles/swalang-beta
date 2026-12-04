@@ -23,7 +23,12 @@ def _load_library_with_fallbacks(base_name):
     elif platform == 'darwin':
         candidates = ['liblzma.5.dylib', 'liblzma.dylib']
     else: # Linux and other Unix-like
-        candidates = ['liblzma.so.5', 'liblzma.so']
+        candidates = [
+            'bin/x86_64-linux/xz/liblzma.so.5',
+            'bin/x86_64-linux/xz/liblzma.so',
+            'liblzma.so.5',
+            'liblzma.so',
+        ]
 
     last_error = None
     for name in candidates:

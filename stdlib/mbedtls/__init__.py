@@ -533,8 +533,6 @@ class AES_GCM:
         try:
             _check(_gcm_crypt_and_tag(self._ctx, MBEDTLS_ENCRYPT, len(pt), iv, len(iv), aad, len(aad), pt, out, tag_len, tag), "gcm_crypt_and_tag")
             return (ffi.buffer_to_bytes(out, len(pt)), ffi.buffer_to_bytes(tag, tag_len))
-        except Exception as e:
-            pass
         finally:
             ffi.free(out)
             ffi.free(tag)
@@ -550,8 +548,6 @@ class AES_GCM:
         try:
             _check(_gcm_auth_decrypt(self._ctx, len(ct), iv, len(iv), aad, len(aad), tag, len(tag), ct, out), "gcm_auth_decrypt")
             return ffi.buffer_to_bytes(out, len(ct))
-        except Exception as e:
-            pass
         finally:
             ffi.free(out)
 
