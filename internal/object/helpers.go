@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 
 	"github.com/deniskipeles/pylearn/internal/constants"
@@ -137,10 +138,34 @@ func NewError(errorClassName string, format string, args ...interface{}) *Error 
 			panic(fmt.Sprintf(constants.HELPER_NEW_ERROR_CRITICAL_EXCEPTION_NOT_FOUND, fmt.Sprintf(format, args...)))
 		}
 	}
+	message := fmt.Sprintf(format, args...)
+	prefix := errorClassName + ": "
+	if strings.HasPrefix(message, prefix) {
+		message = message[len(prefix):]
+	}
 	return &Error{
-		Message:    fmt.Sprintf(format, args...),
+		Message:    message,
 		ErrorClass: errCls,
 	}
+}
+
+// AsExceptionInstance returns the user-facing exception instance for an Error.
+// Builtin errors are not constructed through a class call, so synthesize one
+// with the message stored in args to match Python's exception objects.
+func AsExceptionInstance(err *Error) Object {
+	if err == nil {
+		return NULL
+	}
+	if err.Instance != nil {
+		return err.Instance
+	}
+	cls := err.ErrorClass
+	if cls == nil {
+		cls = ExceptionClass
+	}
+	inst := &Instance{Class: cls, Env: NewEnvironment()}
+	inst.Env.Set(constants.EXCEPTION_ARGS_ATTR, &Tuple{Elements: []Object{NewString(err.Message)}})
+	return inst
 }
 
 // NewErrorWithLocation creates a new Error object including line/column.
@@ -389,6 +414,8 @@ func IsInstance(ctx ExecutionContext, obj Object, classinfo Object) (bool, Objec
 			return false, NewError(constants.InternalError, constants.HELPER_IS_INSTANCE_INTERNAL_NIL_STOP_ITERATION_CLASS)
 		}
 		objClass = o.ErrorClass
+	case ClassProvider:
+		objClass = o.GetClass()
 	default:
 		// For built-in types like Integer, String, they don't have a *Class object yet.
 		// They can't be instances of our defined exception classes.
@@ -762,6 +789,10 @@ func CallGetAttr(ctx ExecutionContext, obj Object, attrName string, tokenForErro
 }
 
 // IsCallable checks if a Pylearn object can be called.
+type CallableObject interface {
+	IsCallable() bool
+}
+
 func IsCallable(obj Object) bool {
 	switch obj.(type) {
 	case *Function, *Builtin, *BoundMethod, *Class: // Classes are callable (constructors)
@@ -774,6 +805,8 @@ func IsCallable(obj Object) bool {
 			}
 		}
 		return false
+	case CallableObject:
+		return obj.(CallableObject).IsCallable()
 	default:
 		// Check if it's an AttributeGetter that has __call__
 		if getter, ok := obj.(AttributeGetter); ok {

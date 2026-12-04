@@ -138,6 +138,7 @@ _SERVE_OPTS_SIZE = 64   # padded generously
 
 def _make_serve_opts(root_dir, extra_headers="", mime_types="", page404=""):
     opts = ffi.malloc(_SERVE_OPTS_SIZE)
+    ffi.memset(opts, 0, _SERVE_OPTS_SIZE)
     bufs = []
 
     def _put_str(offset, s):
@@ -280,8 +281,7 @@ class HttpMessage:
       offset  64 : headers[0..29], each header = name(16) + value(16) = 32 bytes
       offset 1024: body
       offset 1040: head     (request + headers)
-      offset 1056: chunk
-      offset 1072: message  (request + headers + body)
+      offset 1056: message  (request + headers + body)
     """
     def __init__(self, ptr):
         self.ptr = ptr
@@ -328,9 +328,7 @@ class HttpMessage:
     @property
     def head(self):      return _read_mg_str(self.ptr, 1040)
     @property
-    def chunk(self):     return _read_mg_str(self.ptr, 1056)
-    @property
-    def message(self):   return _read_mg_str(self.ptr, 1072)
+    def message(self):   return _read_mg_str(self.ptr, 1056)
 
     def match_uri(self, glob):
         """
@@ -634,7 +632,7 @@ def ws_upgrade(conn_ptr, http_msg, extra_headers=""):
     _mg_ws_upgrade(conn_ptr, http_msg.ptr, extra_headers.encode('utf-8'))
 
 
-def http_serve_dir(conn_ptr, http_msg, root_dir, extra_headers="", mime_types="", page404=""):
+def http_serve_dir(conn_ptr, http_msg, root_dir, extra_headers="", mime_types="", page404="", url_prefix=""):
     """
     Serve a file from `root_dir` matching the request URI via Mongoose's
     built-in static file server (handles Range, ETag, Gzip, MIME types).
@@ -643,15 +641,34 @@ def http_serve_dir(conn_ptr, http_msg, root_dir, extra_headers="", mime_types=""
                     "Cache-Control: max-age=3600\r\n"
     mime_types    — extra MIME overrides, e.g. "wasm=application/wasm"
     page404       — path inside root_dir to serve for 404s, e.g. "404.html"
+    url_prefix    — optional mount prefix removed from the URI before lookup
     """
     opts_ptr, bufs = _make_serve_opts(root_dir, extra_headers, mime_types, page404)
+    uri_buf = None
+    old_uri_ptr = None
+    old_uri_len = 0
     try:
-        _mg_http_serve_dir(conn_ptr, http_msg.ptr, opts_ptr)
-    except Exception:
-        pass
-    finally:
-        _free_serve_opts(opts_ptr, bufs)
+        if url_prefix and http_msg.uri.startswith(url_prefix):
+            new_uri = http_msg.uri[len(url_prefix):]
+            if not new_uri.startswith("/"):
+                new_uri = "/" + new_uri
+            if not new_uri:
+                new_uri = "/"
+            encoded = new_uri.encode('utf-8') + b'\x00'
+            uri_buf = ffi.malloc(len(encoded))
+            ffi.memcpy(uri_buf, ffi.addressof(encoded), len(encoded))
+            old_uri_ptr = ffi.read_memory_with_offset(http_msg.ptr, 16, ffi.c_void_p)
+            old_uri_len = ffi.read_memory_with_offset(http_msg.ptr, 24, ffi.c_uint64)
+            ffi.write_memory_with_offset(http_msg.ptr, 16, ffi.c_void_p, uri_buf)
+            ffi.write_memory_with_offset(http_msg.ptr, 24, ffi.c_uint64, len(new_uri))
 
+        _mg_http_serve_dir(conn_ptr, http_msg.ptr, opts_ptr)
+    finally:
+        if uri_buf is not None:
+            ffi.write_memory_with_offset(http_msg.ptr, 16, ffi.c_void_p, old_uri_ptr)
+            ffi.write_memory_with_offset(http_msg.ptr, 24, ffi.c_uint64, old_uri_len)
+            ffi.free(uri_buf)
+        _free_serve_opts(opts_ptr, bufs)
 
 def http_serve_file(conn_ptr, http_msg, file_path, extra_headers="", mime_types=""):
     """Serve a single specific file."""

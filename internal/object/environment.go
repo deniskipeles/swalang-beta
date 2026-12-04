@@ -111,6 +111,15 @@ func (e *Environment) Items() map[string]Object {
 	return items
 }
 
+// Root returns the outermost environment in the scope chain.
+func (e *Environment) Root() *Environment {
+	root := e
+	for root.outer != nil {
+		root = root.outer
+	}
+	return root
+}
+
 // RegisterGlobal marks a name as global for the current scope.
 func (e *Environment) RegisterGlobal(name string) {
 	e.globalNames[name] = true

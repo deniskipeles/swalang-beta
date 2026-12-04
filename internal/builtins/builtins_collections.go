@@ -48,7 +48,7 @@ func pyLenFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 				// This case is for object.Instance having a Pylearn-defined __len__
 				result = object.ApplyBoundMethod(ctx, boundInstanceMethod, []object.Object{}, object.NoToken)
 			} else {
-				return object.NewError(constants.TypeError, constants.BuiltinsCollectionsLenAttrNotCallable, lenMethodObj.Type())
+				result = ctx.Execute(lenMethodObj)
 			}
 
 			if object.IsError(result) {

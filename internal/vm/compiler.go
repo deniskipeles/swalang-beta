@@ -48,6 +48,7 @@ type LoopContext struct {
 type Bytecode struct {
 	Instructions Instructions
 	Constants    []object.Object
+	GlobalNames  map[string]int
 }
 
 // EmittedInstruction helps track positions for optimizations or patching later
@@ -86,6 +87,14 @@ func NewCompiler() *Compiler {
 	for i, name := range builtinNames {
 		symbolTable.DefineBuiltin(i, name) // Use the index 'i'
 	}
+	exceptionNames := make([]string, 0, len(object.BuiltinExceptionClasses))
+	for name := range object.BuiltinExceptionClasses {
+		exceptionNames = append(exceptionNames, name)
+	}
+	sort.Strings(exceptionNames)
+	for _, name := range exceptionNames {
+		symbolTable.Define(name)
+	}
 	// --- END FIX ---
 
 	return &Compiler{
@@ -119,8 +128,37 @@ func (c *Compiler) leaveLoop() *LoopContext {
 // NewWithState allows creating a compiler with existing state (useful for REPL).
 // func NewWithState(s *SymbolTable, constants []object.Object) *Compiler { ... } // TODO if needed
 
+func literalDefaultValue(expr ast.Expression) object.Object {
+	switch value := expr.(type) {
+	case *ast.IntegerLiteral:
+		return &object.Integer{Value: value.Value}
+	case *ast.FloatLiteral:
+		return &object.Float{Value: value.Value}
+	case *ast.StringLiteral:
+		return &object.String{Value: value.Value}
+	case *ast.BooleanLiteral:
+		return object.NativeBoolToBooleanObject(value.Value)
+	case *ast.NilLiteral:
+		return object.NULL
+	default:
+		return nil
+	}
+}
+
 // --- compileFunction Helper ---
 // Returns core.CompiledFunction and Symbols
+func classBodyAssignment(stmt ast.Statement) (*ast.AssignStatement, bool) {
+	switch s := stmt.(type) {
+	case *ast.AssignStatement:
+		return s, true
+	case *ast.ExpressionStatement:
+		if assign, ok := s.Expression.(*ast.AssignStatement); ok {
+			return assign, true
+		}
+	}
+	return nil, false
+}
+
 func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*CompiledFunction, []Symbol, error) {
 	c.enterScope()
 	if name != "" {
@@ -128,9 +166,31 @@ func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*Com
 	}
 
 	numParams := len(node.Parameters)
-	// Define parameters in the new scope's symbol table
+	paramNames := make([]string, 0, numParams)
+	defaults := make([]object.Object, 0, numParams)
 	for _, p := range node.Parameters {
 		c.symbolTable.Define(p.Name.Value)
+		paramNames = append(paramNames, p.Name.Value)
+		if p.DefaultValue == nil {
+			defaults = append(defaults, nil)
+			continue
+		}
+		defaultValue := literalDefaultValue(p.DefaultValue)
+		if defaultValue == nil {
+			c.leaveScope()
+			return nil, nil, fmt.Errorf("default value for parameter %s must be a literal", p.Name.Value)
+		}
+		defaults = append(defaults, defaultValue)
+	}
+	varArgName := ""
+	if node.VarArgParam != nil {
+		varArgName = node.VarArgParam.Value
+		c.symbolTable.Define(varArgName)
+	}
+	kwArgName := ""
+	if node.KwArgParam != nil {
+		kwArgName = node.KwArgParam.Value
+		c.symbolTable.Define(kwArgName)
 	}
 
 	// Compile the function body
@@ -150,16 +210,133 @@ func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*Com
 
 	freeSymbols := c.symbolTable.FreeSymbols
 	numLocals := c.symbolTable.numDefinitions
+	localNames := make([]string, numLocals)
+	for name, symbol := range c.symbolTable.store {
+		if symbol.Scope == LocalScope {
+			localNames[symbol.Index] = name
+		}
+	}
 	instructions := c.leaveScope()
 
 	// Create the shared core.CompiledFunction object
-	compiledFn := &CompiledFunction{ // Use core.CompiledFunction
+	compiledFn := &CompiledFunction{
 		Instructions:  instructions,
 		NumLocals:     numLocals,
-		NumParameters: numParams, // Number of params defined in AST
+		NumParameters: numParams,
 		Name:          name,
+		ParamNames:    paramNames,
+		LocalNames:    localNames,
+		Defaults:      defaults,
+		VarArgName:    varArgName,
+		KwArgName:     kwArgName,
 	}
 	return compiledFn, freeSymbols, nil
+}
+
+func (c *Compiler) compileAugmentedOperator(operator string) (Opcode, bool) {
+	switch operator {
+	case "+=":
+		return OpAdd, true
+	case "-=":
+		return OpSubtract, true
+	case "*=":
+		return OpMultiply, true
+	case "/=":
+		return OpDivide, true
+	case "%=":
+		return OpModulo, true
+	default:
+		return 0, false
+	}
+}
+
+// compileAssignment emits code for both simple and augmented assignments.
+// The target is compiled after the current value for augmented assignments so
+// that index/attribute targets are evaluated only once.
+func (c *Compiler) compileAssignment(target ast.Expression, operator string, value ast.Expression) error {
+	augOp, isAugmented := c.compileAugmentedOperator(operator)
+	if operator != "=" && !isAugmented {
+		return fmt.Errorf("unsupported assignment operator: %s", operator)
+	}
+
+	compileValue := func() error {
+		if err := c.Compile(value); err != nil {
+			return err
+		}
+		if isAugmented {
+			c.emit(augOp)
+		}
+		return nil
+	}
+
+	switch targetNode := target.(type) {
+	case *ast.Identifier:
+		var symbol Symbol
+		if isAugmented {
+			resolved, ok := c.symbolTable.Resolve(targetNode.Value)
+			if !ok {
+				return fmt.Errorf("undefined variable: %s", targetNode.Value)
+			}
+			symbol = resolved
+			c.loadSymbol(symbol)
+		} else {
+			symbol = c.symbolTable.Define(targetNode.Value)
+		}
+		if err := compileValue(); err != nil {
+			return err
+		}
+		c.storeSymbol(symbol)
+
+	case *ast.DotExpression:
+		if err := c.Compile(targetNode.Left); err != nil {
+			return fmt.Errorf("error compiling object for attribute assignment: %w", err)
+		}
+		if isAugmented {
+			nameIndex := c.addConstant(&object.String{Value: targetNode.Identifier.Value})
+			c.emit(OpGetAttribute, nameIndex)
+		}
+		if err := compileValue(); err != nil {
+			return err
+		}
+		nameIndex := c.addConstant(&object.String{Value: targetNode.Identifier.Value})
+		c.emit(OpSetAttribute, nameIndex)
+
+	case *ast.IndexExpression:
+		if err := c.Compile(targetNode.Left); err != nil {
+			return fmt.Errorf("error compiling collection for index assignment: %w", err)
+		}
+		if err := c.Compile(targetNode.Index); err != nil {
+			return fmt.Errorf("error compiling index for index assignment: %w", err)
+		}
+		if isAugmented {
+			c.emit(OpDup2)
+			c.emit(OpIndex)
+		}
+		if err := compileValue(); err != nil {
+			return err
+		}
+		c.emit(OpSetIndex)
+
+	case *ast.TupleLiteral:
+		if isAugmented {
+			return fmt.Errorf("augmented assignment cannot target a tuple")
+		}
+		if err := c.Compile(value); err != nil {
+			return err
+		}
+		c.emit(OpUnpackSequence, len(targetNode.Elements))
+		for i := 0; i < len(targetNode.Elements); i++ {
+			identifier, ok := targetNode.Elements[i].(*ast.Identifier)
+			if !ok {
+				return fmt.Errorf("cannot assign to %T in tuple target", targetNode.Elements[i])
+			}
+			c.storeSymbol(c.symbolTable.Define(identifier.Value))
+		}
+
+	default:
+		return fmt.Errorf("invalid assignment target: cannot assign to %T", target)
+	}
+	return nil
 }
 
 // Compile is the main entry point for compilation
@@ -187,25 +364,16 @@ func (c *Compiler) Compile(node ast.Node) error {
 		}
 
 	case *ast.ExpressionStatement:
-		// --- BEGIN FIX ---
-		// Check if the expression is an assignment (Infix with '=')
-		isAssignment := false
-		if infixExpr, ok := node.Expression.(*ast.InfixExpression); ok {
-			if infixExpr.Operator == "=" {
-				isAssignment = true
-			}
-		}
+		_, isAssignment := node.Expression.(*ast.AssignStatement)
 
-		err := c.Compile(node.Expression) // Compile the inner expression
+		err := c.Compile(node.Expression)
 		if err != nil {
 			return err
 		}
 
-		// Pop the result ONLY if it wasn't an assignment expression
 		if !isAssignment {
 			c.emit(OpPop)
 		}
-		// --- END FIX ---
 
 	// --- Literals ---
 	case *ast.IntegerLiteral:
@@ -245,6 +413,8 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.emit(OpMinus)
 		case "+":
 			c.emit(OpPos) // Added OpPos
+		case "~":
+			c.emit(OpBitwiseNot)
 		case "!":
 			c.emit(OpBang) // Logical not
 		case "not":
@@ -252,6 +422,21 @@ func (c *Compiler) Compile(node ast.Node) error {
 		default:
 			return fmt.Errorf("unknown prefix operator: %s", node.Operator)
 		}
+
+	case *ast.TernaryExpression:
+		if err := c.Compile(node.Condition); err != nil {
+			return err
+		}
+		jumpNotTruthyPos := c.emit(OpJumpNotTruthy, 9999)
+		if err := c.Compile(node.ValueIfTrue); err != nil {
+			return err
+		}
+		jumpEndPos := c.emit(OpJump, 9999)
+		c.changeOperand(jumpNotTruthyPos, 0, len(c.currentInstructions()))
+		if err := c.Compile(node.ValueIfFalse); err != nil {
+			return err
+		}
+		c.changeOperand(jumpEndPos, 0, len(c.currentInstructions()))
 
 	case *ast.InfixExpression:
 		// --- BEGIN FIX ---
@@ -454,6 +639,20 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.emit(OpDivide)
 		case "%":
 			c.emit(OpModulo)
+		case "//":
+			c.emit(OpFloorDivide)
+		case "**":
+			c.emit(OpPower)
+		case "&":
+			c.emit(OpBitAnd)
+		case "|":
+			c.emit(OpBitOr)
+		case "^":
+			c.emit(OpBitXor)
+		case "<<":
+			c.emit(OpShiftLeft)
+		case ">>":
+			c.emit(OpShiftRight)
 		case "==":
 			c.emit(OpEqual)
 		case "!=":
@@ -471,6 +670,10 @@ func (c *Compiler) Compile(node ast.Node) error {
 		case "not in":
 			c.emit(OpIn)   // First, check if it's 'in'
 			c.emit(OpBang) // Then, negate the result
+		case "is":
+			c.emit(OpIs)
+		case "is not":
+			c.emit(OpIsNot)
 		default:
 			// Should not happen if '=' is handled above
 			return fmt.Errorf("unknown infix operator (post-assignment check): %s", node.Operator)
@@ -491,6 +694,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 			return err
 		}
 		c.storeSymbol(symbol) // Emits appropriate Set instruction
+
+	case *ast.AssignStatement:
+		return c.compileAssignment(node.Target, node.Operator, node.Value)
 
 	case *ast.IfStatement:
 		// --- Compile IF part ---
@@ -658,6 +864,21 @@ func (c *Compiler) Compile(node ast.Node) error {
 		}
 		c.emit(OpHash, len(node.Pairs)) // Emit with number of key-value PAIRS
 
+	case *ast.SliceExpression:
+		if err := c.Compile(node.Left); err != nil {
+			return err
+		}
+		for _, part := range []ast.Expression{node.Start, node.Stop, node.Step} {
+			if part == nil {
+				c.emit(OpNull)
+				continue
+			}
+			if err := c.Compile(part); err != nil {
+				return err
+			}
+		}
+		c.emit(OpSlice)
+
 	case *ast.IndexExpression: // e.g., my_list[index]
 		err := c.Compile(node.Left) // Collection
 		if err != nil {
@@ -680,17 +901,43 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 	// --- Function Calls ---
 	case *ast.CallExpression:
-		err := c.Compile(node.Function) // Compile the callable object
-		if err != nil {
+		if err := c.Compile(node.Function); err != nil {
 			return err
 		}
-		for _, arg := range node.Arguments { // Compile arguments
-			err := c.Compile(arg)
-			if err != nil {
+
+		positional := make([]ast.Expression, 0, len(node.Arguments))
+		keywords := make([]*ast.KeywordArgument, 0)
+		for _, arg := range node.Arguments {
+			switch value := arg.(type) {
+			case *ast.KeywordArgument:
+				keywords = append(keywords, value)
+			case *ast.StarredArgument:
+				return fmt.Errorf("starred arguments are not supported by the VM yet")
+			default:
+				positional = append(positional, arg)
+			}
+		}
+
+		for _, arg := range positional {
+			if err := c.Compile(arg); err != nil {
 				return err
 			}
 		}
-		c.emit(OpCall, len(node.Arguments)) // Emit call with argument count
+
+		if len(keywords) == 0 {
+			c.emit(OpCall, len(positional))
+			break
+		}
+
+		for _, keyword := range keywords {
+			nameIndex := c.addConstant(&object.String{Value: keyword.Name.Value})
+			c.emit(OpConstant, nameIndex)
+			if err := c.Compile(keyword.Value); err != nil {
+				return err
+			}
+		}
+		c.emit(OpHash, len(keywords))
+		c.emit(OpCallKw, len(positional))
 
 	// --- Imports ---
 	case *ast.ImportStatement:
@@ -701,6 +948,27 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// Assume import pushes the module object onto the stack.
 		symbol := c.symbolTable.Define(moduleName)
 		c.storeSymbol(symbol) // Store the module object
+
+	case *ast.LambdaLiteral:
+		body := &ast.BlockStatement{
+			Statements: []ast.Statement{
+				&ast.ReturnStatement{ReturnValue: node.Body},
+			},
+		}
+		literal := &ast.FunctionLiteral{
+			Token:      node.Token,
+			Parameters: node.Parameters,
+			Body:       body,
+		}
+		compiledFn, freeSymbols, err := c.compileFunction(literal, "<lambda>")
+		if err != nil {
+			return err
+		}
+		fnConstIdx := c.addConstant(compiledFn)
+		for _, s := range freeSymbols {
+			c.loadSymbol(s)
+		}
+		c.emit(OpClosure, fnConstIdx, len(freeSymbols))
 
 	// --- Placeholders for unsupported/complex features ---
 	case *ast.FunctionLiteral: // Standalone functions or lambdas
@@ -730,7 +998,15 @@ func (c *Compiler) Compile(node ast.Node) error {
 		c.emit(OpConstant, nameConstIdx)
 		// Stack Runtime Goal: [..., ClassNameString]
 
+		for _, base := range node.Superclasses {
+			if err := c.Compile(base); err != nil {
+				return fmt.Errorf("error compiling base class %s: %w", base.Value, err)
+			}
+		}
+
+		classSymbol := c.symbolTable.Define(className)
 		numMethods := 0
+		numClassVars := 0
 		// Compile methods defined in the body
 		fmt.Printf(">>> Compiler: Starting method compilation for class %s\n", className)
 		for _, stmt := range node.Body.Statements {
@@ -769,16 +1045,40 @@ func (c *Compiler) Compile(node ast.Node) error {
 					c.emit(OpConstant, methodNameIdx)
 					// Stack Runtime Goal: [..., ClassNameString, ..., MethodNameString]
 
+					for _, decorator := range fnLit.Decorators {
+						if err := c.Compile(decorator); err != nil {
+							return fmt.Errorf("error compiling decorator for method %s: %w", methodName, err)
+						}
+					}
+
 					// 2. Emit OpClosure for the method (pushes vm.Closure at runtime)
 					fmt.Printf("    Emitting OpClosure for method '%s' (fnIdx %d, free %d)\n", methodName, fnConstIdx, len(freeSymbols))
 					c.emit(OpClosure, fnConstIdx, len(freeSymbols))
+					for range fnLit.Decorators {
+						c.emit(OpCall, 1)
+					}
 					// Stack Runtime Goal: [..., ClassNameString, ..., MethodNameString, methodVmClosure]
 
 					numMethods++
 				} else {
-					// Handle non-function definitions if needed (e.g., class variables)
-					fmt.Printf("Warning: Compiler ignoring non-method LetStatement in class body: %s = %T\n", letStmt.Name.Value, letStmt.Value)
+					if err := c.Compile(letStmt.Value); err != nil {
+						return fmt.Errorf("error compiling class variable %s: %w", letStmt.Name.Value, err)
+					}
+					varNameIdx := c.addConstant(&object.String{Value: letStmt.Name.Value})
+					c.emit(OpConstant, varNameIdx)
+					numClassVars++
 				}
+			} else if assignStmt, ok := classBodyAssignment(stmt); ok {
+				if ident, ok := assignStmt.Target.(*ast.Identifier); ok && assignStmt.Operator == "=" {
+					if err := c.Compile(assignStmt.Value); err != nil {
+						return fmt.Errorf("error compiling class variable %s: %w", ident.Value, err)
+					}
+					varNameIdx := c.addConstant(&object.String{Value: ident.Value})
+					c.emit(OpConstant, varNameIdx)
+					numClassVars++
+					continue
+				}
+				fmt.Printf("Warning: Compiler ignoring statement in class body: %T\n", stmt)
 			} else if _, isPass := stmt.(*ast.PassStatement); !isPass {
 				// Handle other statements (like docstrings) if needed, or ignore/warn
 				fmt.Printf("Warning: Compiler ignoring non-assignment/non-def/non-pass statement in class body: %T\n", stmt)
@@ -788,11 +1088,10 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		// Emit OpBuildClass (operand is number of methods pushed)
 		fmt.Printf(">>> Compiler: Emitting OpBuildClass(%d)\n", numMethods)
-		c.emit(OpBuildClass, numMethods)
+		c.emit(OpBuildClass, numMethods, numClassVars, len(node.Superclasses))
 		// Stack Runtime Goal after OpBuildClass: [..., VmClassObject]
 
 		// Store the resulting Class object in the outer scope
-		classSymbol := c.symbolTable.Define(className) // Define class name in outer scope
 		fmt.Printf(">>> Compiler: Storing class %s using symbol %+v\n", className, classSymbol)
 		c.storeSymbol(classSymbol) // Emit OpSetGlobal/Local
 
@@ -860,8 +1159,8 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.emit(OpUnpackSequence, numVars)
 			// Stack: [..., iterator_object, var_N, ..., var_1, var_0]
 
-			// 6a. Store unpacked variables in reverse order
-			for i := numVars - 1; i >= 0; i-- {
+			for i := 0; i < numVars; i++ {
+
 				symbol := c.symbolTable.Define(node.Variables[i].Value)
 				c.storeSymbol(symbol)
 			}
@@ -950,6 +1249,14 @@ func (c *Compiler) Compile(node ast.Node) error {
 	// 	// Requires OpSetupExcept, OpPopBlock, complex jump patching
 	// 	return fmt.Errorf("compilation for 'try...except' not yet implemented")
 
+	case *ast.RaiseStatement:
+		if node.Exception != nil {
+			if err := c.Compile(node.Exception); err != nil {
+				return err
+			}
+		}
+		c.emit(OpRaise)
+
 	case *ast.TryStatement:
 		// --- Compile Try Block ---
 		// 1. Emit OpPushExceptionHandler with placeholder targets
@@ -991,13 +1298,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 				var jumpToNextHandlerPos = -1
 
 				if handler.Type != nil {
-					// --- Type Matching Logic ---
-					// a. Push the expected exception type onto the stack
-					//    This usually involves loading a class (global/builtin)
-					err := c.Compile(handler.Type)
-					if err != nil {
-						return err
-					}
 
 					// b. We need the VM to perform the check. Let's assume the VM implicitly
 					//    checks the pushed type against the caught exception (which is below it).
@@ -1022,12 +1322,12 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 					//    *** Let's stick to the linear check: ***
 					//    Assume exception is on stack [..., exc_obj]
-					err = c.Compile(handler.Type) // Compile type class. Stack: [..., exc_obj, TypeClass]
+					c.emit(OpDup)
+					err = c.Compile(handler.Type) // Compile type class. Stack: [..., exc_obj, exc_obj, TypeClass]
 					if err != nil {
 						return err
 					}
-					c.emit(OpSwap)       // Stack: [..., TypeClass, exc_obj] - Need OpSwap! Add it.
-					c.emit(OpIsInstance) // Needs OpIsInstance! Add it. Pops both, pushes bool.
+					c.emit(OpIsInstance) // Pops TypeClass and the duplicate exception, leaving the original exception.
 					// Stack: [..., bool_result]
 					jumpToNextHandlerPos = c.emit(OpJumpNotTruthy, 9999) // Jumps if NO match
 					// If matched: Stack: [] (OpJumpNotTruthy pops)
@@ -1123,6 +1423,7 @@ func (c *Compiler) Bytecode() *Bytecode {
 	return &Bytecode{
 		Instructions: c.scopes[c.scopeIndex].instructions,
 		Constants:    c.constants,
+		GlobalNames:  c.symbolTable.OuterMost().globalNames,
 	}
 }
 
@@ -1429,7 +1730,10 @@ func (c *Compiler) loadSymbol(s Symbol) {
 		c.emit(OpGetBuiltin, s.Index)
 	case FreeScope:
 		c.emit(OpGetFree, s.Index)
-	// case FunctionScope: - Represents the function name itself? Usually handled differently.
+	case FunctionScope:
+		c.emit(OpGetCurrentClosure)
+	case ParentLocalScope:
+		c.emit(OpGetParentLocal, s.Index)
 	default:
 		// Should not happen if symbol table is correct
 		panic(fmt.Sprintf("Unknown symbol scope: %s for %s", s.Scope, s.Name))
@@ -1464,11 +1768,12 @@ type Symbol struct {
 type SymbolScope string
 
 const (
-	GlobalScope   SymbolScope = "GLOBAL"
-	LocalScope    SymbolScope = "LOCAL"
-	BuiltinScope  SymbolScope = "BUILTIN"
-	FreeScope     SymbolScope = "FREE"
-	FunctionScope SymbolScope = "FUNCTION" // For the function's own name
+	GlobalScope      SymbolScope = "GLOBAL"
+	LocalScope       SymbolScope = "LOCAL"
+	BuiltinScope     SymbolScope = "BUILTIN"
+	FreeScope        SymbolScope = "FREE"
+	FunctionScope    SymbolScope = "FUNCTION" // For the function's own name
+	ParentLocalScope SymbolScope = "PARENT_LOCAL"
 )
 
 // SymbolTable manages symbols for a single scope.
@@ -1477,6 +1782,7 @@ type SymbolTable struct {
 	store          map[string]Symbol // Symbols defined in *this* scope
 	numDefinitions int               // Count of symbols defined *in this scope*
 	FreeSymbols    []Symbol          // List of free variables used in this scope
+	globalNames    map[string]int    // Names defined in the outermost scope
 }
 
 // Add necessary getters/methods to SymbolTable if fields aren't exported
@@ -1507,7 +1813,7 @@ func (s *SymbolTable) Store() map[string]Symbol {
 func NewSymbolTable() *SymbolTable {
 	s := make(map[string]Symbol)
 	free := []Symbol{}
-	return &SymbolTable{store: s, FreeSymbols: free}
+	return &SymbolTable{store: s, FreeSymbols: free, globalNames: make(map[string]int)}
 }
 
 // NewEnclosedSymbolTable creates a nested symbol table.
@@ -1535,6 +1841,9 @@ func (s *SymbolTable) Define(name string) Symbol {
 	}
 	symbol = Symbol{Name: name, Scope: scope, Index: s.numDefinitions}
 	s.store[name] = symbol
+	if scope == GlobalScope {
+		s.globalNames[name] = symbol.Index
+	}
 	s.numDefinitions++
 	// // --- ADD DEBUG ---
 	// fmt.Printf("<<< DEFINE >>> Name=%s, Scope=%s, Index=%d, Table=%p\n", name, symbol.Scope, symbol.Index, s)
@@ -1544,6 +1853,12 @@ func (s *SymbolTable) Define(name string) Symbol {
 }
 
 // DefineBuiltin defines a built-in name (always in the outermost/global scope ideally).
+func (s *SymbolTable) DefineWithScope(name string, scope SymbolScope, index int) Symbol {
+	symbol := Symbol{Name: name, Scope: scope, Index: index}
+	s.store[name] = symbol
+	return symbol
+}
+
 func (s *SymbolTable) DefineBuiltin(index int, name string) Symbol {
 	symbol := Symbol{Name: name, Scope: BuiltinScope, Index: index}
 	s.store[name] = symbol // Store in the current table (assumed global for builtins)

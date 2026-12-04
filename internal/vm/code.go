@@ -59,16 +59,24 @@ const (
 	OpFalse                  // Push False object
 	OpNull                   // Push Null object (None)
 	OpDup
+	OpDup2 // Duplicate the top two stack values
 
 	// --- Stack Manipulation ---
 	OpPop // Pop the top element
 
 	// --- Arithmetic Operations ---
-	OpAdd      // TOS1 + TOS -> Push result
-	OpSubtract // TOS1 - TOS -> Push result
-	OpMultiply // TOS1 * TOS -> Push result
-	OpDivide   // TOS1 / TOS -> Push result (potentially float)
-	OpModulo   // TOS1 % TOS -> Push result
+	OpAdd         // TOS1 + TOS -> Push result
+	OpSubtract    // TOS1 - TOS -> Push result
+	OpMultiply    // TOS1 * TOS -> Push result
+	OpDivide      // TOS1 / TOS -> Push result (potentially float)
+	OpModulo      // TOS1 % TOS -> Push result
+	OpFloorDivide // TOS1 // TOS -> Push result
+	OpPower       // TOS1 ** TOS -> Push result
+	OpBitAnd      // TOS1 & TOS -> Push result
+	OpBitOr       // TOS1 | TOS -> Push result
+	OpBitXor      // TOS1 ^ TOS -> Push result
+	OpShiftLeft   // TOS1 << TOS -> Push result
+	OpShiftRight  // TOS1 >> TOS -> Push result
 
 	// --- Comparison Operations ---
 	OpEqual            // TOS1 == TOS -> Push Boolean
@@ -78,14 +86,17 @@ const (
 	OpLesserThan       // TOS1 < TOS -> Push Boolean (Added for completeness)
 	OpLesserThanEqual  // TOS1 <= TOS -> Push Boolean (Added for completeness)
 	OpIn               // TOS is in TOS1 -> Push Boolean
+	OpIs               // TOS1 is TOS -> Push Boolean
+	OpIsNot            // TOS1 is not TOS -> Push Boolean
 
 	// --- Logical Operations ---
 	// 'and'/'or' are handled via jumps, 'not' uses OpBang
 	OpBang // !TOS -> Push Boolean (Logical NOT)
 
 	// --- Prefix Operations ---
-	OpMinus // -TOS -> Push result (Unary minus)
-	OpPos   // +TOS -> Push result (Unary plus)
+	OpMinus      // -TOS -> Push result (Unary minus)
+	OpPos        // +TOS -> Push result (Unary plus)
+	OpBitwiseNot // ~TOS -> Push result
 
 	// --- Jumps ---
 	OpJump          // Unconditional jump (offset uint16)
@@ -94,16 +105,18 @@ const (
 	// OpJumpIfTrue  // Pop TOS; Jump if truthy (offset uint16) - Alternative/optional
 
 	// --- Variable Access ---
-	OpSetGlobal  // Pop TOS; globals[uint16] = TOS;
-	OpGetGlobal  // Push globals[uint16]
-	OpSetLocal   // Pop TOS; frame.locals[uint8] = TOS;
-	OpGetLocal   // Push frame.locals[uint8]
-	OpSetFree    // Pop TOS; frame.closure.freeVars[uint8] = TOS;
-	OpGetFree    // Push frame.closure.freeVars[uint8]
-	OpGetBuiltin // Push builtins[uint8]
-	OpStoreName  // Like SetGlobal/Local but uses name index from consts? Needed? Let's use Set for now.
-	OpImportName // Import module by name const[uint16], push module obj
-	OpLoadName   // Generic load? Maybe replace GetGlobal/Local? Stick with specific for now.
+	OpSetGlobal         // Pop TOS; globals[uint16] = TOS;
+	OpGetGlobal         // Push globals[uint16]
+	OpSetLocal          // Pop TOS; frame.locals[uint8] = TOS;
+	OpGetLocal          // Push frame.locals[uint8]
+	OpSetFree           // Pop TOS; frame.closure.freeVars[uint8] = TOS;
+	OpGetFree           // Push frame.closure.freeVars[uint8]
+	OpGetBuiltin        // Push builtins[uint8]
+	OpGetCurrentClosure // Push the closure of the currently executing frame
+	OpGetParentLocal    // Push a local from the calling frame (uint8 index)
+	OpStoreName         // Like SetGlobal/Local but uses name index from consts? Needed? Let's use Set for now.
+	OpImportName        // Import module by name const[uint16], push module obj
+	OpLoadName          // Generic load? Maybe replace GetGlobal/Local? Stick with specific for now.
 
 	// --- Collection/Data Structure Operations ---
 	OpArray          // Build list from stack (count uint16)
@@ -111,6 +124,7 @@ const (
 	OpSet            // Build set from stack (count uint16)
 	OpHash           // Build dict from stack (pair count uint16 -> 2*count items)
 	OpIndex          // Pop index, pop collection; Push collection[index]
+	OpSlice          // Pop step, stop, start, collection; Push collection[start:stop:step]
 	OpSetIndex       // Pop value, pop index, pop collection; collection[index] = value
 	OpGetIter        // Pop iterable; Push iterator
 	OpForIter        // Pop iterator; Call next(); If StopIteration jump(uint16); else push value; push iterator back
@@ -118,6 +132,7 @@ const (
 
 	// --- Function/Method/Class Operations ---
 	OpCall         // Pop N args (uint8), pop callable; Call callable; Push result
+	OpCallKw       // Pop keyword dict plus N positional args, pop callable; Call with keywords
 	OpReturnValue  // Pop TOS; Return from current frame
 	OpReturn       // Return Null from current frame
 	OpClosure      // Push closure object (const func index uint16, free var count uint8)
@@ -161,16 +176,24 @@ var definitions = map[Opcode]*Definition{
 	OpFalse:    {"OpFalse", []int{}},
 	OpNull:     {"OpNull", []int{}},
 	OpDup:      {"OpDup", []int{}},
+	OpDup2:     {"OpDup2", []int{}},
 
 	// --- Stack Manipulation ---
 	OpPop: {"OpPop", []int{}},
 
 	// --- Arithmetic Operations ---
-	OpAdd:      {"OpAdd", []int{}},
-	OpSubtract: {"OpSubtract", []int{}},
-	OpMultiply: {"OpMultiply", []int{}},
-	OpDivide:   {"OpDivide", []int{}},
-	OpModulo:   {"OpModulo", []int{}},
+	OpAdd:         {"OpAdd", []int{}},
+	OpSubtract:    {"OpSubtract", []int{}},
+	OpMultiply:    {"OpMultiply", []int{}},
+	OpDivide:      {"OpDivide", []int{}},
+	OpModulo:      {"OpModulo", []int{}},
+	OpFloorDivide: {"OpFloorDivide", []int{}},
+	OpPower:       {"OpPower", []int{}},
+	OpBitAnd:      {"OpBitAnd", []int{}},
+	OpBitOr:       {"OpBitOr", []int{}},
+	OpBitXor:      {"OpBitXor", []int{}},
+	OpShiftLeft:   {"OpShiftLeft", []int{}},
+	OpShiftRight:  {"OpShiftRight", []int{}},
 
 	// --- Comparison Operations ---
 	OpEqual:            {"OpEqual", []int{}},
@@ -180,13 +203,16 @@ var definitions = map[Opcode]*Definition{
 	OpLesserThan:       {"OpLesserThan", []int{}},
 	OpLesserThanEqual:  {"OpLesserThanEqual", []int{}},
 	OpIn:               {"OpIn", []int{}},
+	OpIs:               {"OpIs", []int{}},
+	OpIsNot:            {"OpIsNot", []int{}},
 
 	// --- Logical Operations ---
 	OpBang: {"OpBang", []int{}},
 
 	// --- Prefix Operations ---
-	OpMinus: {"OpMinus", []int{}},
-	OpPos:   {"OpPos", []int{}},
+	OpMinus:      {"OpMinus", []int{}},
+	OpPos:        {"OpPos", []int{}},
+	OpBitwiseNot: {"OpBitwiseNot", []int{}},
 
 	// --- Jumps ---
 	OpJump:          {"OpJump", []int{2}},          // uint16 offset
@@ -194,14 +220,16 @@ var definitions = map[Opcode]*Definition{
 	OpJumpIfTruthy:  {"OpJumpIfTruthy", []int{2}},  // <<< NEW DEFINITION (uint16 offset)
 
 	// --- Variable Access ---
-	OpSetGlobal:  {"OpSetGlobal", []int{2}},  // uint16 index
-	OpGetGlobal:  {"OpGetGlobal", []int{2}},  // uint16 index
-	OpSetLocal:   {"OpSetLocal", []int{1}},   // uint8 index
-	OpGetLocal:   {"OpGetLocal", []int{1}},   // uint8 index
-	OpSetFree:    {"OpSetFree", []int{1}},    // uint8 index
-	OpGetFree:    {"OpGetFree", []int{1}},    // uint8 index
-	OpGetBuiltin: {"OpGetBuiltin", []int{1}}, // uint8 index
-	OpImportName: {"OpImportName", []int{2}}, // uint16 name const index
+	OpSetGlobal:         {"OpSetGlobal", []int{2}},  // uint16 index
+	OpGetGlobal:         {"OpGetGlobal", []int{2}},  // uint16 index
+	OpSetLocal:          {"OpSetLocal", []int{1}},   // uint8 index
+	OpGetLocal:          {"OpGetLocal", []int{1}},   // uint8 index
+	OpSetFree:           {"OpSetFree", []int{1}},    // uint8 index
+	OpGetFree:           {"OpGetFree", []int{1}},    // uint8 index
+	OpGetBuiltin:        {"OpGetBuiltin", []int{1}}, // uint8 index
+	OpGetCurrentClosure: {"OpGetCurrentClosure", []int{}},
+	OpGetParentLocal:    {"OpGetParentLocal", []int{1}},
+	OpImportName:        {"OpImportName", []int{2}}, // uint16 name const index
 
 	// --- Collection/Data Structure Operations ---
 	OpArray:          {"OpArray", []int{2}}, // uint16 count
@@ -209,13 +237,15 @@ var definitions = map[Opcode]*Definition{
 	OpSet:            {"OpSet", []int{2}},   // uint16 count
 	OpHash:           {"OpHash", []int{2}},  // uint16 pair count
 	OpIndex:          {"OpIndex", []int{}},
+	OpSlice:          {"OpSlice", []int{}},
 	OpSetIndex:       {"OpSetIndex", []int{}},
 	OpGetIter:        {"OpGetIter", []int{}},
 	OpForIter:        {"OpForIter", []int{2}},        // uint16 jump offset if iteration stops
 	OpUnpackSequence: {"OpUnpackSequence", []int{1}}, // uint8 count
 
 	// --- Function/Method/Class Operations ---
-	OpCall:         {"OpCall", []int{1}}, // uint8 argc
+	OpCall:         {"OpCall", []int{1}},   // uint8 argc
+	OpCallKw:       {"OpCallKw", []int{1}}, // uint8 positional argc; keyword dict is on top
 	OpReturnValue:  {"OpReturnValue", []int{}},
 	OpReturn:       {"OpReturn", []int{}},
 	OpClosure:      {"OpClosure", []int{2, 1}},   // uint16 func const index, uint8 free var count
@@ -225,7 +255,7 @@ var definitions = map[Opcode]*Definition{
 
 	// --- BEGIN FIX ---
 	// OpBuildClass takes one 2-byte operand: the number of methods pushed before it
-	OpBuildClass: {"OpBuildClass", []int{2}},
+	OpBuildClass: {"OpBuildClass", []int{2, 2, 2}},
 	// --- END FIX ---
 
 	// --- NEW: Exception Handling Definitions ---

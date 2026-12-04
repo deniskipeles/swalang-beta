@@ -21,6 +21,11 @@ func pyTypeFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	if inst, ok := obj.(*object.Instance); ok && inst.Class != nil {
 		return inst.Class
 	}
+	if provider, ok := obj.(object.ClassProvider); ok {
+		if class := provider.GetClass(); class != nil {
+			return class
+		}
+	}
 	if classObj, ok := obj.(*object.Class); ok {
 		return classObj
 	}
@@ -187,6 +192,10 @@ func pyStrFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 
 	if classObj, ok := arg.(*object.Class); ok {
 		return &object.String{Value: classObj.Inspect()}
+	}
+
+	if errObj, ok := arg.(*object.Error); ok && errObj.Instance != nil {
+		return pyStrFn(ctx, errObj.Instance)
 	}
 
 	strMethod, strFound := object.CallGetAttr(ctx, arg, constants.DunderStr, object.NoToken)

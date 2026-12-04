@@ -3,7 +3,6 @@ package vm
 
 import (
 	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/builtins"
 	"github.com/deniskipeles/pylearn/internal/constants"
 	"github.com/deniskipeles/pylearn/internal/object"
 )
@@ -13,7 +12,7 @@ import (
 // with the VM's execution state, such as calling back into Pylearn code.
 // This context is designed for re-entrant, synchronous calls into the VM.
 type VMContext struct {
-	vm *VM
+	vm  *VM
 	env *object.Environment // Can be nil; used for specific scopes like f-strings
 }
 
@@ -67,7 +66,7 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 	if exprNode, ok := node.(ast.Expression); ok {
 		programToCompile = &ast.Program{
 			Statements: []ast.Statement{
-				&ast.ExpressionStatement{Expression: exprNode},
+				&ast.ReturnStatement{ReturnValue: exprNode},
 			},
 		}
 	} else if programNode, ok := node.(*ast.Program); ok {
@@ -77,13 +76,28 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 	}
 
 	comp := NewCompiler()
+	if vc.vm != nil && vc.vm.frameIndex >= 0 {
+		frame := vc.vm.frames[vc.vm.frameIndex]
+		if frame != nil && frame.cl != nil && frame.cl.Fn != nil {
+			for index, name := range frame.cl.Fn.LocalNames {
+				if name != "" {
+					comp.symbolTable.DefineWithScope(name, ParentLocalScope, index)
+				}
+			}
+		}
+		for name, index := range vc.vm.globalNames {
+			if _, exists := comp.symbolTable.store[name]; !exists {
+				comp.symbolTable.DefineWithScope(name, GlobalScope, index)
+			}
+		}
+	}
 	if err := comp.Compile(programToCompile); err != nil {
 		return object.NewError("CompilationError", "Failed to compile dynamic code snippet: %s", err)
 	}
 	bytecode := comp.Bytecode()
 	compiledFn := &CompiledFunction{
 		Instructions:  bytecode.Instructions,
-		NumLocals:     comp.GetNumDefinitions(),
+		NumLocals:     0,
 		NumParameters: 0,
 		Name:          "<dynamic_snippet>",
 	}
@@ -101,17 +115,6 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 // It is used by built-in functions to call Pylearn callables.
 func (vc *VMContext) Execute(callable object.Object, args ...object.Object) object.Object {
 	vmInstance := vc.vm
-
-	strBuiltin, _ := builtins.Builtins["str"]
-	if strBuiltin != nil && callable == strBuiltin {
-		if len(args) != 1 {
-			return object.NewError(constants.TypeError, "str() takes exactly one argument")
-		}
-		if s, ok := args[0].(*object.String); ok {
-			return s
-		}
-		return &object.String{Value: args[0].Inspect()}
-	}
 
 	initialSP := vmInstance.sp
 	initialFrameIndex := vmInstance.frameIndex

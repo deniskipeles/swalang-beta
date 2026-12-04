@@ -8,6 +8,13 @@ import (
 )
 
 // Error (Base Error Type)
+// ExceptionArgsAccessor lets VM-owned instances participate in the builtin
+// exception __init__/__str__ implementations.
+type ExceptionArgsAccessor interface {
+	SetExceptionArgs(Object)
+	GetExceptionArgs() Object
+}
+
 type Error struct {
 	Message      string
 	Line, Column int
@@ -84,16 +91,18 @@ func CreateExceptionClass(name string, base *Class) *Class {
 		if len(args) < 1 {
 			return NewError(constants.TypeError, constants.INIT_REQUIRES_SELF_ARGUMENT)
 		}
-		self, ok := args[0].(*Instance)
-		if !ok {
-			return NewError(constants.TypeError, constants.INIT_MUST_CALL_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER, args[0].Type())
+		if self, ok := args[0].(*Instance); ok {
+			if self.Env == nil {
+				self.Env = NewEnvironment()
+			}
+			self.Env.Set(constants.EXCEPTION_ARGS_ATTR, &Tuple{Elements: args[1:]})
+			return NULL
 		}
-		if self.Env == nil {
-			self.Env = NewEnvironment()
+		if accessor, ok := args[0].(ExceptionArgsAccessor); ok {
+			accessor.SetExceptionArgs(&Tuple{Elements: args[1:]})
+			return NULL
 		}
-		// Store all message arguments in a tuple at self.args, mimicking Python.
-		self.Env.Set(constants.EXCEPTION_ARGS_ATTR, &Tuple{Elements: args[1:]})
-		return NULL
+		return NewError(constants.TypeError, constants.INIT_MUST_CALL_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER, args[0].Type())
 	}
 	methods[constants.DunderInit] = &Builtin{Fn: exceptionInitFn, Name: name + constants.DotOperator + constants.DunderInit}
 
@@ -103,16 +112,17 @@ func CreateExceptionClass(name string, base *Class) *Class {
 		if len(args) != 1 {
 			return NewError(constants.TypeError, constants.STR_TAKES_EXACTLY_ONE_ARGUMENT__SELF)
 		}
-		self, ok := args[0].(*Instance)
-		if !ok {
+		var argsTupleObj Object
+		if self, ok := args[0].(*Instance); ok {
+			if self.Env != nil {
+				argsTupleObj, _ = self.Env.Get(constants.EXCEPTION_ARGS_ATTR)
+			}
+		} else if accessor, ok := args[0].(ExceptionArgsAccessor); ok {
+			argsTupleObj = accessor.GetExceptionArgs()
+		} else {
 			return NewError(constants.TypeError, constants.STR_MUST_BE_CALLED_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER, args[0].Type())
 		}
-		if self.Env == nil {
-			return NewString(constants.EmptyString) // No env means no message stored
-		}
-
-		argsTupleObj, found := self.Env.Get(constants.EXCEPTION_ARGS_ATTR)
-		if !found {
+		if argsTupleObj == nil {
 			return NewString(constants.EmptyString)
 		}
 

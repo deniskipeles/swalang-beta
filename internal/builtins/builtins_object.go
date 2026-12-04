@@ -2,6 +2,7 @@ package builtins
 
 import (
 	"reflect" // For id()
+	"sort"    // For deterministic dir() output
 	"strings" // For getattr error message
 
 	"github.com/deniskipeles/pylearn/internal/constants"
@@ -109,6 +110,9 @@ func checkBuiltinInstanceOf(obj object.Object, builtinType *object.Builtin) obje
 	// In Python, everything is an instance of object.
 	case constants.BuiltinsObjectFuncName:
 		return object.TRUE
+	case constants.BuiltinsTypeFuncName:
+		_, ok := obj.(*object.Class)
+		return object.NativeBoolToBooleanObject(ok)
 	}
 	return object.FALSE
 }
@@ -117,44 +121,37 @@ func checkBuiltinInstanceOf(obj object.Object, builtinType *object.Builtin) obje
 // Accepts ExecutionContext (may be needed for future __subclasscheck__)
 func pyIsSubclassFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) != 2 {
-		// Use object.NewError
 		return object.NewError(constants.TypeError, constants.BuiltinsObjectIsSubclassArgCountError, len(args))
 	}
 
-	// Arg 1 must be a class (object.Class or vm.Class?) Assume object.Class for now.
 	class1, ok1 := args[0].(*object.Class)
 	if !ok1 {
-		// TODO: Handle built-in type objects
 		return object.NewError(constants.TypeError, constants.BuiltinsObjectIsSubclassArg1TypeError)
 	}
 
-	// Arg 2 must be a class or tuple of classes
-	// TODO: Handle tuple for arg 2 using ctx to iterate
+	if classTuple, isTuple := args[1].(*object.Tuple); isTuple {
+		for _, candidate := range classTuple.Elements {
+			result := pyIsSubclassFn(ctx, class1, candidate)
+			if result == object.TRUE {
+				return object.TRUE
+			}
+		}
+		return object.FALSE
+	}
+
 	class2, ok2 := args[1].(*object.Class)
 	if !ok2 {
-		// TODO: Handle built-in type objects
 		return object.NewError(constants.TypeError, constants.BuiltinsObjectIsSubclassArg2TypeError)
 	}
 
-	// TODO: Call __subclasscheck__ on class2 if present (use ctx)
-
 	if class1 == class2 {
-		return object.TRUE // A class is a subclass of itself
+		return object.TRUE
 	}
-
-	// --- Basic Inheritance Check ---
-	// TODO: Replace with proper MRO/superclass chain lookup later
-	currentCls := class1
-	for currentCls != nil {
-		// if currentCls.Superclass == class2 { // Check immediate parent
-		//    return object.TRUE
-		// }
-		// Recurse or loop up the chain
-		// currentCls = currentCls.Superclass // Needs Superclass field
-		break // Remove break when Superclass field is added
+	for _, candidate := range class1.MRO {
+		if candidate == class2 {
+			return object.TRUE
+		}
 	}
-	// --- End Inheritance Check ---
-
 	return object.FALSE
 }
 
@@ -366,6 +363,10 @@ func pySetAttrFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 	// return object.NULL // __setattr__ handles the setting
 
 	// --- Default setattr behavior (if no __setattr__) ---
+	if setter, ok := obj.(object.AttributeSetter); ok {
+		setter.SetObjectAttribute(name, value)
+		return object.NULL
+	}
 	// Simplification: Only allow setting on object.Instance for now
 	instance, ok := obj.(*object.Instance)
 	if !ok {
@@ -505,17 +506,221 @@ func pyPropertyFn(ctx object.ExecutionContext, args ...object.Object) object.Obj
 // --- PLACEHOLDERS for complex object functions ---
 // Update signatures to accept context
 
+func objectNames(obj object.Object) []string {
+	seen := make(map[string]bool)
+	add := func(name string) { seen[name] = true }
+	addClass := func(class *object.Class) {
+		if class == nil {
+			return
+		}
+		for _, current := range class.MRO {
+			for name := range current.Methods {
+				add(name)
+			}
+			if current.ClassVariables != nil {
+				for name := range current.ClassVariables.Items() {
+					add(name)
+				}
+			}
+		}
+	}
+
+	switch value := obj.(type) {
+	case *object.Instance:
+		if value.Env != nil {
+			for name := range value.Env.Items() {
+				add(name)
+			}
+		}
+		addClass(value.Class)
+	case *object.Class:
+		addClass(value)
+	case *object.Module:
+		if value.Env != nil {
+			for name := range value.Env.Items() {
+				add(name)
+			}
+		}
+	case *object.Dict:
+		for _, pair := range value.Pairs {
+			add(pair.Key.Inspect())
+		}
+		for _, name := range []string{
+			constants.DictGetMethodName,
+			constants.DictKeysMethodName,
+			constants.DictValuesMethodName,
+			constants.DictItemsMethodName,
+			constants.DictUpdateMethodName,
+			constants.DunderLen,
+			constants.DunderContains,
+		} {
+			add(name)
+		}
+	case *object.String:
+		for _, name := range []string{
+			constants.STRING_UPPER_METHOD_NAME,
+			constants.STRING_LOWER_METHOD_NAME,
+			constants.STRING_STARTSWITH_METHOD_NAME,
+			constants.STRING_SPLIT_METHOD_NAME,
+			constants.STRING_JOIN_METHOD_NAME,
+			constants.STRING_STRIP_METHOD_NAME,
+			constants.STRING_LSTRIP_METHOD_NAME,
+			constants.STRING_RSTRIP_METHOD_NAME,
+			constants.STRING_ENDSWITH_METHOD_NAME,
+			constants.STRING_REPLACE_METHOD_NAME,
+			constants.STRING_FIND_METHOD_NAME,
+			constants.STRING_ENCODE_METHOD_NAME,
+			constants.STRING_FORMAT_METHOD_NAME,
+			constants.DunderLen,
+			constants.DunderContains,
+			constants.DunderMul,
+			constants.DunderRMul,
+		} {
+			add(name)
+		}
+	case *object.List:
+		for _, name := range []string{
+			constants.LIST_APPEND_METHOD_NAME,
+			constants.LIST_EXTEND_METHOD_NAME,
+			constants.LIST_INSERT_METHOD_NAME,
+			constants.LIST_POP_METHOD_NAME,
+			constants.LIST_REMOVE_METHOD_NAME,
+			constants.LIST_INDEX_METHOD_NAME,
+			constants.LIST_COUNT_METHOD_NAME,
+			constants.DunderLen,
+			constants.DunderAdd,
+			constants.DunderMul,
+			constants.DunderRMul,
+			constants.DunderContains,
+		} {
+			add(name)
+		}
+	case *object.Tuple:
+		for _, name := range []string{
+			constants.TUPLE_COUNT_METHOD_NAME,
+			constants.TUPLE_INDEX_METHOD_NAME,
+			constants.DunderLen,
+			constants.DunderAdd,
+			constants.DunderMul,
+			constants.DunderRMul,
+			constants.DunderContains,
+		} {
+			add(name)
+		}
+	case *object.Set:
+		for _, name := range []string{
+			constants.SET_ADD_METHOD_NAME,
+			constants.SET_REMOVE_METHOD_NAME,
+			constants.SET_DISCARD_METHOD_NAME,
+			constants.SET_POP_METHOD_NAME,
+			constants.SET_CLEAR_METHOD_NAME,
+			constants.SET_UNION_METHOD_NAME,
+			constants.SET_INTERSECTION_METHOD_NAME,
+			constants.SET_DIFFERENCE_METHOD_NAME,
+			constants.SET_SYMMETRIC_DIFFERENCE_METHOD_NAME,
+			constants.SET_ISSUBSET_METHOD_NAME,
+			constants.SET_ISSUPERSET_METHOD_NAME,
+			constants.DunderLen,
+			constants.DunderContains,
+		} {
+			add(name)
+		}
+	case *object.Bytes:
+		for _, name := range []string{
+			constants.DunderContains,
+			constants.OBJECT_BYTES_DECODE_METHOD_NAME,
+			constants.OBJECT_BYTES_JOIN_METHOD_NAME,
+			constants.DunderMul,
+			constants.DunderRMul,
+		} {
+			add(name)
+		}
+	}
+
+	names := make([]string, 0, len(seen))
+	for name := range seen {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+func namesToObject(names []string) object.Object {
+	elements := make([]object.Object, 0, len(names))
+	for _, name := range names {
+		elements = append(elements, &object.String{Value: name})
+	}
+	return &object.List{Elements: elements}
+}
+
+func environmentNames(env *object.Environment) []string {
+	names := make([]string, 0)
+	if env == nil {
+		return names
+	}
+	for name := range env.Items() {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
 func pyDirFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	return object.NewError(constants.NotImplementedError, constants.BuiltinsObjectDirNotImplemented)
+	if len(args) > 1 {
+		return object.NewError(constants.TypeError, "dir() takes at most 1 argument (%d given)", len(args))
+	}
+	if len(args) == 0 {
+		return namesToObject(environmentNames(ctx.GetCurrentEnvironment()))
+	}
+	return namesToObject(objectNames(args[0]))
 }
+
 func pyVarsFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	return object.NewError(constants.NotImplementedError, constants.BuiltinsObjectVarsNotImplemented)
+	if len(args) > 1 {
+		return object.NewError(constants.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
+	}
+	if len(args) == 0 {
+		env := ctx.GetCurrentEnvironment()
+		if env == nil {
+			return object.NewDict(map[string]object.Object{})
+		}
+		return object.NewDict(env.Items())
+	}
+	switch value := args[0].(type) {
+	case *object.Instance:
+		if value.Env == nil {
+			return object.NewDict(map[string]object.Object{})
+		}
+		return object.NewDict(value.Env.Items())
+	case *object.Class:
+		if value.ClassVariables == nil {
+			return object.NewDict(map[string]object.Object{})
+		}
+		return object.NewDict(value.ClassVariables.Items())
+	case *object.Module:
+		if value.Env == nil {
+			return object.NewDict(map[string]object.Object{})
+		}
+		return object.NewDict(value.Env.Items())
+	default:
+		return object.NewError(constants.TypeError, "vars() argument must have __dict__ attribute")
+	}
 }
+
 func pyGlobalsFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	return object.NewError(constants.NotImplementedError, constants.BuiltinsObjectGlobalsNotImplemented)
+	env := ctx.GetCurrentEnvironment()
+	if env == nil {
+		return object.NewDict(map[string]object.Object{})
+	}
+	return object.NewDict(env.Root().Items())
 }
+
 func pyLocalsFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	return object.NewError(constants.NotImplementedError, constants.BuiltinsObjectLocalsNotImplemented)
+	env := ctx.GetCurrentEnvironment()
+	if env == nil {
+		return object.NewDict(map[string]object.Object{})
+	}
+	return object.NewDict(env.Items())
 }
 
 // This implementation is HIGHLY dependent on how the interpreter/VM can provide
@@ -549,7 +754,12 @@ func pySuperFn(ctx object.ExecutionContext, args ...object.Object) object.Object
 
 	// --- VALIDATION AND SUPER OBJECT CREATION ---
 	var targetTypeForMRO *object.Class
-	if inst, isInst := selfInstanceArg.(*object.Instance); isInst {
+	if provider, isProvider := selfInstanceArg.(object.ClassProvider); isProvider {
+		if provider.GetClass() == nil {
+			return object.NewError(constants.RuntimeError, constants.BuiltinsObjectSuperInstanceHasNoClass)
+		}
+		targetTypeForMRO = provider.GetClass()
+	} else if inst, isInst := selfInstanceArg.(*object.Instance); isInst {
 		if inst.Class == nil {
 			return object.NewError(constants.RuntimeError, constants.BuiltinsObjectSuperInstanceHasNoClass)
 		}
@@ -575,23 +785,14 @@ func pyStaticMethodFn(ctx object.ExecutionContext, args ...object.Object) object
 	// The argument must be a callable, typically a Pylearn function.
 	// For simplicity, we'll expect an object.Function for now.
 	// Python's staticmethod can wrap other callables too.
-	fn, ok := args[0].(*object.Function)
-	if !ok {
-		// Could also check for Builtin or other callable types if we want to support them.
-		return object.NewError(constants.TypeError, constants.BuiltinsObjectStaticMethodArgTypeError, args[0].Type())
-	}
-	return &object.StaticMethod{Function: fn}
+	return &object.StaticMethod{Function: args[0]}
 }
 
 func pyClassMethodFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) != 1 {
 		return object.NewError(constants.TypeError, constants.BuiltinsObjectClassMethodArgCountError, len(args))
 	}
-	fn, ok := args[0].(*object.Function)
-	if !ok {
-		return object.NewError(constants.TypeError, constants.BuiltinsObjectClassMethodArgTypeError, args[0].Type())
-	}
-	return &object.ClassMethod{Function: fn}
+	return &object.ClassMethod{Function: args[0]}
 }
 
 // --- Registration ---

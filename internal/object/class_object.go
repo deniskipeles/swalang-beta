@@ -16,6 +16,10 @@ const (
 
 // --- Super Object for super() calls ---
 
+type ClassProvider interface {
+	GetClass() *Class
+}
+
 type Super struct {
 	SelfInstance Object // The 'self' instance super() was called with (e.g., an *Instance)
 	StartClass   *Class // The class *after* which to start searching in the MRO
@@ -83,7 +87,10 @@ func (s *Super) GetObjectAttribute(ctx ExecutionContext, name string) (Object, b
 				if selfCls, isCls := s.SelfInstance.(*Class); isCls {
 					classToBindTo = selfCls
 				}
-				return &BoundMethod{Instance: classToBindTo, Method: desc.Function}, true
+				if fn, ok := desc.Function.(*Function); ok {
+					return &BoundMethod{Instance: classToBindTo, Method: fn}, true
+				}
+				return desc.Function, true
 			default:
 				// If the found attribute is a regular Pylearn function, bind it to the
 				// instance from the super() call to create a BoundMethod.
@@ -167,7 +174,10 @@ func (c *Class) GetObjectAttribute(ctx ExecutionContext, name string) (Object, b
 				return desc.Function, true
 			case *ClassMethod:
 				// When accessed on a class, a classmethod is bound to that class
-				return &BoundMethod{Instance: c, Method: desc.Function}, true
+				if fn, ok := desc.Function.(*Function); ok {
+					return &BoundMethod{Instance: c, Method: fn}, true
+				}
+				return desc.Function, true
 			default:
 				// Return other attributes like regular (unbound) functions or class variables
 				return attrValue, true
@@ -231,7 +241,10 @@ func (i *Instance) GetObjectAttribute(ctx ExecutionContext, name string) (Object
 				return desc.Function, true
 			case *ClassMethod:
 				// Bind classmethod to the instance's class
-				return &BoundMethod{Instance: i.Class, Method: desc.Function}, true
+				if fn, ok := desc.Function.(*Function); ok {
+					return &BoundMethod{Instance: i.Class, Method: fn}, true
+				}
+				return desc.Function, true
 			case *Property:
 				// It's a property. We need to call its getter function.
 				if desc.FGet == nil || desc.FGet == NULL {

@@ -538,13 +538,11 @@ func evalWithStatement(node *ast.WithStatement, ctx *InterpreterContext) object.
 		return enteredValue
 	}
 
-	bodyEnv := ctx.Env // <<< FIX: Start with current context's env
 	if node.TargetVariable != nil {
-		bodyEnv = object.NewEnclosedEnvironment(ctx.Env) // <<< FIX: Enclose current context's env
-		bodyEnv.Set(node.TargetVariable.Value, enteredValue)
+		ctx.Env.Set(node.TargetVariable.Value, enteredValue)
 	}
 
-	bodyCtx := ctx.NewChildContext(bodyEnv).(*InterpreterContext) // <<< FIX: Create child context
+	bodyCtx := ctx.NewChildContext(ctx.Env).(*InterpreterContext)
 	var bodyResult object.Object
 	var caughtExceptionInBody object.Object = nil
 	exitMethodObj, foundExit := object.CallGetAttr(ctx, contextManagerObj, constants.DunderExit, node.Token)
@@ -568,7 +566,16 @@ func evalWithStatement(node *ast.WithStatement, ctx *InterpreterContext) object.
 	var excTypeArg, excValArg, excTbArg object.Object
 	if caughtExceptionInBody != nil {
 		excValArg = caughtExceptionInBody
-		excTypeArg = object.NewString(string(caughtExceptionInBody.Type()))
+		if errWrapper, isWrapper := caughtExceptionInBody.(*object.Error); isWrapper {
+			excValArg = object.AsExceptionInstance(errWrapper)
+			if errWrapper.ErrorClass != nil {
+				excTypeArg = errWrapper.ErrorClass
+			} else {
+				excTypeArg = object.NewString(string(caughtExceptionInBody.Type()))
+			}
+		} else {
+			excTypeArg = object.NewString(string(caughtExceptionInBody.Type()))
+		}
 		excTbArg = object.NULL
 	} else {
 		excTypeArg, excValArg, excTbArg = object.NULL, object.NULL, object.NULL
@@ -710,9 +717,8 @@ func evalTryStatement(ts *ast.TryStatement, ctx *InterpreterContext) object.Obje
 				if handler.Var != nil {
 					// Bind the correct Pylearn-level exception object to the variable.
 					var exceptionToBind object.Object = tryResult
-					// If it's our internal Error wrapper that holds a user-facing instance, bind that instance.
-					if errWrapper, isWrapper := tryResult.(*object.Error); isWrapper && errWrapper.Instance != nil {
-						exceptionToBind = errWrapper.Instance
+					if errWrapper, isWrapper := tryResult.(*object.Error); isWrapper {
+						exceptionToBind = object.AsExceptionInstance(errWrapper)
 					}
 					handlerEnv.Set(handler.Var.Value, exceptionToBind)
 				}

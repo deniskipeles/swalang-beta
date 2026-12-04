@@ -16,6 +16,11 @@ type CompiledFunction struct {
 	NumLocals     int    // Includes parameters + declared locals
 	NumParameters int
 	Name          string // Function/method name for debugging/reflection
+	ParamNames    []string
+	LocalNames    []string        // Slot index -> local name, for dynamic snippets
+	Defaults      []object.Object // nil entry means the parameter is required
+	VarArgName    string
+	KwArgName     string
 }
 
 // Type returns a distinct type to differentiate from object.Function if needed,

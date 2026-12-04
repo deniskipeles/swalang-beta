@@ -52,7 +52,7 @@ Example
 """
 
 import mongoose
-import cjson
+import json as jsonlib
 
 # ==============================================================================
 #  URL / Query String / Cookie Utilities
@@ -162,7 +162,7 @@ class Response:
         if headers:
             for k in headers:
                 h[k] = headers[k]
-        return Response(cjson.dumps(data), status, h)
+        return Response(jsonlib.dumps(data), status, h)
 
     @staticmethod
     def html(content, status=200, headers=None):
@@ -335,7 +335,10 @@ class Request:
         """Deserialise the request body as JSON. Returns None if empty."""
         if not self.text:
             return None
-        return cjson.loads(self.text)
+        try:
+            return jsonlib.loads(self.text)
+        except jsonlib.JSONDecodeError as error:
+            raise HttpError(400, format_str("Invalid JSON body: {error}"))
 
     def form(self):
         """
@@ -432,79 +435,164 @@ class _StaticMount:
 # ==============================================================================
 
 class ClientResponse:
-    def __init__(self, status_code, headers, body):
+    """An HTTP response returned by the client helpers."""
+
+    def __init__(self, status_code, headers, body, url=""):
         self.status_code = status_code
-        self.headers = headers
-        self.body = body
-        self.text = body if isinstance(body, str) else body.decode('utf-8', errors='replace')
-        self.content = body.encode('utf-8') if isinstance(body, str) else body
+        self.headers = headers if headers is not None else {}
+        self.body = body if body is not None else b""
+        self.url = url
+
+        if isinstance(self.body, bytes):
+            try:
+                self.text = self.body.decode('utf-8')
+            except Exception:
+                self.text = ""
+        else:
+            self.text = self.body
+
+        self.content = self.body if isinstance(self.body, bytes) else self.body.encode('utf-8')
+
+    @property
+    def ok(self):
+        return self.status_code >= 200 and self.status_code < 400
+
+    def header(self, name, default=""):
+        target = name.lower()
+        for key in self.headers:
+            if key.lower() == target:
+                return self.headers[key]
+        return default
 
     def json(self):
         if not self.body:
             return None
-        return cjson.loads(self.body)
+        return jsonlib.loads(self.content)
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise HttpError(self.status_code, self.text)
+        return self
+
+
+def _split_url(url):
+    scheme = "http"
+    rest = url
+    if "://" in url:
+        marker = url.find("://")
+        scheme = url[:marker]
+        rest = url[marker + 3:]
+
+    query = ""
+    if "?" in rest:
+        qmark = rest.find("?")
+        query = rest[qmark + 1:]
+        rest = rest[:qmark]
+
+    host = rest
+    path = "/"
+    if "/" in rest:
+        slash = rest.find("/")
+        host = rest[:slash]
+        path = rest[slash:]
+
+    if query:
+        path = path + "?" + query
+    return scheme, host, path
+
+
+def _header_lookup(headers, name):
+    if not headers:
+        return None
+    target = name.lower()
+    for key in headers:
+        if key.lower() == target:
+            return headers[key]
+    return None
+
+
+def _body_value(data):
+    if data is None:
+        return ""
+    if isinstance(data, bytes):
+        return data
+    if isinstance(data, str):
+        return data
+    return str(data)
+
+
+def _body_length(body):
+    if isinstance(body, str):
+        return len(body.encode('utf-8'))
+    return len(body)
+
+
+def _parse_status(message):
+    raw = message.uri.strip()
+    if not raw:
+        return 0
+    token = raw.split(" ")[0]
+    try:
+        return int(token)
+    except Exception:
+        return 0
+
 
 def request(method, url, headers=None, data=None, json=None, timeout=10.0):
     method = method.upper()
     mgr = mongoose.Manager()
-    
-    resp_data = {"status": 0, "headers": {}, "body": "", "done": False, "error": None}
-    
-    # Extract path and host
-    host = ""
-    path = "/"
-    if "://" in url:
-        parts = url.split("://")
-        scheme = parts[0]
-        rest = parts[1]
-        if "/" in rest:
-            slash_idx = rest.find("/")
-            host = rest[:slash_idx]
-            path = rest[slash_idx:]
-        else:
-            host = rest
-    else:
-        host = url
+    resp_data = {"status": 0, "headers": {}, "body": b"", "done": False, "error": None}
+
+    scheme, host, path = _split_url(url)
+    user_content_type = _header_lookup(headers, "Content-Type")
 
     def handler(conn, ev, ev_data):
         if ev == "CONNECT":
-            req_lines = [format_str("{method} {path} HTTP/1.0"), format_str("Host: {host}")]
-            body_str = ""
+            req_lines = [
+                format_str("{method} {path} HTTP/1.1"),
+                format_str("Host: {host}"),
+                "Accept: */*",
+                "Connection: close",
+                "User-Agent: Swalang-HTTP/1.0",
+            ]
+
+            body_data = ""
+            has_body = data is not None or json is not None
             if json is not None:
-                body_str = cjson.dumps(json)
-                req_lines.append("Content-Type: application/json")
-                req_lines.append(format_str("Content-Length: {len(body_str)}"))
+                body_data = jsonlib.dumps(json)
+                if user_content_type is None:
+                    req_lines.append("Content-Type: application/json")
             elif data is not None:
-                body_str = data if isinstance(data, str) else str(data)
-                req_lines.append(format_str("Content-Length: {len(body_str)}"))
-                
+                body_data = _body_value(data)
+                if user_content_type is None and isinstance(body_data, str):
+                    req_lines.append("Content-Type: text/plain; charset=utf-8")
+
+            if has_body:
+                req_lines.append(format_str("Content-Length: {_body_length(body_data)}"))
+
             if headers:
-                for k in headers:
-                    req_lines.append(format_str("{k}: {headers[k]}"))
-                    
+                for key in headers:
+                    lower = key.lower()
+                    if lower == "content-length":
+                        continue
+                    if lower == "content-type" and has_body:
+                        continue
+                    req_lines.append(format_str("{key}: {headers[key]}"))
+
             req_lines.append("")
-            req_lines.append(body_str)
-            
-            full_req = "\r\n".join(req_lines)
-            mongoose.send(conn, full_req)
-            
+            req_lines.append(body_data)
+            mongoose.send(conn, "\r\n".join(req_lines))
+
         elif ev == "RESPONSE":
-            status_code = 200
-            if ev_data.uri:
-                try:
-                    status_code = int(ev_data.uri)
-                except Exception:
-                    pass
-            
-            resp_data["status"] = status_code
+            resp_data["status"] = _parse_status(ev_data)
             resp_data["headers"] = ev_data.get_headers()
-            resp_data["body"] = ev_data.body
+            resp_data["body"] = ev_data.body_bytes
             resp_data["done"] = True
-            
+
         elif ev == "ERROR":
             resp_data["error"] = ev_data
             resp_data["done"] = True
-            
+
         elif ev == "CLOSE":
             resp_data["done"] = True
 
@@ -522,8 +610,10 @@ def request(method, url, headers=None, data=None, json=None, timeout=10.0):
 
     if resp_data["error"]:
         raise HttpError(500, format_str("Request failed: {resp_data['error']}"))
-        
-    return ClientResponse(resp_data["status"], resp_data["headers"], resp_data["body"])
+    if resp_data["status"] == 0:
+        raise HttpError(500, "Connection closed before an HTTP response was received")
+
+    return ClientResponse(resp_data["status"], resp_data["headers"], resp_data["body"], url)
 
 def get(url, headers=None, timeout=10.0):
     return request("GET", url, headers=headers, timeout=timeout)
@@ -540,59 +630,49 @@ def patch(url, data=None, json=None, headers=None, timeout=10.0):
 def delete(url, headers=None, timeout=10.0):
     return request("DELETE", url, headers=headers, timeout=timeout)
 
+def head(url, headers=None, timeout=10.0):
+    return request("HEAD", url, headers=headers, timeout=timeout)
+
+def options(url, headers=None, timeout=10.0):
+    return request("OPTIONS", url, headers=headers, timeout=timeout)
+
 async def async_get(url, headers=None, timeout=10.0):
     mgr = mongoose.Manager()
-    resp_data = {"status": 0, "headers": {}, "body": "", "done": False, "error": None}
-
-    host = ""
-    path = "/"
-    if "://" in url:
-        parts = url.split("://")
-        rest = parts[1]
-        if "/" in rest:
-            slash_idx = rest.find("/")
-            host = rest[:slash_idx]
-            path = rest[slash_idx:]
-        else:
-            host = rest
-    else:
-        host = url
+    resp_data = {"status": 0, "headers": {}, "body": b"", "done": False, "error": None}
+    scheme, host, path = _split_url(url)
 
     def handler(conn, ev, ev_data):
         if ev == "CONNECT":
             req_lines = [
-                format_str("GET {path} HTTP/1.0"),
+                format_str("GET {path} HTTP/1.1"),
                 format_str("Host: {host}"),
                 "Accept: */*",
+                "Connection: close",
+                "User-Agent: Swalang-HTTP/1.0",
             ]
             if headers:
-                for k in headers:
-                    req_lines.append(format_str("{k}: {headers[k]}"))
+                for key in headers:
+                    if key.lower() != "content-length":
+                        req_lines.append(format_str("{key}: {headers[key]}"))
             req_lines.append("")
             req_lines.append("")
             mongoose.send(conn, "\r\n".join(req_lines))
-            
+
         elif ev == "RESPONSE":
-            resp_data["status"] = 200
-            if ev_data.uri:
-                try:
-                    resp_data["status"] = int(ev_data.uri)
-                except Exception:
-                    pass
+            resp_data["status"] = _parse_status(ev_data)
             resp_data["headers"] = ev_data.get_headers()
-            resp_data["body"] = ev_data.body
+            resp_data["body"] = ev_data.body_bytes
             resp_data["done"] = True
-            
+
         elif ev == "CLOSE":
             resp_data["done"] = True
-            
+
         elif ev == "ERROR":
-            resp_data["error"] = "Connection Failed (DNS or Network)"
+            resp_data["error"] = "Connection failed (DNS or network)"
             resp_data["done"] = True
 
     try:
-        conn = mgr.http_connect(url, handler)
-        
+        mgr.http_connect(url, handler)
         import asyncio
         import time
         start_time = time.time()
@@ -602,15 +682,14 @@ async def async_get(url, headers=None, timeout=10.0):
             if time.time() - start_time > timeout:
                 resp_data["error"] = "Timeout"
                 break
-    except Exception:
-        pass
     finally:
         mgr.free()
 
     if resp_data["error"]:
         raise HttpError(500, format_str("Request failed: {resp_data['error']}"))
-
-    return ClientResponse(resp_data["status"], resp_data["headers"], resp_data["body"])
+    if resp_data["status"] == 0:
+        raise HttpError(500, "Connection closed before an HTTP response was received")
+    return ClientResponse(resp_data["status"], resp_data["headers"], resp_data["body"], url)
 
 # ==============================================================================
 #  WebSocket Connection Registry
@@ -708,7 +787,7 @@ def _coerce(result):
     if isinstance(result, str):
         return Response.html(result)
 
-    if isinstance(result, dict):
+    if isinstance(result, dict) or isinstance(result, list):
         return Response.json(result)
 
     if isinstance(result, bytes):
@@ -766,6 +845,7 @@ class Server:
         self._after_hooks     = []  # list of callables(req, resp) → Response
         self._error_handlers  = {}  # int status → callable(req) → Response
         self._ws_registry     = _WsRegistry()
+        self._running         = False
 
     # ------------------------------------------------------------------
     # Route decorators
@@ -966,7 +1046,7 @@ class Server:
         # Static file mounts (checked before dynamic routes)
         for mount in self._static_mounts:
             if req.path.startswith(mount.url_prefix):
-                mongoose.http_serve_dir(conn_ptr, raw_msg, mount.dir_path, extra_headers=mount.extra_headers, mime_types=mount.mime_types, page404=mount.page404)
+                mongoose.http_serve_dir(conn_ptr, raw_msg, mount.dir_path, extra_headers=mount.extra_headers, mime_types=mount.mime_types, page404=mount.page404, url_prefix=mount.url_prefix)
                 return None
 
         # Dynamic routes (first match wins)
@@ -1054,6 +1134,7 @@ class Server:
                   (balances CPU usage vs. response latency).
         """
         self._mgr = mongoose.Manager()
+        self._running = True
         scheme    = "https" if (tls_cert and tls_key) else "http"
         url       = format_str("{scheme}://{self.host}:{self.port}")
 
@@ -1061,10 +1142,15 @@ class Server:
 
         print(format_str("🌐 Server running on {url}  (Ctrl-C to stop)"))
         try:
-            while True:
+            while self._running:
                 self._mgr.poll(poll_ms)
         except Exception as e:
             print(format_str("Server stopped: {e}"))
         finally:
+            self._running = False
             self._mgr.free()
             self._mgr = None
+
+    def stop(self):
+        """Ask a running server loop to exit after the current poll."""
+        self._running = False

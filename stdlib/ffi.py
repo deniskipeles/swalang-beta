@@ -280,17 +280,17 @@ def _load_standard_library(name):
     try:
         return CDLL(name)
     except FFIError:
-        # Try with common fallbacks if direct name fails
         if sys.platform == 'darwin':
-            try: 
+            try:
                 return CDLL(format_str("lib{name}.dylib"))
-            except FFIError: 
+            except FFIError:
                 pass
         elif sys.platform == 'linux':
-            try: 
-                return CDLL(format_str("lib{name}.so"))
-            except FFIError: 
-                pass
+            for candidate in [format_str("lib{name}.so"), format_str("lib{name}.so.6")]:
+                try:
+                    return CDLL(candidate)
+                except FFIError:
+                    pass
     return None
 
 # A global handle to the standard C library
@@ -309,7 +309,9 @@ if libc:
 else:
     def _unavail(*args, **kwargs):
         raise FFIError("Standard C library (libc) could not be loaded.")
-    printf = memset = puts = _unavail
+    printf = _unavail
+    memset = _unavail
+    puts = _unavail
 
 # Create a windll object for windows-specific libraries
 if sys.platform == 'windows':
