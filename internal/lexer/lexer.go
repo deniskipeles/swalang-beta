@@ -158,14 +158,14 @@ func isBinaryDigit(ch rune) bool {
 // readPrefixedNumber reads hexadecimal (0x), octal (0o), and binary (0b) numbers.
 func (l *Lexer) readPrefixedNumber() string {
 	startPosition := l.position
-	
+
 	// Consume '0'
 	l.readChar()
 	prefix := l.ch
-	
+
 	// Consume 'x', 'o', or 'b'
 	l.readChar()
-	
+
 	if prefix == 'x' || prefix == 'X' {
 		for isHexDigit(l.ch) {
 			l.readChar()
@@ -197,10 +197,10 @@ func (l *Lexer) NextToken() Token {
 			continue
 		}
 		if l.atLineStart {
-			indentStartColumn := l.column      
-			currentIndent := l.measureIndent() 
+			indentStartColumn := l.column
+			currentIndent := l.measureIndent()
 
-			if currentIndent < 0 { 
+			if currentIndent < 0 {
 				return Token{Type: ILLEGAL, Literal: constants.LexerIndentationTabError, Line: l.line, Column: -currentIndent}
 			}
 
@@ -209,25 +209,25 @@ func (l *Lexer) NextToken() Token {
 			if l.ch == constants.HashRune {
 				isSignificantLine = false
 				isCommentLine = true
-			} else if l.ch == constants.SlashRune && l.peekChar() == constants.AsteriskRune { 
+			} else if l.ch == constants.SlashRune && l.peekChar() == constants.AsteriskRune {
 				isSignificantLine = false
 				isCommentLine = true
-			} else if l.ch == constants.NewlineRune { 
+			} else if l.ch == constants.NewlineRune {
 				isSignificantLine = false
-			} else if l.ch == 0 { 
+			} else if l.ch == 0 {
 				isSignificantLine = false
-				return l.handleEOFIndentation() 
+				return l.handleEOFIndentation()
 			}
 
 			if isSignificantLine {
-				l.atLineStart = false 
+				l.atLineStart = false
 
 				lastIndent := l.indentStack[len(l.indentStack)-1]
 
 				if currentIndent > lastIndent {
 					l.indentStack = append(l.indentStack, currentIndent)
 					indentToken := Token{Type: INDENT, Literal: constants.IndentLiteral, Line: l.line, Column: 1}
-					return indentToken 
+					return indentToken
 				} else if currentIndent < lastIndent {
 					for len(l.indentStack) > 1 && currentIndent < l.indentStack[len(l.indentStack)-1] {
 						l.indentStack = l.indentStack[:len(l.indentStack)-1]
@@ -244,22 +244,22 @@ func (l *Lexer) NextToken() Token {
 						l.pendingTokens = l.pendingTokens[1:]
 						return tok
 					}
-				} 
-			} else { 
+				}
+			} else {
 				if isCommentLine {
 					if l.ch == constants.HashRune {
 						l.readSingleLineComment()
 					} else if l.ch == constants.SlashRune && l.peekChar() == constants.AsteriskRune {
-						l.readChar()                             
-						commentToken := l.readMultilineComment() 
+						l.readChar()
+						commentToken := l.readMultilineComment()
 						if commentToken.Type == ILLEGAL {
-							return commentToken 
+							return commentToken
 						}
-						continue 
+						continue
 					}
 				}
 			}
-		} 
+		}
 
 		// 3. Skip non-leading horizontal whitespace
 		for !l.atLineStart && (l.ch == constants.SpaceRune || l.ch == constants.TabRune || l.ch == constants.CarriageReturnRune) {
@@ -268,21 +268,21 @@ func (l *Lexer) NextToken() Token {
 
 		// 4. Handle Newlines
 		if l.ch == constants.NewlineRune {
-			l.readChar() 
+			l.readChar()
 			l.line++
-			l.column = 0         
-			l.atLineStart = true 
-			continue             
+			l.column = 0
+			l.atLineStart = true
+			continue
 		}
 
 		// 5. Skip comments
 		if l.ch == constants.HashRune {
-			l.readSingleLineComment() 
-			continue                  
+			l.readSingleLineComment()
+			continue
 		}
 		if l.ch == constants.SlashRune && l.peekChar() == constants.AsteriskRune {
-			startColComment := l.column 
-			l.readChar()                
+			startColComment := l.column
+			l.readChar()
 			commentToken := l.readMultilineComment()
 			if commentToken.Type == ILLEGAL {
 				commentToken.Column = startColComment
@@ -297,8 +297,8 @@ func (l *Lexer) NextToken() Token {
 		}
 
 		// 7. Found significant token character
-		break 
-	} 
+		break
+	}
 
 	// --- Regular Token Lexing ---
 	startLine := l.line
@@ -340,7 +340,7 @@ func (l *Lexer) NextToken() Token {
 		}
 		break
 	}
-	endPrefixLoop:
+endPrefixLoop:
 
 	switch l.ch {
 	case constants.AssignOperatorRune:
@@ -353,7 +353,7 @@ func (l *Lexer) NextToken() Token {
 			tok = makeToken(ASSIGN, string(l.ch))
 		}
 	case constants.PlusOperatorRune:
-		if l.peekChar() == constants.AssignOperatorRune { 
+		if l.peekChar() == constants.AssignOperatorRune {
 			ch := l.ch
 			l.readChar()
 			literal := string(ch) + string(l.ch)
@@ -362,7 +362,7 @@ func (l *Lexer) NextToken() Token {
 			tok = makeToken(PLUS, string(l.ch))
 		}
 	case constants.MinusSignRune:
-		if l.peekChar() == constants.AssignOperatorRune { 
+		if l.peekChar() == constants.AssignOperatorRune {
 			ch := l.ch
 			l.readChar()
 			literal := string(ch) + string(l.ch)
@@ -373,11 +373,11 @@ func (l *Lexer) NextToken() Token {
 	case constants.AsteriskRune:
 		if l.peekChar() == constants.AsteriskRune {
 			ch := l.ch
-			l.readChar() 
+			l.readChar()
 			literal := string(ch) + string(l.ch)
 			tok = makeToken(POW, literal)
 		} else {
-			tok = makeToken(ASTERISK, string(l.ch)) 
+			tok = makeToken(ASTERISK, string(l.ch))
 		}
 	case constants.SlashRune:
 		if l.peekChar() == constants.SlashRune {
@@ -405,7 +405,7 @@ func (l *Lexer) NextToken() Token {
 			l.readChar()
 			literal := string(ch) + string(l.ch)
 			tok = makeToken(LT_EQ, literal)
-		} else if l.peekChar() == constants.LessThanOpRune { 
+		} else if l.peekChar() == constants.LessThanOpRune {
 			ch := l.ch
 			l.readChar()
 			literal := string(ch) + string(l.ch)
@@ -419,7 +419,7 @@ func (l *Lexer) NextToken() Token {
 			l.readChar()
 			literal := string(ch) + string(l.ch)
 			tok = makeToken(GT_EQ, literal)
-		} else if l.peekChar() == constants.GreaterThanOpRune { 
+		} else if l.peekChar() == constants.GreaterThanOpRune {
 			ch := l.ch
 			l.readChar()
 			literal := string(ch) + string(l.ch)
@@ -473,9 +473,9 @@ func (l *Lexer) NextToken() Token {
 			isTriple = true
 			l.readChar()
 			l.readChar()
-			l.readChar() 
+			l.readChar()
 		} else {
-			l.readChar() 
+			l.readChar()
 		}
 
 		content, ok := l.readStringOrBytesContent(quoteChar, isTriple, isBytes, isRaw)
@@ -486,14 +486,14 @@ func (l *Lexer) NextToken() Token {
 			originalLiteral = constants.CharB + originalLiteral
 		}
 
-		if !ok { 
+		if !ok {
 			tok = Token{Type: ILLEGAL, Literal: constants.LexerUnterminatedStringOrBytes, Line: startLine, Column: stringStartCol}
 		} else {
 			tokenType := STRING
 			if isBytes {
 				tokenType = BYTES
 				tok = Token{Type: tokenType, Literal: originalLiteral, Line: startLine, Column: stringStartCol}
-			} else if isFString { 
+			} else if isFString {
 				tokenType = FSTRING
 				tok = Token{Type: tokenType, Literal: content, Line: startLine, Column: stringStartCol}
 			} else {
@@ -505,23 +505,23 @@ func (l *Lexer) NextToken() Token {
 	default:
 		if isLetter(l.ch) {
 			identStartCol := startColumn
-			literal := l.readIdentifier() 
+			literal := l.readIdentifier()
 			tokType := LookupIdent(literal)
 			tok = Token{Type: tokType, Literal: literal, Line: startLine, Column: identStartCol}
-			return tok 
+			return tok
 		} else if isDigit(l.ch) {
 			// Check for prefixed numbers (0x, 0X, 0o, 0O, 0b, 0B)
 			if l.ch == '0' {
 				p := l.peekChar()
 				if p == 'x' || p == 'X' || p == 'o' || p == 'O' || p == 'b' || p == 'B' {
 					numStartCol := startColumn
-					literal := l.readPrefixedNumber() 
+					literal := l.readPrefixedNumber()
 					tok = Token{Type: INT, Literal: literal, Line: startLine, Column: numStartCol}
-					return tok 
+					return tok
 				}
 			}
 			numStartCol := startColumn
-			literal := l.readNumber() 
+			literal := l.readNumber()
 			tokType := INT
 			for _, r := range literal {
 				if r == constants.DotRune {
@@ -548,7 +548,7 @@ func (l *Lexer) handleEOFIndentation() Token {
 	}
 
 	eofLine := l.line
-	eofColumn := l.column 
+	eofColumn := l.column
 
 	for len(l.indentStack) > 1 {
 		l.indentStack = l.indentStack[:len(l.indentStack)-1]
@@ -562,7 +562,7 @@ func (l *Lexer) handleEOFIndentation() Token {
 		return tok
 	}
 
-	eofToken := Token{Type: EOF, Literal: constants.EmptyString, Line: eofLine, Column: eofColumn} 
+	eofToken := Token{Type: EOF, Literal: constants.EmptyString, Line: eofLine, Column: eofColumn}
 	return eofToken
 }
 
@@ -573,38 +573,27 @@ func (l *Lexer) readIdentifier() string {
 	}
 	ident := l.input[startPosition:l.position]
 
-	if ident == constants.NotKeyword && l.ch == constants.SpaceRune && l.peekChar() == constants.CharIRune && l.peekCharN(2) == constants.CharNRune {
-		tempLexer := *l
-		tempLexer.readChar()
+	if ident == constants.NotKeyword || ident == constants.IsKeyword {
+		saved := *l
 
-		nextIdentStart := tempLexer.position
-		for isLetter(tempLexer.ch) {
-			tempLexer.readChar()
+		for l.ch == constants.SpaceRune || l.ch == constants.TabRune {
+			l.readChar()
 		}
-		nextIdent := tempLexer.input[nextIdentStart:tempLexer.position]
 
-		if nextIdent == constants.InKeyword {
+		nextIdentStart := l.position
+		for isLetter(l.ch) || isDigit(l.ch) {
 			l.readChar()
-			l.readChar()
-			l.readChar()
+		}
+		nextIdent := l.input[nextIdentStart:l.position]
+
+		if ident == constants.NotKeyword && nextIdent == constants.InKeyword {
 			return constants.NotInKeyword
 		}
-	} else if ident == constants.IsKeyword && l.ch == constants.SpaceRune && l.peekChar() == constants.CharNRune && l.peekCharN(2) == constants.CharORune && l.peekCharN(3) == constants.CharTRune {
-		tempLexer := *l
-		tempLexer.readChar()
-		nextIdentStart := tempLexer.position
-		for isLetter(tempLexer.ch) {
-			tempLexer.readChar()
-		}
-		nextIdent := tempLexer.input[nextIdentStart:tempLexer.position]
-
-		if nextIdent == constants.NotKeyword {
-			l.readChar()
-			l.readChar()
-			l.readChar()
-			l.readChar()
+		if ident == constants.IsKeyword && nextIdent == constants.NotKeyword {
 			return constants.IsNotKeyword
 		}
+
+		*l = saved
 	}
 
 	return ident
@@ -645,7 +634,7 @@ func (l *Lexer) readStringOrBytesContent(quote rune, isTriple bool, isBytes bool
 			return constants.EmptyString, false
 		}
 
-		if l.ch == constants.BackslashRune { 
+		if l.ch == constants.BackslashRune {
 			if isRaw {
 				// Raw strings preserve the backslash
 				out.WriteRune(l.ch)
@@ -666,7 +655,7 @@ func (l *Lexer) readStringOrBytesContent(quote rune, isTriple bool, isBytes bool
 			}
 
 			validByteEscape := true
-			var escapedRune rune = 0 
+			var escapedRune rune = 0
 			handled := true
 
 			switch escapeChar {
@@ -677,16 +666,16 @@ func (l *Lexer) readStringOrBytesContent(quote rune, isTriple bool, isBytes bool
 			case constants.CharRRune:
 				escapedRune = constants.CarriageReturnRune
 			case constants.CharBRune:
-				escapedRune = constants.BackspaceRune 
+				escapedRune = constants.BackspaceRune
 			case constants.CharFRune:
-				escapedRune = constants.FormFeedRune 
+				escapedRune = constants.FormFeedRune
 			case constants.BackslashRune:
 				escapedRune = constants.BackslashRune
 			case constants.SingleQuoteRune:
 				escapedRune = constants.SingleQuoteRune
 			case constants.DoubleQuoteRune:
 				escapedRune = constants.DoubleQuoteRune
-			case constants.CharZero, constants.CharOne, constants.CharTwo, constants.CharThree, constants.CharFour, constants.CharFive, constants.CharSix, constants.CharSeven: 
+			case constants.CharZero, constants.CharOne, constants.CharTwo, constants.CharThree, constants.CharFour, constants.CharFive, constants.CharSix, constants.CharSeven:
 				if !isBytes {
 					validByteEscape = false
 					handled = false
@@ -695,9 +684,9 @@ func (l *Lexer) readStringOrBytesContent(quote rune, isTriple bool, isBytes bool
 					handled = false
 				}
 			case constants.CharXRune:
-				l.readChar() 
+				l.readChar()
 				h1 := l.ch
-				l.readChar() 
+				l.readChar()
 				h2 := l.ch
 				hexStr := string([]rune{h1, h2})
 				byteVal, err := strconv.ParseUint(hexStr, 16, 8)
@@ -707,61 +696,61 @@ func (l *Lexer) readStringOrBytesContent(quote rune, isTriple bool, isBytes bool
 					out.WriteRune(h1)
 					out.WriteRune(h2)
 					validByteEscape = false
-					handled = false 
+					handled = false
 				} else {
 					out.WriteByte(byte(byteVal))
 				}
-			case constants.NewlineRune: 
+			case constants.NewlineRune:
 				l.line++
 				l.column = 0
 			case constants.CharURune, constants.CharUUpperRune, constants.CharNUpperRune:
 				if isBytes {
 					validByteEscape = false
 				}
-				handled = false 
-			default: 
+				handled = false
+			default:
 				if isBytes {
 					validByteEscape = false
-				} 
-				handled = false 
+				}
+				handled = false
 			}
 
 			if isBytes && !validByteEscape {
 				handled = false
 			}
 
-			if handled && escapedRune != 0 { 
+			if handled && escapedRune != 0 {
 				out.WriteRune(escapedRune)
-			} else if !handled { 
+			} else if !handled {
 				out.WriteRune(constants.BackslashRune)
 				out.WriteRune(escapeChar)
 			}
-			l.readChar() 
+			l.readChar()
 
-		} else if l.ch == quote { 
+		} else if l.ch == quote {
 			if isTriple {
 				if l.peekChar() == quote && l.peekCharN(2) == quote {
 					l.readChar()
 					l.readChar()
-					l.readChar()              
-					return out.String(), true 
+					l.readChar()
+					return out.String(), true
 				} else {
 					out.WriteRune(l.ch)
-					l.readChar() 
+					l.readChar()
 				}
-			} else { 
-				l.readChar()              
-				return out.String(), true 
+			} else {
+				l.readChar()
+				return out.String(), true
 			}
-		} else if l.ch == constants.NewlineRune { 
-			if !isTriple && !isBytes { 
-				return constants.EmptyString, false 
+		} else if l.ch == constants.NewlineRune {
+			if !isTriple && !isBytes {
+				return constants.EmptyString, false
 			}
 			out.WriteRune(l.ch)
 			l.readChar()
 			l.line++
 			l.column = 0
-		} else { 
+		} else {
 			out.WriteRune(l.ch)
 			l.readChar()
 		}
@@ -772,12 +761,12 @@ func (l *Lexer) readString(quote rune, isTriple bool) (string, bool) {
 	var out bytes.Buffer
 
 	for {
-		if l.ch == 0 { 
-			return constants.EmptyString, false 
+		if l.ch == 0 {
+			return constants.EmptyString, false
 		}
 
-		if l.ch == constants.BackslashRune { 
-			l.readChar() 
+		if l.ch == constants.BackslashRune {
+			l.readChar()
 			switch l.ch {
 			case constants.CharNRune:
 				out.WriteRune(constants.NewlineRune)
@@ -789,39 +778,39 @@ func (l *Lexer) readString(quote rune, isTriple bool) (string, bool) {
 				out.WriteRune(constants.DoubleQuoteRune)
 			case constants.SingleQuoteRune:
 				out.WriteRune(constants.SingleQuoteRune)
-			case 0: 
-				return constants.EmptyString, false 
-			case constants.NewlineRune: 
+			case 0:
+				return constants.EmptyString, false
+			case constants.NewlineRune:
 				l.line++
 				l.column = 0
 			default:
 				out.WriteRune(constants.BackslashRune)
 				out.WriteRune(l.ch)
 			}
-			l.readChar() 
-		} else if l.ch == quote { 
+			l.readChar()
+		} else if l.ch == quote {
 			if isTriple {
 				if l.peekChar() == quote && l.peekCharN(2) == quote {
-					l.readChar()              
-					l.readChar()              
-					l.readChar()              
-					return out.String(), true 
+					l.readChar()
+					l.readChar()
+					l.readChar()
+					return out.String(), true
 				} else {
 					out.WriteRune(l.ch)
-					l.readChar() 
+					l.readChar()
 				}
-			} else { 
-				l.readChar()              
-				return out.String(), true 
+			} else {
+				l.readChar()
+				return out.String(), true
 			}
-		} else if l.ch == constants.NewlineRune { 
-			out.WriteRune(l.ch) 
-			l.readChar()        
-			l.line++
-			l.column = 0 
-		} else { 
+		} else if l.ch == constants.NewlineRune {
 			out.WriteRune(l.ch)
-			l.readChar() 
+			l.readChar()
+			l.line++
+			l.column = 0
+		} else {
+			out.WriteRune(l.ch)
+			l.readChar()
 		}
 	}
 }

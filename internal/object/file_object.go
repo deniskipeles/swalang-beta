@@ -392,7 +392,6 @@ func (f *File) GetObjectAttribute(ctx ExecutionContext, name string) (Object, bo
 	default:
 		return nil, false
 	}
-	return nil, false
 }
 
 var _ AttributeGetter = (*File)(nil)

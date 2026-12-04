@@ -434,6 +434,11 @@ func evalClassStatement(stmt *ast.ClassStatement, ctx *InterpreterContext) objec
 			}
 			sClass, ok := val.(*object.Class)
 			if !ok {
+				if objectBuiltin, isObjectBuiltin := val.(*object.Builtin); isObjectBuiltin && objectBuiltin.Name == constants.BuiltinsObjectFuncName {
+					sClass, ok = object.ObjectClass, true
+				}
+			}
+			if !ok {
 				return object.NewError(constants.TypeError, constants.InterpreterEvalStatementsSuperclassNotAClass, superIdent.Value, className, val.Type())
 			}
 			resolvedSuperclasses = append(resolvedSuperclasses, sClass)

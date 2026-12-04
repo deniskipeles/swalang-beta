@@ -40,7 +40,7 @@ scripts/build-interpreter.sh
 ### Run a Script
 
 ```bash
-./bin/swalang examples/hello.py
+./bin/swalang examples/en/01_hello_world.py
 ```
 
 ## License

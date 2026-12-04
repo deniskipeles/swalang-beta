@@ -35,7 +35,6 @@ type Class struct {
 	// TODO: Add Superclass *Class later
 }
 
-
 // VM Instance - separate from object.Instance
 type Instance struct {
 	Class *object.Class // Holds *vm.Class
@@ -430,19 +429,19 @@ runSingleFrameLoop:
 				fmt.Printf(">>> DEBUG VM: runSingleCallbackFrame found handler targeting frame %d, exceptIP=%d\n", handler.FrameIndex, handler.ExceptTargetIP)
 				for vm.frameIndex > handler.FrameIndex && vm.frameIndex >= targetFrameIndex {
 					if vm.frameIndex < targetFrameIndex {
-						runErr = object.NewError("InternalVMError", "InternalVMError", "Internal VM Error: Frame index < target during callback unwind.")
+						runErr = object.NewError("InternalVMError", "Internal VM Error: Frame index < target during callback unwind.")
 						break runSingleFrameLoop
 					}
 					fmt.Printf(">>> DEBUG VM: runSingleCallbackFrame unwinding frame %d for exception\n", vm.frameIndex)
 					vm.popFrame()
 				}
 				if vm.frameIndex != handler.FrameIndex {
-					runErr = object.NewError("InternalVMError", "InternalVMError", "Internal VM Error: Frame index mismatch after callback unwind (expected %d, got %d)", handler.FrameIndex, vm.frameIndex)
+					runErr = object.NewError("InternalVMError", "Internal VM Error: Frame index mismatch after callback unwind (expected %d, got %d)", handler.FrameIndex, vm.frameIndex)
 					break runSingleFrameLoop
 				}
 				currentFrame = vm.currentFrame()
 				if handler.StackPointerLevel < 0 || handler.StackPointerLevel > vm.sp {
-					runErr = object.NewError("InternalVMError", "InternalVMError", "Internal VM Error: Invalid SP level (%d vs current %d) in callback handler", handler.StackPointerLevel, vm.sp)
+					runErr = object.NewError("InternalVMError", "Internal VM Error: Invalid SP level (%d vs current %d) in callback handler", handler.StackPointerLevel, vm.sp)
 					break runSingleFrameLoop
 				}
 				fmt.Printf(">>> DEBUG VM: runSingleCallbackFrame unwinding stack from SP %d to %d\n", vm.sp, handler.StackPointerLevel)
@@ -454,17 +453,17 @@ runSingleFrameLoop:
 				if objErr, ok := pyErrInstance.(object.Object); ok {
 					pyErrorObject = objErr
 				} else {
-					pyErrorObject = object.NewError("InternalVMError", "InternalVMError", "Internal VM Error: Cannot push non-object error: %v", pyErrInstance)
+					pyErrorObject = object.NewError("InternalVMError", "Internal VM Error: Cannot push non-object error: %v", pyErrInstance)
 				}
 				errPush := vm.push(pyErrorObject)
 				if errPush != nil {
-					runErr = object.NewError("InternalVMError", "InternalVMError", "Internal VM Error: Stack overflow pushing exception object during callback: %v", errPush)
+					runErr = object.NewError("InternalVMError", "Internal VM Error: Stack overflow pushing exception object during callback: %v", errPush)
 					break runSingleFrameLoop
 				}
 				fmt.Printf(">>> DEBUG VM: runSingleCallbackFrame pushed exception %s, Jumping to handler IP %d\n", objInspect(pyErrorObject), handler.ExceptTargetIP)
 				targetIP := handler.ExceptTargetIP
 				if targetIP < 0 || targetIP >= len(currentFrame.Instructions()) {
-					runErr = object.NewError("InternalVMError", "InternalVMError", "Internal VM Error: Invalid ExceptTargetIP %d in callback handler", targetIP)
+					runErr = object.NewError("InternalVMError", "Internal VM Error: Invalid ExceptTargetIP %d in callback handler", targetIP)
 					break runSingleFrameLoop
 				}
 				currentFrame.ip = targetIP - 1
@@ -1261,7 +1260,6 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		}
 		// else: Fall through (pushed value), ipWasSetByJump remains false
 
-	
 	case OpUnpackSequence:
 		count := readOperands[0]
 		seq, err := vm.pop()
@@ -1289,7 +1287,6 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 				return false, err // Stack overflow
 			}
 		}
-
 
 	// --- Calls & Returns (Frame change handles flow, DO NOT set ipWasSetByJump) ---
 	case OpCall:
@@ -1416,12 +1413,12 @@ func (vm *VM) Run() (runErr error) {
 	defer func() {
 		if r := recover(); r != nil {
 			// Create a Pylearn error object from the panic
-			runErr = object.NewError("VMError","Panic recovered in VM: %v", r)
+			runErr = object.NewError("VMError", "Panic recovered in VM: %v", r)
 			vm.frameIndex = -1 // Ensure termination
 		}
 	}()
 
-	runLoop:
+runLoop:
 	for {
 		// --- 1. Termination Check ---
 		if vm.frameIndex < 0 {
@@ -1482,7 +1479,7 @@ func (vm *VM) Run() (runErr error) {
 			for len(vm.handlerStack) > 0 {
 				handler := vm.handlerStack[len(vm.handlerStack)-1]
 				if handler.FrameIndex > vm.frameIndex {
-					runErr = object.NewError("InternalVMError","Internal VM Error: Handler frame index %d > current frame index %d", handler.FrameIndex, vm.frameIndex)
+					runErr = object.NewError("InternalVMError", "Internal VM Error: Handler frame index %d > current frame index %d", handler.FrameIndex, vm.frameIndex)
 					vm.frameIndex = -1
 					break runLoop
 				}
@@ -1547,7 +1544,7 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 	}
 
 	// Default: Unsupported types
-	return object.NewError("TypeError", " unsupported operand type(s) for %s: '%s' and '%s'", op, leftType, rightType)
+	return object.NewError("TypeError", " unsupported operand type(s) for %v: '%s' and '%s'", op, leftType, rightType)
 }
 
 func (vm *VM) executeBinaryIntegerOperation(op Opcode, left, right object.Object) error {
@@ -1574,7 +1571,7 @@ func (vm *VM) executeBinaryIntegerOperation(op Opcode, left, right object.Object
 		// Use push directly, return its error if stack overflows
 		return vm.push(&object.Integer{Value: lVal % rVal})
 	default:
-		return fmt.Errorf("unknown integer binary operator: %s", op) // Internal Go Error
+		return fmt.Errorf("unknown integer binary operator: %v", op) // Internal Go Error
 	}
 	// Use push for results, return its error if stack overflows
 	return vm.push(&object.Integer{Value: result})
@@ -1599,7 +1596,7 @@ func (vm *VM) executeBinaryFloatOperation(op Opcode, left, right *object.Float) 
 	case OpModulo:
 		return object.NewError("NotImplementedError", " float modulo not implemented")
 	default:
-		return fmt.Errorf("unknown float binary operator: %s", op) // Internal Go Error
+		return fmt.Errorf("unknown float binary operator: %v", op) // Internal Go Error
 	}
 	return vm.push(&object.Float{Value: result}) // Push float result
 }
@@ -1610,7 +1607,7 @@ func (vm *VM) executeBinaryStringOperation(op Opcode, left, right object.Object)
 	if op == OpAdd {
 		return vm.push(&object.String{Value: lVal + rVal})
 	}
-	return object.NewError("TypeError", " unsupported operand type(s) for %s: 'str' and 'str'", op)
+	return object.NewError("TypeError", " unsupported operand type(s) for %v: 'str' and 'str'", op)
 }
 
 // --- Comparison Ops ---
@@ -1642,7 +1639,7 @@ func (vm *VM) executeComparison(op Opcode) error {
 		case OpLesserThanEqual:
 			result = lF.Value <= rF.Value
 		default:
-			return fmt.Errorf("unknown numeric comparison: %s", op)
+			return fmt.Errorf("unknown numeric comparison: %v", op)
 		}
 	} else if left.Type() == object.BOOLEAN_OBJ && right.Type() == object.BOOLEAN_OBJ {
 		lVal, rVal := left.(*object.Boolean).Value, right.(*object.Boolean).Value
@@ -1652,7 +1649,7 @@ func (vm *VM) executeComparison(op Opcode) error {
 		case OpNotEqual:
 			result = (lVal != rVal)
 		default:
-			return object.NewError("TypeError", " '%s' not supported between instances of 'bool' and 'bool'", op)
+			return object.NewError("TypeError", " '%v' not supported between instances of 'bool' and 'bool'", op)
 		}
 	} else if left.Type() == object.STRING_OBJ && right.Type() == object.STRING_OBJ {
 		lVal, rVal := left.(*object.String).Value, right.(*object.String).Value
@@ -1670,7 +1667,7 @@ func (vm *VM) executeComparison(op Opcode) error {
 		case OpLesserThanEqual:
 			result = lVal <= rVal
 		default:
-			return fmt.Errorf("unknown string comparison: %s", op)
+			return fmt.Errorf("unknown string comparison: %v", op)
 		}
 	} else if left == object.NULL || right == object.NULL {
 		switch op {
@@ -1679,7 +1676,7 @@ func (vm *VM) executeComparison(op Opcode) error {
 		case OpNotEqual:
 			result = (left != right)
 		default:
-			return object.NewError("TypeError", " '%s' not supported between instances of '%s' and 'NoneType'", op, left.Type())
+			return object.NewError("TypeError", " '%v' not supported between instances of '%s' and 'NoneType'", op, left.Type())
 		}
 	} else { // Default comparison (identity for ==/!=, TypeError otherwise)
 		switch op {
@@ -1688,7 +1685,7 @@ func (vm *VM) executeComparison(op Opcode) error {
 		case OpNotEqual:
 			result = (left != right)
 		default:
-			return object.NewError("TypeError", " '%s' not supported between instances of '%s' and '%s'", op, left.Type(), right.Type())
+			return object.NewError("TypeError", " '%v' not supported between instances of '%s' and '%s'", op, left.Type(), right.Type())
 		}
 	}
 	if result {
@@ -1732,7 +1729,7 @@ func (vm *VM) executeUnaryOperator(op Opcode) error {
 			return object.NewError("TypeError", " bad operand type for unary +: '%s'", operand.Type())
 		}
 	}
-	return fmt.Errorf("internal vm error: unhandled unary operator %s", op)
+	return fmt.Errorf("internal vm error: unhandled unary operator %v", op)
 }
 
 // --- Truthiness ---
@@ -2099,7 +2096,7 @@ func (vm *VM) callBuiltin(builtin *object.Builtin, numArgs int) error {
 
 	args := make([]object.Object, numArgs)
 	copy(args, vm.stack[argsSliceStart:vm.sp])
-	
+
 	vm.sp = builtinSlot
 	for i := vm.sp; i < argsSliceStart+numArgs; i++ {
 		vm.stack[i] = nil
@@ -2128,7 +2125,7 @@ func (vm *VM) callClass(class *object.Class, numArgs int) error {
 
 	instance := &Instance{Class: class, Env: object.NewEnvironment()}
 	vm.stack[classSlot] = instance
-	
+
 	args := make([]object.Object, numArgs)
 	copy(args, vm.stack[argsSliceStart:vm.sp])
 	vm.sp = argsSliceStart
@@ -2146,23 +2143,29 @@ func (vm *VM) callClass(class *object.Class, numArgs int) error {
 
 	if initExists {
 		if err := vm.push(initMethodClosure); err != nil {
-			vm.sp = classSlot; return fmt.Errorf("stack overflow pushing __init__ closure: %w", err)
+			vm.sp = classSlot
+			return fmt.Errorf("stack overflow pushing __init__ closure: %w", err)
 		}
 		if err := vm.push(instance); err != nil {
-			vm.sp = classSlot + 1; vm.pop(); return fmt.Errorf("stack overflow pushing self for __init__: %w", err)
+			vm.sp = classSlot + 1
+			vm.pop()
+			return fmt.Errorf("stack overflow pushing self for __init__: %w", err)
 		}
 		for i, arg := range args {
 			if err := vm.push(arg); err != nil {
-				vm.sp = classSlot + 1; return fmt.Errorf("stack overflow pushing arg %d for __init__: %w", i, err)
+				vm.sp = classSlot + 1
+				return fmt.Errorf("stack overflow pushing arg %d for __init__: %w", i, err)
 			}
 		}
 		if err := vm.callClosure(initMethodClosure, numArgs+1); err != nil {
-			vm.sp = classSlot + 1; return fmt.Errorf("error setting up __init__ call: %w", err)
+			vm.sp = classSlot + 1
+			return fmt.Errorf("error setting up __init__ call: %w", err)
 		}
 		return nil
 	} else {
 		if numArgs > 0 {
-			vm.sp = classSlot; vm.stack[vm.sp] = nil
+			vm.sp = classSlot
+			vm.stack[vm.sp] = nil
 			return object.NewError("TypeError", " %s() takes no arguments when __init__ is absent (%d given)", class.Name, numArgs)
 		}
 		return nil

@@ -1,14 +1,13 @@
 package vm
 
 import (
+	"encoding/binary"
 	"fmt"
 	"sort" // For sorting dict keys before compilation
-	"encoding/binary"
 
 	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/object"
 	"github.com/deniskipeles/pylearn/internal/builtins" // Need access to the builtins map/slice
-	
+	"github.com/deniskipeles/pylearn/internal/object"
 )
 
 // CompilationScope holds the instructions and symbol information for a single scope (e.g., function body).
@@ -25,8 +24,8 @@ type Compiler struct {
 	symbolTable *SymbolTable // Symbol table for tracking variables
 
 	// Stack of scopes for managing nested functions/blocks
-	scopes      []CompilationScope
-	scopeIndex  int
+	scopes     []CompilationScope
+	scopeIndex int
 
 	// --- NEW: Loop Context ---
 	loopCtx *LoopContext // Pointer to allow nil when not in loop
@@ -58,7 +57,6 @@ type EmittedInstruction struct {
 	// TODO: Add operand info if needed for complex patching/optimizations
 }
 
-
 // New creates a new Compiler with a global scope.
 func NewCompiler() *Compiler {
 	mainScope := CompilationScope{
@@ -78,17 +76,17 @@ func NewCompiler() *Compiler {
 	// }
 
 	// --- BEGIN FIX ---
-    // Register built-ins in a deterministic order
-    builtinNames := make([]string, 0, len(builtins.Builtins))
-    for name := range builtins.Builtins {
-        builtinNames = append(builtinNames, name)
-    }
-    sort.Strings(builtinNames) // Sort names alphabetically
+	// Register built-ins in a deterministic order
+	builtinNames := make([]string, 0, len(builtins.Builtins))
+	for name := range builtins.Builtins {
+		builtinNames = append(builtinNames, name)
+	}
+	sort.Strings(builtinNames) // Sort names alphabetically
 
-    for i, name := range builtinNames {
-        symbolTable.DefineBuiltin(i, name) // Use the index 'i'
-    }
-    // --- END FIX ---
+	for i, name := range builtinNames {
+		symbolTable.DefineBuiltin(i, name) // Use the index 'i'
+	}
+	// --- END FIX ---
 
 	return &Compiler{
 		constants:   []object.Object{},
@@ -125,7 +123,9 @@ func (c *Compiler) leaveLoop() *LoopContext {
 // Returns core.CompiledFunction and Symbols
 func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*CompiledFunction, []Symbol, error) {
 	c.enterScope()
-	if name != "" { c.symbolTable.DefineFunctionName(name) }
+	if name != "" {
+		c.symbolTable.DefineFunctionName(name)
+	}
 
 	numParams := len(node.Parameters)
 	// Define parameters in the new scope's symbol table
@@ -135,10 +135,15 @@ func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*Com
 
 	// Compile the function body
 	err := c.Compile(node.Body)
-	if err != nil { c.leaveScope(); return nil, nil, err }
+	if err != nil {
+		c.leaveScope()
+		return nil, nil, err
+	}
 
 	// Handle implicit return
-	if c.lastInstructionIs(OpPop) { c.replaceLastPopWithReturn() }
+	if c.lastInstructionIs(OpPop) {
+		c.replaceLastPopWithReturn()
+	}
 	if !c.lastInstructionIs(OpReturnValue) && !c.lastInstructionIs(OpReturn) {
 		c.emit(OpReturn)
 	}
@@ -156,7 +161,6 @@ func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*Com
 	}
 	return compiledFn, freeSymbols, nil
 }
-
 
 // Compile is the main entry point for compilation
 func (c *Compiler) Compile(node ast.Node) error {
@@ -182,7 +186,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			}
 		}
 
-	
 	case *ast.ExpressionStatement:
 		// --- BEGIN FIX ---
 		// Check if the expression is an assignment (Infix with '=')
@@ -234,12 +237,18 @@ func (c *Compiler) Compile(node ast.Node) error {
 	// --- Prefix & Infix Expressions ---
 	case *ast.PrefixExpression:
 		err := c.Compile(node.Right)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		switch node.Operator {
-		case "-": c.emit(OpMinus)
-		case "+": c.emit(OpPos) // Added OpPos
-		case "!": c.emit(OpBang) // Logical not
-		case "not": c.emit(OpBang) // Treat 'not' keyword same as '!'
+		case "-":
+			c.emit(OpMinus)
+		case "+":
+			c.emit(OpPos) // Added OpPos
+		case "!":
+			c.emit(OpBang) // Logical not
+		case "not":
+			c.emit(OpBang) // Treat 'not' keyword same as '!'
 		default:
 			return fmt.Errorf("unknown prefix operator: %s", node.Operator)
 		}
@@ -253,7 +262,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 			var targetSymbol Symbol // Used only for Identifier targets
 			isAttributeAssignment := false
 			isIndexAssignment := false
-            var attributeTargetNode *ast.DotExpression // Store the node for later use
+			var attributeTargetNode *ast.DotExpression // Store the node for later use
 
 			switch targetNode := node.Left.(type) {
 			case *ast.Identifier:
@@ -262,18 +271,26 @@ func (c *Compiler) Compile(node ast.Node) error {
 			case *ast.DotExpression:
 				fmt.Printf("    Target is DotExpression: %s.%s\n", targetNode.Left, targetNode.Identifier)
 				isAttributeAssignment = true
-                attributeTargetNode = targetNode // <<< STORE the DotExpression node
+				attributeTargetNode = targetNode // <<< STORE the DotExpression node
 				// Compile the object part first (e.g., compile 'self')
 				err := c.Compile(targetNode.Left)
-				if err != nil { return fmt.Errorf("error compiling object for attribute assignment: %w", err) }
+				if err != nil {
+					return fmt.Errorf("error compiling object for attribute assignment: %w", err)
+				}
 				fmt.Printf("    Compiled DotExpression Left part. SP should have [object].\n")
-                // Attribute name ('factor') is handled *after* the value
+				// Attribute name ('factor') is handled *after* the value
 			case *ast.IndexExpression:
 				fmt.Printf("    Target is IndexExpression: %s[%s]\n", targetNode.Left, targetNode.Index)
 				isIndexAssignment = true
-				err := c.Compile(targetNode.Left); if err != nil { return fmt.Errorf("error compiling collection for index assignment: %w", err) }
+				err := c.Compile(targetNode.Left)
+				if err != nil {
+					return fmt.Errorf("error compiling collection for index assignment: %w", err)
+				}
 				fmt.Printf("    Compiled IndexExpression Left part. SP should have [collection].\n")
-				err = c.Compile(targetNode.Index); if err != nil { return fmt.Errorf("error compiling index for index assignment: %w", err) }
+				err = c.Compile(targetNode.Index)
+				if err != nil {
+					return fmt.Errorf("error compiling index for index assignment: %w", err)
+				}
 				fmt.Printf("    Compiled IndexExpression Index part. SP should have [collection, index].\n")
 			default:
 				// Invalid assignment target
@@ -282,35 +299,37 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 2. Compile the right-hand side value
 			err := c.Compile(node.Right) // Compile the value expression
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 
 			// 3. Emit Store Instruction
 			if isAttributeAssignment {
-                // <<< --- THIS IS THE FIX for DotExpression --- >>>
-                if attributeTargetNode == nil { // Safety check
-                     return fmt.Errorf("internal compiler error: attributeTargetNode is nil for attribute assignment")
-                }
-                // Get the attribute name (e.g., "factor")
+				// <<< --- THIS IS THE FIX for DotExpression --- >>>
+				if attributeTargetNode == nil { // Safety check
+					return fmt.Errorf("internal compiler error: attributeTargetNode is nil for attribute assignment")
+				}
+				// Get the attribute name (e.g., "factor")
 				attrName := attributeTargetNode.Identifier.Value
 				fmt.Printf("    Adding constant for attribute name: %s\n", attrName) // LOG
-                // Add the name string to the constant pool
+				// Add the name string to the constant pool
 				nameIndex := c.addConstant(&object.String{Value: attrName})
 				fmt.Printf("    Added constant '%s' at index %d\n", attrName, nameIndex)
 				fmt.Printf("    Emitting OpSetAttribute (NameIdx: %d, Name: %s)\n", nameIndex, attrName)
-                // Emit the opcode with the constant index of the name
+				// Emit the opcode with the constant index of the name
 				c.emit(OpSetAttribute, nameIndex)
-                // Stack after OpSetAttribute: [] (consumes object and value)
-                // <<< --- END FIX --- >>>
+				// Stack after OpSetAttribute: [] (consumes object and value)
+				// <<< --- END FIX --- >>>
 
 			} else if isIndexAssignment {
 				fmt.Println("    Emitting OpSetIndex")
 				c.emit(OpSetIndex)
-                 // Stack after OpSetIndex: [] (consumes collection, index, value)
+				// Stack after OpSetIndex: [] (consumes collection, index, value)
 			} else {
 				// Must be identifier assignment
 				fmt.Printf("    Storing symbol %s (Scope: %s, Index: %d)\n", targetSymbol.Name, targetSymbol.Scope, targetSymbol.Index)
 				c.storeSymbol(targetSymbol) // Emits OpSetGlobal/Local etc.
-                // Stack after OpSet*: [] (consumes value)
+				// Stack after OpSet*: [] (consumes value)
 			}
 
 			// Assignment itself doesn't push a result used by other expressions typically
@@ -328,7 +347,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 1. Compile x
 			err := c.Compile(node.Left)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// Stack: [x]
 
 			// 2. Duplicate x
@@ -346,12 +367,14 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.emit(OpPop)
 			// Stack: []. Now compile y.
 			err = c.Compile(node.Right) // Compile y
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// Stack: [y]. This is the result for the 'true' path.
 
 			// 5. Define the target label for the falsy jump from step 3
 			afterYLabel_AND := len(c.currentInstructions())
-			c.changeOperand(jumpIfFalsePos_AND,0, afterYLabel_AND)
+			c.changeOperand(jumpIfFalsePos_AND, 0, afterYLabel_AND)
 			// Execution lands here.
 			// Stack: [original_falsy_x] (if x was false) OR [y] (if x was true).
 			// The correct result is now on top of the stack.
@@ -365,7 +388,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 1. Compile x
 			err := c.Compile(node.Left)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// Stack: [x]
 
 			// 2. Duplicate x
@@ -385,18 +410,20 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 5. Define the target label for the falsy jump from step 3
 			afterXLabel_OR := len(c.currentInstructions())
-			c.changeOperand(jumpIfFalsePos_OR,0, afterXLabel_OR)
+			c.changeOperand(jumpIfFalsePos_OR, 0, afterXLabel_OR)
 			// Execution lands here if x was false.
 			// Stack: [original_falsy_x]. We don't want this, we want y. Pop it.
 			c.emit(OpPop)
 			// Stack: []. Now compile y.
 			err = c.Compile(node.Right) // Compile y
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// Stack: [y]. This is the result for the 'false' path.
 
 			// 6. Define the end label (target for the jump in step 4)
 			endLabel_OR := len(c.currentInstructions())
-			c.changeOperand(jumpEndPos_OR,0, endLabel_OR)
+			c.changeOperand(jumpEndPos_OR, 0, endLabel_OR)
 			// Execution lands here.
 			// Stack: [original_truthy_x] (if x was true) OR [y] (if x was false).
 			// The correct result is now on top of the stack.
@@ -407,23 +434,38 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// --- Original Infix Logic (for +, -, *, ==, etc.) ---
 		// Re-order for comparison operators < and <= etc. (optional optimization)
 		err := c.Compile(node.Left)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		err = c.Compile(node.Right)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 
 		switch node.Operator {
-		case "+": c.emit(OpAdd)
-		case "-": c.emit(OpSubtract)
+		case "+":
+			c.emit(OpAdd)
+		case "-":
+			c.emit(OpSubtract)
 		// ... rest of the non-assignment infix operators ...
-		case "*": c.emit(OpMultiply)
-		case "/": c.emit(OpDivide)
-		case "%": c.emit(OpModulo)
-		case "==": c.emit(OpEqual)
-		case "!=": c.emit(OpNotEqual)
-		case ">": c.emit(OpGreaterThan)
-		case ">=": c.emit(OpGreaterThanEqual)
-		case "<": c.emit(OpLesserThan)
-		case "<=": c.emit(OpLesserThanEqual)
+		case "*":
+			c.emit(OpMultiply)
+		case "/":
+			c.emit(OpDivide)
+		case "%":
+			c.emit(OpModulo)
+		case "==":
+			c.emit(OpEqual)
+		case "!=":
+			c.emit(OpNotEqual)
+		case ">":
+			c.emit(OpGreaterThan)
+		case ">=":
+			c.emit(OpGreaterThanEqual)
+		case "<":
+			c.emit(OpLesserThan)
+		case "<=":
+			c.emit(OpLesserThanEqual)
 		case "in":
 			c.emit(OpIn)
 		case "not in":
@@ -444,16 +486,19 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 	case *ast.LetStatement: // Assignment
 		symbol := c.symbolTable.Define(node.Name.Value) // Define or update symbol
-		err := c.Compile(node.Value)                     // Compile the value first
-		if err != nil { return err }
+		err := c.Compile(node.Value)                    // Compile the value first
+		if err != nil {
+			return err
+		}
 		c.storeSymbol(symbol) // Emits appropriate Set instruction
-
 
 	case *ast.IfStatement:
 		// --- Compile IF part ---
 		// 1. Compile the 'if' condition
 		err := c.Compile(node.Condition)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		// Stack: [..., if_condition_result]
 
 		// 2. Emit OpJumpNotTruthy with placeholder for skipping 'if' body
@@ -463,12 +508,13 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		// 3. Compile the 'if' consequence block
 		err = c.Compile(node.Consequence)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		// // Ensure stack is clean after consequence (remove potential leftover value)
 		// if !c.lastInstructionIs(OpReturnValue) && !c.lastInstructionIs(OpReturn) { // Added check
 		// 	c.emit(OpPop)
 		// }
-
 
 		// 4. Emit OpJump to skip over 'elif'/'else' blocks (placeholder)
 		// This jump executes ONLY if the 'if' consequence was executed.
@@ -476,7 +522,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		// 5. Patch the 'if' jump: OpJumpNotTruthy jumps here if condition was false
 		afterIfConsequencePos := len(c.currentInstructions())
-		c.changeOperand(ifJumpNotTruthyPos,0, afterIfConsequencePos)
+		c.changeOperand(ifJumpNotTruthyPos, 0, afterIfConsequencePos)
 
 		// --- Compile ELIF parts ---
 		elifEndJumpPositions := []int{} // Store end jump positions for each elif block
@@ -487,7 +533,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 1. Compile the 'elif' condition
 			err = c.Compile(elifBlock.Condition)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// Stack: [..., elif_condition_result]
 
 			// 2. Emit OpJumpNotTruthy for this elif (placeholder)
@@ -497,11 +545,12 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 3. Compile the 'elif' consequence block
 			err = c.Compile(elifBlock.Consequence)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// if !c.lastInstructionIs(OpReturnValue) && !c.lastInstructionIs(OpReturn) { // Added check
 			// 	c.emit(OpPop) // Clean up stack
 			// }
-
 
 			// 4. Emit OpJump to skip remaining elif/else (placeholder)
 			// Executes if this elif consequence ran
@@ -510,7 +559,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// 5. Patch the 'elif' jump: OpJumpNotTruthy jumps here if condition was false
 			afterElifConsequencePos := len(c.currentInstructions())
-			c.changeOperand(elifJumpNotTruthyPos,0, afterElifConsequencePos)
+			c.changeOperand(elifJumpNotTruthyPos, 0, afterElifConsequencePos)
 		}
 
 		// --- Compile ELSE part (if exists) ---
@@ -520,7 +569,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			// Compile the 'else' block
 			err = c.Compile(node.Alternative)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			// if !c.lastInstructionIs(OpReturnValue) && !c.lastInstructionIs(OpReturn) { // Added check
 			// 	c.emit(OpPop) // Clean up stack
 			// }
@@ -538,20 +589,21 @@ func (c *Compiler) Compile(node ast.Node) error {
 		afterAllPos := len(c.currentInstructions())
 
 		// Patch the jump from the 'if' consequence
-		c.changeOperand(ifEndJumpPos,0, afterAllPos)
+		c.changeOperand(ifEndJumpPos, 0, afterAllPos)
 
 		// Patch the jumps from each 'elif' consequence
 		for _, pos := range elifEndJumpPositions {
-			c.changeOperand(pos,0, afterAllPos)
+			c.changeOperand(pos, 0, afterAllPos)
 		}
-
 
 	case *ast.ReturnStatement:
 		if node.ReturnValue == nil { // `return` (implicitly None)
 			c.emit(OpReturn) // Special opcode for returning Null
 		} else {
 			err := c.Compile(node.ReturnValue)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			c.emit(OpReturnValue) // Return value on top of stack
 		}
 
@@ -559,28 +611,36 @@ func (c *Compiler) Compile(node ast.Node) error {
 	case *ast.ListLiteral:
 		for _, el := range node.Elements {
 			err := c.Compile(el)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 		}
 		c.emit(OpArray, len(node.Elements))
 
 	case *ast.TupleLiteral:
 		for _, el := range node.Elements {
 			err := c.Compile(el)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 		}
 		c.emit(OpTuple, len(node.Elements))
 
 	case *ast.SetLiteral:
 		for _, el := range node.Elements {
 			err := c.Compile(el)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 		}
 		c.emit(OpSet, len(node.Elements))
 
 	case *ast.DictLiteral:
 		// Sort keys for deterministic compilation/hashing order
 		keys := make([]ast.Expression, 0, len(node.Pairs))
-		for k := range node.Pairs { keys = append(keys, k) }
+		for k := range node.Pairs {
+			keys = append(keys, k)
+		}
 		sort.Slice(keys, func(i, j int) bool {
 			return keys[i].String() < keys[j].String() // Simple string comparison of AST nodes
 		})
@@ -588,36 +648,49 @@ func (c *Compiler) Compile(node ast.Node) error {
 		for _, k := range keys {
 			v := node.Pairs[k]
 			err := c.Compile(k) // Push key
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 			err = c.Compile(v) // Push value
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 		}
 		c.emit(OpHash, len(node.Pairs)) // Emit with number of key-value PAIRS
 
 	case *ast.IndexExpression: // e.g., my_list[index]
 		err := c.Compile(node.Left) // Collection
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		err = c.Compile(node.Index) // Index
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		c.emit(OpIndex)
 
 	// --- Attribute Access ---
 	case *ast.DotExpression: // e.g., object.attribute
 		err := c.Compile(node.Left) // Compile the object
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		nameIndex := c.addConstant(&object.String{Value: node.Identifier.Value}) // Add name to constants
-		c.emit(OpGetAttribute, nameIndex)                                  // Emit GetAttribute
+		c.emit(OpGetAttribute, nameIndex)                                        // Emit GetAttribute
 
 	// --- Function Calls ---
 	case *ast.CallExpression:
 		err := c.Compile(node.Function) // Compile the callable object
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		for _, arg := range node.Arguments { // Compile arguments
 			err := c.Compile(arg)
-			if err != nil { return err }
+			if err != nil {
+				return err
+			}
 		}
 		c.emit(OpCall, len(node.Arguments)) // Emit call with argument count
-
 
 	// --- Imports ---
 	case *ast.ImportStatement:
@@ -628,20 +701,22 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// Assume import pushes the module object onto the stack.
 		symbol := c.symbolTable.Define(moduleName)
 		c.storeSymbol(symbol) // Store the module object
-	
-	
-
 
 	// --- Placeholders for unsupported/complex features ---
 	case *ast.FunctionLiteral: // Standalone functions or lambdas
 		funcName := ""
-		if node.Name != nil { funcName = node.Name.Value }
+		if node.Name != nil {
+			funcName = node.Name.Value
+		}
 		compiledFn, freeSymbols, err := c.compileFunction(node, funcName) // Use helper
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		fnConstIdx := c.addConstant(compiledFn) // Add core.CompiledFunction
-		for _, s := range freeSymbols { c.loadSymbol(s) } // Load free vars
+		for _, s := range freeSymbols {
+			c.loadSymbol(s)
+		} // Load free vars
 		c.emit(OpClosure, fnConstIdx, len(freeSymbols)) // Emit OpClosure
-
 
 	// ... make sure the *ast.LetStatement case still exists ...
 	// It will compile the FunctionLiteral (which emits OpClosure)
@@ -664,21 +739,27 @@ func (c *Compiler) Compile(node ast.Node) error {
 				if fnLit, okLit := letStmt.Value.(*ast.FunctionLiteral); okLit {
 					methodName := letStmt.Name.Value
 					fmt.Printf(">>> Compiler: Compiling method: %s\n", methodName)
-					if fnLit.Name == nil { fnLit.Name = letStmt.Name } // Ensure AST node has name
+					if fnLit.Name == nil {
+						fnLit.Name = letStmt.Name
+					} // Ensure AST node has name
 					if fnLit.Name.Value != methodName {
 						return fmt.Errorf("internal compiler error: Mismatched AST names for method %s", methodName)
 					}
 
 					// Compile the method function (gets core.CompiledFunction)
 					compiledFn, freeSymbols, err := c.compileFunction(fnLit, methodName)
-					if err != nil { return fmt.Errorf("error compiling method %s: %w", methodName, err) }
+					if err != nil {
+						return fmt.Errorf("error compiling method %s: %w", methodName, err)
+					}
 					fnConstIdx := c.addConstant(compiledFn) // Add core.CompiledFunction
 					fmt.Printf("    Compiled method %s -> core.CompiledFunction constIdx=%d\n", methodName, fnConstIdx)
 
 					// Load free vars needed by this method's closure onto runtime stack
 					if len(freeSymbols) > 0 {
 						fmt.Printf("    Loading %d free vars for method %s\n", len(freeSymbols), methodName)
-						for _, s := range freeSymbols { c.loadSymbol(s) }
+						for _, s := range freeSymbols {
+							c.loadSymbol(s)
+						}
 					}
 
 					// --- Push Name FIRST, then Closure ---
@@ -704,7 +785,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 			}
 		} // end loop over body statements
 		fmt.Printf(">>> Compiler: Finished method compilation for class %s. Found %d methods.\n", className, numMethods)
-
 
 		// Emit OpBuildClass (operand is number of methods pushed)
 		fmt.Printf(">>> Compiler: Emitting OpBuildClass(%d)\n", numMethods)
@@ -751,7 +831,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 	case *ast.ForStatement:
 		// 1. Compile the iterable expression
 		err := c.Compile(node.Iterable)
-		if err != nil { return err }
+		if err != nil {
+			return err
+		}
 		// Stack: [..., iterable_object]
 
 		// 2. Emit OpGetIter to get the iterator
@@ -817,16 +899,15 @@ func (c *Compiler) Compile(node ast.Node) error {
 		afterLoopPos := len(c.currentInstructions())
 
 		// 10. Patch the OpForIter jump offset to point after the loop
-		c.changeOperand(opForIterPos,0, afterLoopPos)
+		c.changeOperand(opForIterPos, 0, afterLoopPos)
 
 		// --- Leave Loop Context and Patch Breaks ---
 		// 11. Pop the loop context and patch any break jumps emitted within the body
 		leavingCtx := c.leaveLoop()
 		for _, breakJumpPos := range leavingCtx.BreakPatchPositions {
-			c.changeOperand(breakJumpPos,0, afterLoopPos) // Patch breaks to jump after the loop
+			c.changeOperand(breakJumpPos, 0, afterLoopPos) // Patch breaks to jump after the loop
 		}
 		// -------------------------------------------
-
 
 	case *ast.WhileStatement:
 		conditionPos := len(c.currentInstructions()) // Target for continue/loop jump
@@ -836,25 +917,29 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// --------------------------
 
 		err := c.Compile(node.Condition)
-		if err != nil { /* c.leaveLoop(); */ return err } // Handle error
+		if err != nil { /* c.leaveLoop(); */
+			return err
+		} // Handle error
 		jumpNotTruthyPos := c.emit(OpJumpNotTruthy, 9999)
 
 		// --- Compile Body (Now inside loop context) ---
 		err = c.Compile(node.Body)
-		if err != nil { /* c.leaveLoop(); */ return err } // Handle error
+		if err != nil { /* c.leaveLoop(); */
+			return err
+		} // Handle error
 		// --------------------------------------------
 
 		// --- Jump back ---
 		c.emit(OpJump, conditionPos)
 
 		afterLoopPos := len(c.currentInstructions())
-		c.changeOperand(jumpNotTruthyPos,0, afterLoopPos)
+		c.changeOperand(jumpNotTruthyPos, 0, afterLoopPos)
 
 		// --- Leave Loop Context and Patch Breaks ---
 		leavingCtx := c.leaveLoop()
 		afterLoopJumpTarget := len(c.currentInstructions()) // Breaks jump here
 		for _, breakJumpPos := range leavingCtx.BreakPatchPositions {
-			c.changeOperand(breakJumpPos,0, afterLoopJumpTarget)
+			c.changeOperand(breakJumpPos, 0, afterLoopJumpTarget)
 		}
 
 	case *ast.PassStatement:
@@ -874,7 +959,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		// 2. Compile the 'try' block body
 		err := c.Compile(node.Body)
-		if err != nil { return err } // Error during compilation of try body
+		if err != nil {
+			return err
+		} // Error during compilation of try body
 
 		// 3. Emit OpPopExceptionHandler (signals end of protected block *if no error*)
 		c.emit(OpPopExceptionHandler)
@@ -886,7 +973,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// 5. Mark the start of the 'except' block execution path (target for jump-on-error)
 		exceptStartPos := len(c.currentInstructions())
 		// Patch the first operand (except_target) of OpPushExceptionHandler
-		c.changeOperand(pushHandlerPos,0, exceptStartPos) // Change operand at index 0 (operand 1)
+		c.changeOperand(pushHandlerPos, 0, exceptStartPos) // Change operand at index 0 (operand 1)
 
 		// This code path is only entered if the VM jumped here due to an exception.
 		// The VM is expected to have placed the exception object on the stack.
@@ -908,7 +995,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 					// a. Push the expected exception type onto the stack
 					//    This usually involves loading a class (global/builtin)
 					err := c.Compile(handler.Type)
-					if err != nil { return err }
+					if err != nil {
+						return err
+					}
 
 					// b. We need the VM to perform the check. Let's assume the VM implicitly
 					//    checks the pushed type against the caught exception (which is below it).
@@ -934,8 +1023,10 @@ func (c *Compiler) Compile(node ast.Node) error {
 					//    *** Let's stick to the linear check: ***
 					//    Assume exception is on stack [..., exc_obj]
 					err = c.Compile(handler.Type) // Compile type class. Stack: [..., exc_obj, TypeClass]
-					if err != nil { return err }
-					c.emit(OpSwap) // Stack: [..., TypeClass, exc_obj] - Need OpSwap! Add it.
+					if err != nil {
+						return err
+					}
+					c.emit(OpSwap)       // Stack: [..., TypeClass, exc_obj] - Need OpSwap! Add it.
 					c.emit(OpIsInstance) // Needs OpIsInstance! Add it. Pops both, pushes bool.
 					// Stack: [..., bool_result]
 					jumpToNextHandlerPos = c.emit(OpJumpNotTruthy, 9999) // Jumps if NO match
@@ -963,7 +1054,9 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 				// Compile the handler body
 				err = c.Compile(handler.Body)
-				if err != nil { return err }
+				if err != nil {
+					return err
+				}
 
 				// After handler body, pop its exception handler marker
 				// c.emit(OpPopExceptionHandler) // Pop the handler pushed by OpPushExceptionHandler
@@ -976,7 +1069,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 				if jumpToNextHandlerPos != -1 {
 					// Mark the position for the *next* handler check
 					nextHandlerPos := len(c.currentInstructions())
-					c.changeOperand(jumpToNextHandlerPos,0, nextHandlerPos) // Patch jump if type didn't match
+					c.changeOperand(jumpToNextHandlerPos, 0, nextHandlerPos) // Patch jump if type didn't match
 				}
 			} // End loop through handlers
 
@@ -988,12 +1081,11 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// Mark the position after the entire try...except structure
 		endPos := len(c.currentInstructions())
 		// Patch the jump from the successful 'try' block
-		c.changeOperand(afterTryJumpPos,0, endPos)
+		c.changeOperand(afterTryJumpPos, 0, endPos)
 		// Patch jumps from the end of each successful 'except' handler
 		for _, jumpPos := range handlerEndJumpPositions {
-			c.changeOperand(jumpPos,0, endPos)
+			c.changeOperand(jumpPos, 0, endPos)
 		}
-
 
 	case *ast.BreakStatement:
 		// Check if inside a loop
@@ -1019,7 +1111,6 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// needs popping, we'd emit OpPop before OpJump here. For simplicity,
 		// assume stack is clean (e.g., `if cond: continue`).
 		c.emit(OpJump, c.loopCtx.StartPos)
-
 
 	default:
 		return fmt.Errorf("unsupported node type for compilation: %T", node)
@@ -1068,7 +1159,9 @@ func (c *Compiler) setLastInstruction(op Opcode, pos int) {
 
 // lastInstructionIs checks the last emitted instruction in the *current* scope.
 func (c *Compiler) lastInstructionIs(op Opcode) bool {
-    if len(c.currentInstructions()) == 0 { return false }
+	if len(c.currentInstructions()) == 0 {
+		return false
+	}
 	return c.scopes[c.scopeIndex].lastInstruction.Opcode == op
 }
 
@@ -1123,16 +1216,17 @@ func (c *Compiler) GetFinalSymbolTable() *SymbolTable {
 	// Fallback if leaveScope wasn't called correctly (e.g., compilation error)
 	return c.symbolTable
 }
+
 // GetNumDefinitions returns the number of definitions from the
 // symbol table of the *last completed scope* (usually the main program
 // or the last function compiled).
 // GetNumDefinitions still uses the logic based on the stored table
 func (c *Compiler) GetNumDefinitions() int {
-    st := c.GetFinalSymbolTable() // Use the new getter
-    if st != nil {
-        return st.numDefinitions
-    }
-    return 0
+	st := c.GetFinalSymbolTable() // Use the new getter
+	if st != nil {
+		return st.numDefinitions
+	}
+	return 0
 }
 
 // compileComprehension is a generic helper to compile list/set/dict comprehensions.
@@ -1181,9 +1275,9 @@ func (c *Compiler) compileComprehension(
 
 	// f. The logic to add the element to the collection.
 	addNameIdx := c.addConstant(&object.String{Value: addMethodName})
-	c.loadSymbol(resultSymbol)            // Push the result collection.
-	c.emit(OpGetAttribute, addNameIdx)    // Get its `append` or `add` method.
-	err := c.Compile(element)             // Compile and push the element to add.
+	c.loadSymbol(resultSymbol)         // Push the result collection.
+	c.emit(OpGetAttribute, addNameIdx) // Get its `append` or `add` method.
+	err := c.Compile(element)          // Compile and push the element to add.
 	if err != nil {
 		c.leaveScope()
 		return err
@@ -1241,7 +1335,6 @@ func (c *Compiler) compileComprehension(
 
 	return nil
 }
-
 
 // changeOperand modifies a specific operand of an instruction at a given position.
 // opPos: The starting byte position of the instruction in the byte
@@ -1303,7 +1396,6 @@ func (c *Compiler) changeOperand(opPos int, operandIndex int, newValue int) {
 	}
 }
 
-
 // replaceLastPopWithReturn replaces the last OpPop with OpReturn.
 func (c *Compiler) replaceLastPopWithReturn() {
 	lastPos := c.scopes[c.scopeIndex].lastInstruction.Position
@@ -1325,7 +1417,6 @@ func (c *Compiler) replaceInstruction(pos int, newInstruction []byte) {
 		}
 	}
 }
-
 
 // loadSymbol emits the correct Get opcode based on the symbol's scope.
 func (c *Compiler) loadSymbol(s Symbol) {
@@ -1360,7 +1451,6 @@ func (c *Compiler) storeSymbol(s Symbol) {
 	}
 }
 
-
 // --- Symbol Table (Enhanced for Scopes) ---
 
 // Symbol represents a variable or function name in a scope.
@@ -1383,10 +1473,10 @@ const (
 
 // SymbolTable manages symbols for a single scope.
 type SymbolTable struct {
-	Outer *SymbolTable       // Enclosing scope's table
-	store map[string]Symbol  // Symbols defined in *this* scope
-	numDefinitions int       // Count of symbols defined *in this scope*
-	FreeSymbols    []Symbol  // List of free variables used in this scope
+	Outer          *SymbolTable      // Enclosing scope's table
+	store          map[string]Symbol // Symbols defined in *this* scope
+	numDefinitions int               // Count of symbols defined *in this scope*
+	FreeSymbols    []Symbol          // List of free variables used in this scope
 }
 
 // Add necessary getters/methods to SymbolTable if fields aren't exported
@@ -1394,23 +1484,23 @@ func (s *SymbolTable) NumDefinitions() int { return s.numDefinitions } // Exampl
 
 // Add method to get the root/outermost scope's table
 func (s *SymbolTable) OuterMost() *SymbolTable {
-    current := s
-    for current.Outer != nil {
-        current = current.Outer
-    }
-    return current
+	current := s
+	for current.Outer != nil {
+		current = current.Outer
+	}
+	return current
 }
 
 // Add method to expose the store for iteration (read-only copy recommended)
 func (s *SymbolTable) Store() map[string]Symbol {
-     // Return a copy to prevent external modification? Or trust caller?
-     // For importer, direct access might be okay, but copy is safer.
-     storeCopy := make(map[string]Symbol, len(s.store))
-     for k, v := range s.store {
-         storeCopy[k] = v
-     }
-     return storeCopy
-    // return s.store // Direct access (less safe)
+	// Return a copy to prevent external modification? Or trust caller?
+	// For importer, direct access might be okay, but copy is safer.
+	storeCopy := make(map[string]Symbol, len(s.store))
+	for k, v := range s.store {
+		storeCopy[k] = v
+	}
+	return storeCopy
+	// return s.store // Direct access (less safe)
 }
 
 // NewSymbolTable creates a root symbol table.
@@ -1455,11 +1545,10 @@ func (s *SymbolTable) Define(name string) Symbol {
 
 // DefineBuiltin defines a built-in name (always in the outermost/global scope ideally).
 func (s *SymbolTable) DefineBuiltin(index int, name string) Symbol {
-    symbol := Symbol{Name: name, Scope: BuiltinScope, Index: index}
-    s.store[name] = symbol // Store in the current table (assumed global for builtins)
-    return symbol
+	symbol := Symbol{Name: name, Scope: BuiltinScope, Index: index}
+	s.store[name] = symbol // Store in the current table (assumed global for builtins)
+	return symbol
 }
-
 
 // DefineFunctionName defines the name for the function itself in its own scope.
 // func (s *SymbolTable) DefineFunctionName(name string) Symbol { ... } // TODO if needed
@@ -1483,11 +1572,11 @@ func (s *SymbolTable) Resolve(name string) (Symbol, bool) {
 	obj, ok := s.store[name]
 	if ok {
 		// --- ADD CHECK FOR FUNCTION SCOPE ---
-        // Don't mark the function's own name as free within its body
-        if obj.Scope == FunctionScope {
-            return obj, true // Found the function's own name
-        }
-        // --- END CHECK ---
+		// Don't mark the function's own name as free within its body
+		if obj.Scope == FunctionScope {
+			return obj, true // Found the function's own name
+		}
+		// --- END CHECK ---
 		return obj, true // Found locally (could be local, global defined here, builtin defined here, free defined here)
 	}
 
@@ -1523,22 +1612,22 @@ func (s *SymbolTable) Resolve(name string) (Symbol, bool) {
 // defineFree adds a resolved outer symbol to the current scope's FreeSymbols list
 // and adds a corresponding FreeScope entry to the local store for faster lookups.
 func (s *SymbolTable) defineFree(original Symbol) Symbol {
-    // Check if already defined as free in this scope
-    if existingSymbol, ok := s.store[original.Name]; ok && existingSymbol.Scope == FreeScope {
-        return existingSymbol // Already marked as free here
-    }
+	// Check if already defined as free in this scope
+	if existingSymbol, ok := s.store[original.Name]; ok && existingSymbol.Scope == FreeScope {
+		return existingSymbol // Already marked as free here
+	}
 
-    // Add original symbol to FreeSymbols list for the current scope
-    s.FreeSymbols = append(s.FreeSymbols, original)
+	// Add original symbol to FreeSymbols list for the current scope
+	s.FreeSymbols = append(s.FreeSymbols, original)
 
-    // Create a new Symbol entry in the *current* scope's store,
-    // marking it as FreeScope and giving it an index within FreeSymbols.
-    symbol := Symbol{
-        Name:  original.Name,
-        Scope: FreeScope,               // Mark it as Free for the current scope
-        Index: len(s.FreeSymbols) - 1, // Index in the FreeSymbols slice
-    }
-    s.store[original.Name] = symbol // Add to *this* scope's store for quick future lookups
+	// Create a new Symbol entry in the *current* scope's store,
+	// marking it as FreeScope and giving it an index within FreeSymbols.
+	symbol := Symbol{
+		Name:  original.Name,
+		Scope: FreeScope,              // Mark it as Free for the current scope
+		Index: len(s.FreeSymbols) - 1, // Index in the FreeSymbols slice
+	}
+	s.store[original.Name] = symbol // Add to *this* scope's store for quick future lookups
 
-    return symbol
+	return symbol
 }

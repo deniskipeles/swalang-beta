@@ -9,9 +9,13 @@ import (
 // --- executeInOperation (NEW HELPER FUNCTION) ---
 func (vm *VM) executeInOperation() error {
 	container, err := vm.pop()
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 	item, err := vm.pop()
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	ctx := &VMContext{vm: vm}
 
@@ -45,23 +49,31 @@ func (vm *VM) executeInOperation() error {
 			return vm.push(object.TRUE)
 		}
 		return vm.push(object.FALSE)
-	
+
 	case *object.List:
 		for _, elem := range c.Elements {
 			eqResult := object.CompareObjects("==", item, elem, ctx)
-			if object.IsError(eqResult) { return eqResult.(error) }
-			if eqResult == object.TRUE { return vm.push(object.TRUE) }
+			if object.IsError(eqResult) {
+				return eqResult.(error)
+			}
+			if eqResult == object.TRUE {
+				return vm.push(object.TRUE)
+			}
 		}
 		return vm.push(object.FALSE)
 
 	case *object.Tuple:
 		for _, elem := range c.Elements {
 			eqResult := object.CompareObjects("==", item, elem, ctx)
-			if object.IsError(eqResult) { return eqResult.(error) }
-			if eqResult == object.TRUE { return vm.push(object.TRUE) }
+			if object.IsError(eqResult) {
+				return eqResult.(error)
+			}
+			if eqResult == object.TRUE {
+				return vm.push(object.TRUE)
+			}
 		}
 		return vm.push(object.FALSE)
-	
+
 	case *object.Dict:
 		hashableKey, ok := item.(object.Hashable)
 		if !ok {

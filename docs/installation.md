@@ -50,7 +50,7 @@ The resulting binary will be located at `bin/swalang` (or `bin/swalang.exe` on W
 Run the "Hello World" example to ensure everything is working correctly:
 
 ```bash
-./bin/swalang examples/hello.py
+./bin/swalang examples/en/01_hello_world.py
 ```
 
 ## Troubleshooting

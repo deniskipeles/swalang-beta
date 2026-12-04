@@ -76,8 +76,8 @@ type Coroutine struct {
 type EventLoop struct {
 	coroutines map[int]*Coroutine
 	nextID     int
-	mu         sync.RWMutex   // Mutex to protect coroutines map and nextID
-	wg         sync.WaitGroup // To wait for all goroutines to finish
+	mu         sync.RWMutex       // Mutex to protect coroutines map and nextID
+	wg         sync.WaitGroup     // To wait for all goroutines to finish
 	ctx        context.Context    // Master context for the event loop itself
 	cancel     context.CancelFunc // To cancel the event loop and all its coroutines
 }
@@ -141,7 +141,7 @@ func (el *EventLoop) runCoroutine(coro *Coroutine) {
 
 // Stop signals the event loop to stop and waits for all active coroutines to finish.
 func (el *EventLoop) Stop() {
-	el.cancel() // Cancel the master context, which propagates to all derived coroutine contexts
+	el.cancel()  // Cancel the master context, which propagates to all derived coroutine contexts
 	el.wg.Wait() // Wait for all goroutines started by runCoroutine to complete
 }
 
@@ -156,7 +156,6 @@ type AsyncFunction struct {
 	Name     string
 	Function func(ctx context.Context, args ...interface{}) (interface{}, error)
 }
-
 
 // Runtime provides the async/await runtime services
 type Runtime struct {
@@ -262,7 +261,6 @@ func (r *Runtime) GatherAll(results ...*AsyncResult) ([]interface{}, error) {
 	}
 	return values, nil
 }
-
 
 // CreateCoroutine directly on Runtime, delegating to its EventLoop
 func (r *Runtime) CreateCoroutine(fn func(ctx context.Context) (interface{}, error)) *AsyncResult {

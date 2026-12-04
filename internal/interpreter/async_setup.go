@@ -8,7 +8,6 @@ import (
 	"github.com/deniskipeles/pylearn/internal/object"
 )
 
-
 var PylearnAsyncRuntime *asyncruntime.Runtime
 
 func InitAsyncRuntime() { // Call this from your main_interpreter.go or similar setup spot

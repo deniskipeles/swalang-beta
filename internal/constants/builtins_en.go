@@ -119,7 +119,7 @@ const (
 	BuiltinsReversedFuncName            = "reversed"
 	BuiltinsAllFuncName                 = "all"
 	BuiltinsAnyFuncName                 = "any"
-	
+
 	BuiltinsStartParam                   = "start"
 	BuiltinsEnumerateMultipleValuesError = "enumerate() got multiple values for argument 'start'"
 	BuiltinsZipSourceName                = "zip"
@@ -283,6 +283,7 @@ const (
 	BuiltinsTypesTypeArgCountError                              = "type() takes exactly one argument (%d given)"
 	BuiltinsTypesTypeNotImplementedError                        = "type() for classes not fully implemented"
 	BuiltinsTypesIntBaseRangeError                              = "int() base must be >= 2 and <= 36, or 0"
+	BuiltinsTypesIntArgCountError                               = "int() takes at most 2 arguments (%d given)"
 	BuiltinsTypesIntNonStringBaseError                          = "int() can't convert non-string with explicit base"
 	BuiltinsTypesIntInvalidLiteral                              = "invalid literal for int() with base %d: %s"
 	BuiltinsTypesIntArgTypeError                                = "int() argument must be a string, a bytes-like object or a real number, not '%s'"
@@ -317,8 +318,8 @@ const (
 	BuiltinsFloatTakesAtMost1Argument_DIGITFORMATER_Given       = "float() takes at most 1 argument (%d given)"
 	BuiltinsCouldNotConvertStringToFloat_STRINGFORMATER         = "could not convert string to float: %s"
 	BuiltinsFloatArgumentMustBeStringOrNumberNot_STRINGFORMATER = "float() argument must be a string or a number, not '%s'"
-	BuiltinsTypesDictConvertElementError = "cannot convert dictionary update sequence element to a sequence"
-	BuiltinsTypesDictElementLengthError  = "dictionary update sequence element has incorrect length"
+	BuiltinsTypesDictConvertElementError                        = "cannot convert dictionary update sequence element to a sequence"
+	BuiltinsTypesDictElementLengthError                         = "dictionary update sequence element has incorrect length"
 	// "inf", "+inf", "infinity", "+infinity"
 	BuiltinsInf            = "inf"
 	Builtins_PLUS_Inf      = "+inf"

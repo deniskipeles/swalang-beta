@@ -29,7 +29,7 @@ func evalSliceExpression(node *ast.SliceExpression, ctx *InterpreterContext) obj
 // calculateSliceBounds exactly mimics CPython's PySlice_GetIndicesEx
 func calculateSliceBounds(node *ast.SliceExpression, seqLen int64, ctx *InterpreterContext) (start, stop, step int64, err object.Object) {
 	step = 1
-	
+
 	// Evaluate Step first to determine defaults for start/stop
 	if node.Step != nil {
 		stepObj := Eval(node.Step, ctx)
@@ -52,13 +52,15 @@ func calculateSliceBounds(node *ast.SliceExpression, seqLen int64, ctx *Interpre
 		stop = seqLen
 	} else {
 		start = seqLen - 1
-		stop = -seqLen - 1 
+		stop = -seqLen - 1
 	}
 
 	// Evaluate Start
 	if node.Start != nil {
 		startObj := Eval(node.Start, ctx)
-		if object.IsError(startObj) { return 0, 0, 0, startObj }
+		if object.IsError(startObj) {
+			return 0, 0, 0, startObj
+		}
 		if startInt, ok := startObj.(*object.Integer); ok {
 			start = startInt.Value
 		} else if startObj != object.NULL {
@@ -69,7 +71,9 @@ func calculateSliceBounds(node *ast.SliceExpression, seqLen int64, ctx *Interpre
 	// Evaluate Stop
 	if node.Stop != nil {
 		stopObj := Eval(node.Stop, ctx)
-		if object.IsError(stopObj) { return 0, 0, 0, stopObj }
+		if object.IsError(stopObj) {
+			return 0, 0, 0, stopObj
+		}
 		if stopInt, ok := stopObj.(*object.Integer); ok {
 			stop = stopInt.Value
 		} else if stopObj != object.NULL {
@@ -78,19 +82,39 @@ func calculateSliceBounds(node *ast.SliceExpression, seqLen int64, ctx *Interpre
 	}
 
 	// Python's exact clamping logic
-	if start < 0 { start += seqLen }
-	if stop < 0 { stop += seqLen }
+	if start < 0 {
+		start += seqLen
+	}
+	if stop < 0 {
+		stop += seqLen
+	}
 
 	if step > 0 {
-		if start < 0 { start = 0 }
-		if start > seqLen { start = seqLen }
-		if stop < 0 { stop = 0 }
-		if stop > seqLen { stop = seqLen }
+		if start < 0 {
+			start = 0
+		}
+		if start > seqLen {
+			start = seqLen
+		}
+		if stop < 0 {
+			stop = 0
+		}
+		if stop > seqLen {
+			stop = seqLen
+		}
 	} else {
-		if start < 0 { start = -1 }
-		if start >= seqLen { start = seqLen - 1 }
-		if stop < -1 { stop = -1 }
-		if stop >= seqLen { stop = seqLen - 1 }
+		if start < 0 {
+			start = -1
+		}
+		if start >= seqLen {
+			start = seqLen - 1
+		}
+		if stop < -1 {
+			stop = -1
+		}
+		if stop >= seqLen {
+			stop = seqLen - 1
+		}
 	}
 
 	return start, stop, step, nil
@@ -98,7 +122,9 @@ func calculateSliceBounds(node *ast.SliceExpression, seqLen int64, ctx *Interpre
 
 func sliceList(list *object.List, node *ast.SliceExpression, ctx *InterpreterContext) object.Object {
 	start, stop, step, err := calculateSliceBounds(node, int64(len(list.Elements)), ctx)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	newElements := []object.Object{}
 	if step > 0 {
@@ -115,7 +141,9 @@ func sliceList(list *object.List, node *ast.SliceExpression, ctx *InterpreterCon
 
 func sliceTuple(tuple *object.Tuple, node *ast.SliceExpression, ctx *InterpreterContext) object.Object {
 	start, stop, step, err := calculateSliceBounds(node, int64(len(tuple.Elements)), ctx)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	newElements := []object.Object{}
 	if step > 0 {
@@ -133,7 +161,9 @@ func sliceTuple(tuple *object.Tuple, node *ast.SliceExpression, ctx *Interpreter
 func sliceString(str *object.String, node *ast.SliceExpression, ctx *InterpreterContext) object.Object {
 	runes := []rune(str.Value)
 	start, stop, step, err := calculateSliceBounds(node, int64(len(runes)), ctx)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	var result []rune
 	if step > 0 {
@@ -150,7 +180,9 @@ func sliceString(str *object.String, node *ast.SliceExpression, ctx *Interpreter
 
 func sliceBytes(bytes *object.Bytes, node *ast.SliceExpression, ctx *InterpreterContext) object.Object {
 	start, stop, step, err := calculateSliceBounds(node, int64(len(bytes.Value)), ctx)
-	if err != nil { return err }
+	if err != nil {
+		return err
+	}
 
 	var result []byte
 	if step > 0 {

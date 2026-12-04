@@ -18,10 +18,11 @@ import (
 // --- Central Evaluation Helper ---
 
 type EvalOptions struct {
-	Args []string
-	NoBuiltins bool
+	Args               []string
+	NoBuiltins         bool
 	NoScriptDirContext bool
-	EnvSetup func(env *object.Environment)
+	ScriptDir          string
+	EnvSetup           func(env *object.Environment)
 }
 
 func Eval(t *testing.T, input string, opts ...EvalOptions) object.Object {
@@ -61,6 +62,9 @@ func Eval(t *testing.T, input string, opts ...EvalOptions) object.Object {
 		for name, builtin := range builtins.Builtins {
 			env.Set(name, builtin)
 		}
+		for name, class := range object.BuiltinExceptionClasses {
+			env.Set(name, class)
+		}
 	}
 
 	var pylearnArgv *object.List
@@ -76,12 +80,16 @@ func Eval(t *testing.T, input string, opts ...EvalOptions) object.Object {
 	pysys.InitializeSysModule(pylearnArgv)
 
 	if !options.NoScriptDirContext {
-		wd, err := os.Getwd()
-		if err != nil {
-			t.Logf("Warning: Could not get working directory for test context: %v", err)
-			interpreter.SetCurrentScriptDir(".")
+		if options.ScriptDir != "" {
+			interpreter.SetCurrentScriptDir(options.ScriptDir)
 		} else {
-			interpreter.SetCurrentScriptDir(wd)
+			wd, err := os.Getwd()
+			if err != nil {
+				t.Logf("Warning: Could not get working directory for test context: %v", err)
+				interpreter.SetCurrentScriptDir(".")
+			} else {
+				interpreter.SetCurrentScriptDir(wd)
+			}
 		}
 	}
 

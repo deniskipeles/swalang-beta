@@ -501,9 +501,9 @@ func evalIntegerInfixExpression(op string, left, right object.Object, token lexe
 		}
 		return &object.Integer{Value: lVal % rVal}
 	case "<<":
-        return &object.Integer{Value: lVal << rVal}
-    case ">>":
-        return &object.Integer{Value: lVal >> rVal}
+		return &object.Integer{Value: lVal << rVal}
+	case ">>":
+		return &object.Integer{Value: lVal >> rVal}
 	case constants.LessThanOp:
 		return object.NativeBoolToBooleanObject(lVal < rVal)
 	case constants.LessThanOrEqualToOp:
@@ -522,7 +522,6 @@ func evalIntegerInfixExpression(op string, left, right object.Object, token lexe
 		return object.NewErrorWithToken(constants.EmptyString, token, constants.TypeError, constants.EvalExpressionsTypeErrorUnsupportedOperandType, op, left.Type(), right.Type())
 	}
 }
-
 
 func evalFloatInfixExpression(op string, left, right object.Object, token lexer.Token) object.Object {
 	lVal, rVal := left.(*object.Float).Value, right.(*object.Float).Value
@@ -559,14 +558,14 @@ func evalFloatInfixExpression(op string, left, right object.Object, token lexer.
 
 // floorDiv implements Python's floor division `//` for integers.
 func floorDiv(a, b int64) int64 {
-    q := a / b
-    r := a % b
-    // If the signs of a and b are different and there's a remainder,
-    // the quotient needs to be adjusted downwards.
-    if (a > 0 && b < 0 || a < 0 && b > 0) && r != 0 {
-        return q - 1
-    }
-    return q
+	q := a / b
+	r := a % b
+	// If the signs of a and b are different and there's a remainder,
+	// the quotient needs to be adjusted downwards.
+	if (a > 0 && b < 0 || a < 0 && b > 0) && r != 0 {
+		return q - 1
+	}
+	return q
 }
 
 func evalStringInfixExpression(op string, left, right object.Object, token lexer.Token) object.Object {
@@ -690,7 +689,7 @@ func evalIndexExpression(node *ast.IndexExpression, ctx *InterpreterContext) obj
 		if getItemMethodObj != nil {
 			if getItemMethod, isFunc := getItemMethodObj.(*object.Function); isFunc {
 				boundGetItem := &object.BoundMethod{Instance: inst, Method: getItemMethod}
-				return object.ApplyBoundMethod(ctx, boundGetItem,[]object.Object{index}, token)
+				return object.ApplyBoundMethod(ctx, boundGetItem, []object.Object{index}, token)
 			}
 		}
 	}
@@ -807,7 +806,7 @@ func evalIndexAssignment(collection, index, value object.Object, token lexer.Tok
 		if setItemMethodObj != nil {
 			if setItemMethod, isFunc := setItemMethodObj.(*object.Function); isFunc {
 				boundSetItem := &object.BoundMethod{Instance: inst, Method: setItemMethod}
-				result := object.ApplyBoundMethod(ctx, boundSetItem,[]object.Object{index, value}, token)
+				result := object.ApplyBoundMethod(ctx, boundSetItem, []object.Object{index, value}, token)
 				if object.IsError(result) {
 					return result
 				}
@@ -1005,7 +1004,7 @@ func evalDotExpression(node *ast.DotExpression, ctx *InterpreterContext) object.
 			if getattrMethod, isFunc := getattrDunderObj.(*object.Function); isFunc {
 				boundGetattr := &object.BoundMethod{Instance: inst, Method: getattrMethod}
 				attrNameObj := &object.String{Value: attrName}
-				return applyFunctionOrClass(ctx, boundGetattr,[]object.Object{attrNameObj}, nil, token)
+				return applyFunctionOrClass(ctx, boundGetattr, []object.Object{attrNameObj}, nil, token)
 			}
 		}
 	}

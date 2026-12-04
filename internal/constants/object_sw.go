@@ -25,7 +25,7 @@ const (
 	MRO_COMPUTE_NIL_CLASS_ERROR       = "cannot compute MRO for a nil class"
 	MRO_COMPUTATION_FAILED_BASE_CLASS = "MRO computation failed for base class '%s' of '%s': %w"
 	MRO_CONSISTENCY_ERROR             = "cannot create a consistent method resolution order (MRO) for class '%s'"
-	OBJECT_CLASS_NAME                 = "object" // Name of the base object class
+	OBJECT_CLASS_NAME                 = "kitu" // Name of the base object class
 
 	// Environment (from object/environment.go)
 	ENV_DELETE_NOT_FOUND = "name '%s' not found in this scope" // For error when deleting a non-existent item
@@ -106,8 +106,8 @@ const (
 	TUPLE_CONTAINS_ARG_COUNT_ERROR      = "__contains__() takes 1 argument (item)"
 	TUPLE_CONTAINS_ON_TUPLE_ERROR       = "__contains__ must be called on a Tuple object"
 	TUPLE_METHOD_PREFIX                 = "tuple." // Prefix for tuple method names
-	TUPLE_INDEX_START_PARAM = "start"
-	TUPLE_INDEX_END_PARAM   = "end"
+	TUPLE_INDEX_START_PARAM             = "start"
+	TUPLE_INDEX_END_PARAM               = "end"
 )
 
 // String object (from object/string_object.go)
@@ -180,7 +180,7 @@ const (
 	STRING_FIND_SLICE_INDEX_ERROR          = "slice indices must be integers or None, not %s"
 	STRING_FORMAT_UNSUPPORTED_PLACEHOLDER  = "unsupported format string placeholder: {%s} (only {} and {index} supported)"
 	STRING_FORMAT_SINGLE_BRACE_NOT_ALLOWED = "Single '}' encountered in format string"
-	STRING_MUL_OPERAND_TYPE_ERROR = "unsupported operand type(s) for *: '%s' and '%s'"
+	STRING_MUL_OPERAND_TYPE_ERROR          = "unsupported operand type(s) for *: '%s' and '%s'"
 )
 
 // Static/Class Method (from object/static_or_class_method_object.go)
@@ -269,10 +269,10 @@ const (
 	SET_ISSUBSET_ON_SET_ERROR            = "descriptor 'issubset' requires a 'set' object"
 	SET_ISSUPERSET_METHOD_NAME           = "issuperset"
 	SET_ISSUPERSET_ON_SET_ERROR          = "descriptor 'issuperset' requires a 'set' object"
-	SET_LT_METHOD_NAME                   = "__lt__"
-	SET_GT_METHOD_NAME                   = "__gt__"
-	SET_EQ_METHOD_NAME                   = "__eq__"
-	SET_NE_METHOD_NAME                   = "__ne__"
+	SET_LT_METHOD_NAME                   = "__chini_ya__"
+	SET_GT_METHOD_NAME                   = "__juu_ya__"
+	SET_EQ_METHOD_NAME                   = "__sawa__"
+	SET_NE_METHOD_NAME                   = "__sio_sawa__"
 	SET_EQ_ARG_COUNT_ERROR               = "__eq__ takes 1 argument"
 	SET_NE_ARG_COUNT_ERROR               = "__ne__ takes 1 argument"
 	SET_LT_ARG_COUNT_ERROR               = "__lt__ takes 1 argument"
@@ -336,9 +336,9 @@ const (
 	LIST_CONTAINS_ON_LIST_ERROR        = "__contains__() must be called on a List object"
 	LIST_METHOD_PREFIX                 = "List." // Prefix for list method names
 	LIST_POP_ON_LIST_ERROR             = "pop() must be called on a List object"
-	MemoryError                 = "MemoryError"
-	LIST_MUL_SIZE_LIMIT_ERROR   = "result of list multiplication is too large"
-	LIST_MUL_OPERAND_TYPE_ERROR = "unsupported operand type(s) for *: '%s' and '%s'"
+	MemoryError                        = "MemoryError"
+	LIST_MUL_SIZE_LIMIT_ERROR          = "result of list multiplication is too large"
+	LIST_MUL_OPERAND_TYPE_ERROR        = "unsupported operand type(s) for *: '%s' and '%s'"
 )
 
 // Object (from object/object.go)
@@ -423,7 +423,7 @@ const (
 	ITERATOR_SET_OP_ITERABLE_TYPE_ERROR = "'%s' object is not iterable for set operation '%s'"
 	ITERATOR_SET_OP_UNHASHABLE_TYPE     = "unhashable type '%s' in iterable for set operation '%s'"
 	ITERATOR_SET_OP_FAILED_TO_HASH      = "failed to hash element from iterable for set operation '%s': %v"
-	ITERATOR_UNPACK_ERROR_FORMAT = "error during unpacking: %s"
+	ITERATOR_UNPACK_ERROR_FORMAT        = "error during unpacking: %s"
 )
 
 // HTTP Server object (from object/http_server_object.go)
@@ -545,7 +545,7 @@ const (
 	FUNCTION_INSPECT_PAREN_OPEN            = "("
 	FUNCTION_INSPECT_PAREN_CLOSE_WITH_BODY = ") { [function body] }"
 	FUNCTION_HASH_UNHASHABLE_ERROR         = "unhashable type: %s"
-	FUNCTION_GET_ATTR_NAME_ATTR            = "__name__"
+	FUNCTION_GET_ATTR_NAME_ATTR            = "__jina__"
 	BUILTIN_INSPECT_FORMAT                 = "<built-in function %s>"
 	ASYNC_RESULT_PENDING                   = "pending"
 	ASYNC_RESULT_FAILED_FORMAT             = "failed: %v"
@@ -603,9 +603,9 @@ const (
 	FileNameAttributeName     = "name"
 	FileModeAttributeName     = "mode"
 	FileFdAttributeName       = "fd"
-	FileEnterDunderMethodName = "__enter__"
-	FileExitDunderMethodName  = "__exit__"
-	FileInspectMethodName     = "__str__"
+	FileEnterDunderMethodName = "__ingia__"
+	FileExitDunderMethodName  = "__toka__"
+	FileInspectMethodName     = "__maneno__"
 )
 
 // Exceptions (from object/exceptions.go)
@@ -617,7 +617,7 @@ const (
 	INIT_MUST_CALL_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER     = "__init__ must be called on an Exception instance, not %s"
 	STR_TAKES_EXACTLY_ONE_ARGUMENT__SELF                  = "__str__ takes exactly one argument (self)"
 	STR_MUST_BE_CALLED_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER = "__str__ must be called on an Exception instance, not %s"
-	EXCEPTION_ARGS_ATTR  = "args"
+	EXCEPTION_ARGS_ATTR                                   = "args"
 )
 
 const (
@@ -627,7 +627,7 @@ const (
 	SUPER_OBJECT_INSPECT_FORMAT       = "<super: <class '%s'>, <%s object>>"
 
 	// Class object (from object/class_object.go)
-	CLASS_OBJECT_DUNDER_NAME_ATTR = "__name__"
+	CLASS_OBJECT_DUNDER_NAME_ATTR = "__jina__"
 )
 
 // Dictionary object (from object/dictionary_object.go)
@@ -661,9 +661,9 @@ const (
 	DictValuesMethodName   = "values"
 	DictItemsMethodName    = "items"
 	DictUpdateMethodName   = "update"
-	DictLenMethodName      = "__len__"
-	DictContainsMethodName = "__contains__"
-	DictInspectMethodName  = "__str__"
+	DictLenMethodName      = "__urefu__"
+	DictContainsMethodName = "__ina__"
+	DictInspectMethodName  = "__maneno__"
 )
 
 // Enumerate object (from object/enumerate_object.go)
@@ -682,28 +682,28 @@ const (
 
 // Bytes object (from object/bytes_object.go)
 const (
-	OBJECT_BYTEARRAY_TYPE   = "BYTEARRAY"
-	OBJECT_BYTES_CONTAINS_ARG_COUNT_ERROR   = "__contains__() takes exactly one argument (%d given)"
+	OBJECT_BYTEARRAY_TYPE                    = "BYTEARRAY"
+	OBJECT_BYTES_CONTAINS_ARG_COUNT_ERROR    = "__contains__() takes exactly one argument (%d given)"
 	OBJECT_BYTES_CONTAINS_ON_NON_BYTES_ERROR = "__contains__ called on non-Bytes object"
-	OBJECT_BYTES_RANGE_ERROR                = "byte must be in range(0, 256)"
-	OBJECT_BYTES_LIKE_REQUIRED_ERROR        = "a bytes-like object is required for 'in' operator, not '%s'"
-	OBJECT_BYTES_DECODE_ARG_COUNT_ERROR     = "decode() takes at most 1 argument (%d given)"
+	OBJECT_BYTES_RANGE_ERROR                 = "byte must be in range(0, 256)"
+	OBJECT_BYTES_LIKE_REQUIRED_ERROR         = "a bytes-like object is required for 'in' operator, not '%s'"
+	OBJECT_BYTES_DECODE_ARG_COUNT_ERROR      = "decode() takes at most 1 argument (%d given)"
 	OBJECT_BYTES_DECODE_ON_NON_BYTES_ERROR   = "decode() must be called on a bytes object"
-	OBJECT_BYTES_JOIN_ARG_COUNT_ERROR       = "join() takes exactly one argument (%d given)"
+	OBJECT_BYTES_JOIN_ARG_COUNT_ERROR        = "join() takes exactly one argument (%d given)"
 	OBJECT_BYTES_JOIN_ON_NON_BYTES_ERROR     = "join() must be called on a bytes object"
-	OBJECT_BYTES_JOIN_ITERABLE_ERROR        = "join() argument must be an iterable of bytes, not %s"
-	OBJECT_BYTES_SEQUENCE_ITEM_ERROR        = "sequence item %d: expected bytes instance, %s found"
-	OBJECT_BYTES_METHOD_PREFIX              = "bytes."
-	OBJECT_BYTES_DECODE_METHOD_NAME         = "decode"
-	OBJECT_BYTES_JOIN_METHOD_NAME           = "join"
-	OBJECT_BYTEARRAY_INSPECT_PREFIX         = "bytearray("
-	OBJECT_BYTEARRAY_INSPECT_SUFFIX         = ")"
+	OBJECT_BYTES_JOIN_ITERABLE_ERROR         = "join() argument must be an iterable of bytes, not %s"
+	OBJECT_BYTES_SEQUENCE_ITEM_ERROR         = "sequence item %d: expected bytes instance, %s found"
+	OBJECT_BYTES_METHOD_PREFIX               = "bytes."
+	OBJECT_BYTES_DECODE_METHOD_NAME          = "decode"
+	OBJECT_BYTES_JOIN_METHOD_NAME            = "join"
+	OBJECT_BYTEARRAY_INSPECT_PREFIX          = "bytearray("
+	OBJECT_BYTEARRAY_INSPECT_SUFFIX          = ")"
 )
 
 // Class/Instance/Super object (from object/class_object.go)
 const (
 	CLASS_PROPERTY_UNREADABLE_ERROR = "unreadable attribute"
-	DunderNew                       = "__new__"
+	DunderNew                       = "__tengeneza__"
 	OBJECT_NEW_BUILTIN_NAME         = "object.__new__"
 	OBJECT_NEW_ARG_COUNT_ERROR      = "object.__new__(): not enough arguments"
 	OBJECT_NEW_TYPE_ERROR           = "object.__new__(X): X is not a type object"
@@ -711,7 +711,7 @@ const (
 
 // Generator object (from object/generator_object.go)
 const (
-	OBJECT_GENERATOR_TYPE    = "GENERATOR"
+	OBJECT_GENERATOR_TYPE              = "GENERATOR"
 	OBJECT_GENERATOR_INSPECT_PREFIX    = "<generator object "
 	OBJECT_GENERATOR_INSPECT_SUFFIX    = ">"
 	OBJECT_GENERATOR_NOT_INIT_ERROR    = "generator not properly initialized"
@@ -737,7 +737,7 @@ const (
 	OBJECT_PROPERTY_SETTER_METHOD_NAME            = "setter"
 	OBJECT_PROPERTY_DELETER_METHOD_NAME           = "deleter"
 	OBJECT_PROPERTY_SETTER_ARG_COUNT_ERROR        = "setter() takes exactly 1 argument (the setter function)"
-	OBJECT_PROPERTY_SETTER_ON_NON_PROPERTY_ERROR = "setter must be called on a property object"
+	OBJECT_PROPERTY_SETTER_ON_NON_PROPERTY_ERROR  = "setter must be called on a property object"
 	OBJECT_PROPERTY_SETTER_ARG_TYPE_ERROR         = "setter argument must be a callable"
 	OBJECT_PROPERTY_DELETER_ARG_COUNT_ERROR       = "deleter() takes exactly 1 argument (the deleter function)"
 	OBJECT_PROPERTY_DELETER_ON_NON_PROPERTY_ERROR = "deleter must be called on a property object"

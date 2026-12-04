@@ -1,3 +1,5 @@
+//go:build en
+
 package interpreter_test
 
 import (
@@ -8,12 +10,10 @@ import (
 	"github.com/deniskipeles/pylearn/tests/helpers"
 	// Import object only if directly manipulating/checking instance internals
 	"github.com/deniskipeles/pylearn/internal/object"
-
 	// Ensure necessary stdlib/builtins are available via interpreter/builtins packages
 	// _ "github.com/deniskipeles/pylearn/internal/builtins"
-    // _ "github.com/deniskipeles/pylearn/internal/stdlib/..."
+	// _ "github.com/deniskipeles/pylearn/internal/stdlib/..."
 )
-
 
 // No need for duplicated testEvalOop or assertion helpers anymore
 
@@ -111,7 +111,6 @@ class Coord:
 		helpers.TestErrorObject(t, evaluated, "__init__()", "takes 3 positional arguments", "4 were given")
 	})
 }
-
 
 func TestAttributeAccessRead(t *testing.T) {
 	setupCode := `
@@ -212,7 +211,6 @@ str(b)
 	})
 }
 
-
 // func TestDunderAdd(t *testing.T) { ... } // Keep dunder tests using testhelpers
 
 func TestDunderGetItemSetItem(t *testing.T) {
@@ -256,14 +254,14 @@ sd["foo"]
 		}
 		helpers.TestIntegerObject(t, evaluatedGetFoo, 100)
 
-        // Verify the item set with int key (accessed via string representation)
-        inputGet5 := input + "\nsd['5']" // Access using the string key used internally
+		// Verify the item set with int key (accessed via string representation)
+		inputGet5 := input + "\nsd['5']" // Access using the string key used internally
 		evaluatedGet5 := helpers.Eval(t, inputGet5)
 		helpers.TestStringObject(t, evaluatedGet5, "bar")
 
 	})
 
-    t.Run("__getitem__ IndexError", func(t *testing.T) {
+	t.Run("__getitem__ IndexError", func(t *testing.T) {
 		input := `
 class SimpleList:
   def __init__(self): self._data = [10]
@@ -271,13 +269,13 @@ class SimpleList:
 sl = SimpleList()
 sl[5] # Access out of bounds
 `
-        // This test depends on the underlying list implementation raising IndexError
+		// This test depends on the underlying list implementation raising IndexError
 		evaluated := helpers.Eval(t, input)
 		// TODO: Interpreter logic error (Missing IndexError prefix)
 		helpers.TestErrorObject(t, evaluated, "list index out of range")
 	})
 
-     t.Run("__setitem__ TypeError (if key unhashable)", func(t *testing.T) {
+	t.Run("__setitem__ TypeError (if key unhashable)", func(t *testing.T) {
 		input := `
 class SimpleDict:
   def __init__(self): self._data = {}
@@ -285,7 +283,7 @@ class SimpleDict:
 sd = SimpleDict()
 sd[[]] = 1 # Use list as key (unhashable)
 `
-        // This test depends on the underlying dict implementation raising TypeError
+		// This test depends on the underlying dict implementation raising TypeError
 		evaluated := helpers.Eval(t, input)
 		// TODO: Interpreter logic error (Returns "'INSTANCE' object does not support item assignment" instead of unhashable error)
 		helpers.TestErrorObject(t, evaluated, "object does not support item assignment")

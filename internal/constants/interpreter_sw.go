@@ -3,7 +3,7 @@
 package constants
 
 const (
-	ContextGoExecuteCall                                 = "__call__"
+	ContextGoExecuteCall                                 = "__ita__"
 	ContextGoExecuteTypeError                            = "TypeError"
 	ContextGoExecuteReturnErrorValue1ObjectIsNotCallable = "'%s' object is not callable"
 )
@@ -143,7 +143,7 @@ const (
 	STRINGFORMATER_ObjectDoesNotSupportItemDeletion                         = "'%s' object does not support item deletion"
 	InvalidDeletionTarget                                                   = "invalid deletion target"
 	PropagatedFromIsTruthyInAssert_VERBFORMATER                             = "(propagated from IsTruthy in assert): %v"
-	StrBuiltinName                                                          = "str"
+	StrBuiltinName                                                          = "maneno"
 	UnsupportedOperandTypesFor_STRINGFORMATER_STRINGFORMATER_STRINGFORMATER = "unsupported operand type(s) for %s: '%s' and '%s'"
 	NotEnoughValuesToUnpackExpected_NUMBERFORMATER_Got_NUMBERFORMATER       = "not enough values to unpack (expected %d, got %d)"
 	TooManyValuesToUnpackExpected_NUMBERFORMATER                            = "too many values to unpack (expected %d)"

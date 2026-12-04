@@ -549,14 +549,17 @@ func (s *Set) GetObjectAttribute(ctx ExecutionContext, name string) (Object, boo
 			if len(a) != 2 {
 				return NewError(constants.TypeError, constants.SET_NE_ARG_COUNT_ERROR)
 			}
-			eqResult := makeSetMethod(constants.SET_EQ_METHOD_NAME, nil).Fn(c, a...) // Call the __eq__ logic
-			if IsError(eqResult) {
-				return eqResult
+			s1 := a[0].(*Set)
+			s2, okS2 := a[1].(*Set)
+			if !okS2 || len(s1.Elements) != len(s2.Elements) {
+				return TRUE
 			}
-			if eqResult == TRUE {
-				return FALSE
+			for k := range s1.Elements {
+				if _, exists := s2.Elements[k]; !exists {
+					return TRUE
+				}
 			}
-			return TRUE
+			return FALSE
 		}), true
 	}
 	return nil, false

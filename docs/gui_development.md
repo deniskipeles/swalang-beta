@@ -92,7 +92,7 @@ disp.set_buffers(draw_buf, None, buf_size, lvgl.LV_DISPLAY_RENDER_MODE_PARTIAL)
 # Flush callback: Transfers LVGL pixels to SDL texture
 def flush_callback(disp_ptr, area_ptr, px_map_ptr):
     # Logic to extract area and update texture
-    # (See examples/test_lvgl.py for full implementation details)
+    # (See examples/en/32_lvgl_ui.py for full implementation details)
     disp.flush_ready()
 
 disp.set_flush_cb(flush_callback)

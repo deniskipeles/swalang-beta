@@ -130,7 +130,7 @@ func applyFunctionOrClass(
 
 			genSendFn := func(valueToSend object.Object) (object.Object, bool) {
 				generatorCtx.SentInValue = valueToSend
-			
+
 				for {
 					if generatorCtx.InstructionPtr >= len(fn.Body.Statements) {
 						// Reached end of function without explicit return. Raise StopIteration(None).
@@ -141,26 +141,26 @@ func applyFunctionOrClass(
 						stopIter.Instance.Env.Set(constants.InterpreterApplyFunctionOrClassStopIterInstanceEnvSetValue, object.NULL)
 						return stopIter, true // End of function
 					}
-			
+
 					stmt := fn.Body.Statements[generatorCtx.InstructionPtr]
 					result := Eval(stmt, generatorCtx)
-			
+
 					if yv, ok := result.(*object.YieldValue); ok {
 						generatorCtx.IsResuming = true
 						return yv.Value, false
 					}
-			
+
 					isContinue := false
 					if _, ok := result.(*object.ContinueObject); ok {
 						isContinue = true
 					}
-			
+
 					if !isContinue {
 						generatorCtx.InstructionPtr++
 					}
-			
+
 					generatorCtx.IsResuming = false
-			
+
 					if object.IsError(result) {
 						return result, true
 					}
@@ -340,7 +340,6 @@ func astContainsYield(node ast.Node) bool {
 		// If the target is a TupleLiteral (for multi-assignment),
 		// astContainsYield will recursively check its elements correctly.
 		return astContainsYield(n.Target) || astContainsYield(n.Value)
-
 
 	case *ast.ReturnStatement:
 		return astContainsYield(n.ReturnValue)

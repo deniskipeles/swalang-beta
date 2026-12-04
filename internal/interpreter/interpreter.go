@@ -144,7 +144,7 @@ func Eval(node ast.Node, ctx *InterpreterContext) object.Object {
 	case *ast.AwaitExpression:
 		// DELEGATE to the new, robust handler.
 		return evalAwaitExpression(node, ctx)
-	
+
 	case *ast.DotExpression:
 		return evalDotExpression(node, ctx)
 	case *ast.CallExpression:
@@ -181,7 +181,7 @@ func Eval(node ast.Node, ctx *InterpreterContext) object.Object {
 			ReturnValue: node.Body,
 		}
 		// --- END OF FIX ---
-		
+
 		bodyBlock := &ast.BlockStatement{
 			Token:      node.Token,
 			Statements: []ast.Statement{returnStmt},
@@ -201,7 +201,6 @@ func Eval(node ast.Node, ctx *InterpreterContext) object.Object {
 		return object.NewErrorWithToken(node.TokenLiteral(), token, constants.SyntaxError, constants.InterpreterEvalSyntaxErrorNode, node)
 	}
 }
-
 
 // Add the new evaluation function to the file
 func evalGlobalStatement(node *ast.GlobalStatement, ctx *InterpreterContext) object.Object {

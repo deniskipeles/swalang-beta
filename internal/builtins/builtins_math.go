@@ -482,7 +482,7 @@ func pyMinMaxFn(ctx object.ExecutionContext, name string, isMin bool, args ...ob
 				bestValStr = currentItem.(*object.String).Value
 			default:
 				// TODO: Try using __lt__ for comparison here if types are different but comparable
-				return object.NewError(constants.TypeError, constants.BuiltinsMathMinMaxNotSupportedBetweenNumber, constants.GreaterThanOp, currentItem.Type(), currentItem.Type(), name)
+				return object.NewError(constants.TypeError, constants.BuiltinsMathMinMaxNotSupportedBetweenNumber, constants.GreaterThanOp, currentItem.Type())
 			}
 			continue
 		}

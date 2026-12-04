@@ -305,7 +305,7 @@ func pyGetAttrFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 			if getattrDunderObj != nil {
 				if getattrDunder, isFunc := getattrDunderObj.(*object.Function); isFunc {
 					boundGetattr := &object.BoundMethod{Instance: inst, Method: getattrDunder}
-					resultFromDunder := object.ApplyBoundMethod(ctx, boundGetattr,[]object.Object{nameObj}, errReportingToken)
+					resultFromDunder := object.ApplyBoundMethod(ctx, boundGetattr, []object.Object{nameObj}, errReportingToken)
 					if object.IsError(resultFromDunder) {
 						if errObj, isActualError := resultFromDunder.(*object.Error); isActualError {
 							isSpecificAttributeError := strings.Contains(errObj.Message, constants.AttributeErrorColon) ||
@@ -338,7 +338,7 @@ func pyGetAttrFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 			typeName = inst.Class.Name
 		}
 		// The error is about 'obj' not having 'name', so errReportingToken (generic) is appropriate.
-		return object.NewErrorWithLocation(errReportingToken, constants.AttributeError, constants.BuiltinsObjectHasNoAttribute, typeName, name)
+		return object.NewErrorWithLocation(errReportingToken, constants.AttributeError, constants.ErrNoAttribute, typeName, name)
 	}
 }
 
@@ -596,7 +596,15 @@ func pyClassMethodFn(ctx object.ExecutionContext, args ...object.Object) object.
 
 // --- Registration ---
 // Ensure function signatures match object.BuiltinFunction
+func pyObjectFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
+	if len(args) != 0 {
+		return object.NewError(constants.TypeError, constants.ErrWrongNumArgs, constants.BuiltinsObjectFuncName, 0, len(args))
+	}
+	return &object.Instance{Class: object.ObjectClass, Env: object.NewEnvironment()}
+}
+
 func init() {
+	registerBuiltin(constants.BuiltinsObjectFuncName, &object.Builtin{Name: constants.BuiltinsObjectFuncName, Fn: pyObjectFn})
 	registerBuiltin(constants.BuiltinsIsInstanceFuncName, &object.Builtin{Fn: pyIsInstanceFn})
 	registerBuiltin(constants.BuiltinsIsSubclassFuncName, &object.Builtin{Fn: pyIsSubclassFn})
 	registerBuiltin(constants.BuiltinsIdFuncName, &object.Builtin{Fn: pyIdFn})

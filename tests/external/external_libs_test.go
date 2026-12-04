@@ -1,3 +1,5 @@
+//go:build en
+
 package external_test
 
 import (

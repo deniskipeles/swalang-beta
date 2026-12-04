@@ -74,7 +74,7 @@ const (
 	AstWithStatementWithKeyword         = "with "
 	AstWithStatementAsKeyword           = " as "
 	AstClassStatementClassKeyword       = "class "
-	AstPassStatementPassKeyword         = "pass"
+	AstPassStatementPassKeyword         = "pita"
 	AstFromImportStatementImportKeyword = " import "
 	AstImportNamePairAsKeyword          = " as "
 	AstTryStatementTryKeyword           = "try:\n"

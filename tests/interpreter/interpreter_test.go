@@ -1,8 +1,10 @@
+//go:build en
+
 package interpreter_test
 
 import (
-	"testing"
 	"github.com/deniskipeles/pylearn/tests/helpers"
+	"testing"
 )
 
 func TestEvalIntegerExpression(t *testing.T) {

@@ -19,14 +19,14 @@ func pyTypeFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	obj := args[0]
 
 	if inst, ok := obj.(*object.Instance); ok && inst.Class != nil {
-		return inst.Class 
+		return inst.Class
 	}
 	if classObj, ok := obj.(*object.Class); ok {
-		return classObj 
+		return classObj
 	}
 
 	var typeName string
-	switch obj.Type() { 
+	switch obj.Type() {
 	case object.INTEGER_OBJ:
 		typeName = constants.BuiltinsIntFuncName
 	case object.FLOAT_OBJ:
@@ -42,7 +42,7 @@ func pyTypeFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	case object.NULL_OBJ:
 		typeName = constants.BuiltinsNoneType
 	case object.FUNCTION_OBJ:
-		typeName = constants.BuiltinsFunctionType 
+		typeName = constants.BuiltinsFunctionType
 	case object.BUILTIN_OBJ:
 		typeName = constants.BuiltinsBuiltinFunctionOrMethod
 	case object.RANGE_OBJ:
@@ -56,22 +56,22 @@ func pyTypeFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	case object.BYTES_OBJ:
 		typeName = constants.BuiltinsBytesFuncName
 	case object.FILE_OBJ:
-		typeName = constants.BuiltinsTextIOWrapper 
+		typeName = constants.BuiltinsTextIOWrapper
 	case object.ITERATOR_OBJ:
-		typeName = constants.BuiltinsIteratorType 
+		typeName = constants.BuiltinsIteratorType
 	case object.STOP_ITER_OBJ:
-		typeName = constants.StopIteration 
+		typeName = constants.StopIteration
 	case object.BOUND_METHOD_OBJ:
-		typeName = constants.BuiltinsMethodType 
+		typeName = constants.BuiltinsMethodType
 	default:
-		typeName = string(obj.Type()) 
+		typeName = string(obj.Type())
 	}
 	return &object.String{Value: fmt.Sprintf(constants.BuiltinsClassFormat, typeName)}
 }
 
 // --- int ---
 func pyIntFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	base := 10 
+	base := 10
 	var arg object.Object
 
 	switch len(args) {
@@ -92,15 +92,15 @@ func pyIntFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 		}
 
 	default:
-		return object.NewError(constants.TypeError, constants.BuiltinsMathIntPowerResultTooLarge, len(args))
+		return object.NewError(constants.TypeError, constants.BuiltinsTypesIntArgCountError, len(args))
 	}
 
 	switch obj := arg.(type) {
 	case *object.Integer:
 		if base != 10 && base != 0 {
 			return object.NewError(constants.TypeError, constants.BuiltinsTypesIntNonStringBaseError)
-		} 
-		return obj 
+		}
+		return obj
 	case *object.Float:
 		if base != 10 && base != 0 {
 			return object.NewError(constants.TypeError, constants.BuiltinsTypesIntNonStringBaseError)
@@ -140,7 +140,7 @@ func handleIntPrefix(s string, requestedBase int) (string, int, error) {
 	}
 
 	prefix := constants.EmptyString
-	detectedBase := 0 
+	detectedBase := 0
 
 	if strings.HasPrefix(val, constants.BinPrefixLower) || strings.HasPrefix(val, constants.BinPrefixUpper) {
 		prefix = val[:2]
@@ -155,20 +155,20 @@ func handleIntPrefix(s string, requestedBase int) (string, int, error) {
 
 	if prefix != constants.EmptyString {
 		if base == 0 {
-			base = detectedBase 
+			base = detectedBase
 		} else if base != detectedBase {
 			return constants.EmptyString, 0, fmt.Errorf(constants.BuiltinsTypesIntInvalidIntLiteral, base, s)
 		}
-		s = strings.Replace(s, prefix, constants.EmptyString, 1) 
+		s = strings.Replace(s, prefix, constants.EmptyString, 1)
 		if strings.HasPrefix(s, constants.PlusSign) || strings.HasPrefix(s, constants.MinusSign) {
-		} else if strings.HasPrefix(s, constants.Space) { 
+		} else if strings.HasPrefix(s, constants.Space) {
 			return constants.EmptyString, 0, fmt.Errorf(constants.BuiltinsTypesIntInvalidIntLiteral, base, s)
 		}
 
 	} else {
 		if base == 0 {
 			base = 10
-		} 
+		}
 	}
 
 	return s, base, nil
@@ -193,7 +193,7 @@ func pyStrFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if strFound && !object.IsError(strMethod) && object.IsCallable(strMethod) {
 		result := ctx.Execute(strMethod)
 		if object.IsError(result) {
-			return result 
+			return result
 		}
 		if _, isStr := result.(*object.String); !isStr {
 			return object.NewError(constants.TypeError, constants.BuiltinsTypesStrStrNonStringError, result.Type())
@@ -219,7 +219,7 @@ func pyReprFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	if reprFound && !object.IsError(reprMethod) && object.IsCallable(reprMethod) {
 		result := ctx.Execute(reprMethod)
 		if object.IsError(result) {
-			return result 
+			return result
 		}
 		if _, isStr := result.(*object.String); !isStr {
 			return object.NewError(constants.TypeError, constants.BuiltinsTypesStrReprNonStringError, result.Type())
@@ -236,12 +236,12 @@ func pyBoolFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 		return object.NewError(constants.TypeError, constants.BuiltinsTypesBoolArgCountError, len(args))
 	}
 	if len(args) == 0 {
-		return object.FALSE 
+		return object.FALSE
 	}
 	truthy, err := object.IsTruthy(ctx, args[0])
 	if err != nil {
 		if pyErr, ok := err.(object.Object); ok && object.IsError(pyErr) {
-			return pyErr 
+			return pyErr
 		}
 		return object.NewError(constants.RuntimeError, constants.BuiltinsTypesBoolPropagatedFromIsTruthy, err)
 	}
@@ -250,7 +250,7 @@ func pyBoolFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 
 // --- list() ---
 func pyListFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	token := lexer.Token{Line: -1, Column: 0, Type: lexer.ILLEGAL, Literal: constants.BuiltinsListFuncName} 
+	token := lexer.Token{Line: -1, Column: 0, Type: lexer.ILLEGAL, Literal: constants.BuiltinsListFuncName}
 	if len(args) > 1 {
 		return object.NewErrorWithLocation(token, constants.TypeError, constants.BuiltinsTypesListArgCountError, len(args))
 	}
@@ -258,7 +258,7 @@ func pyListFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	elements := []object.Object{}
 
 	if len(args) == 0 {
-		return &object.List{Elements: elements} 
+		return &object.List{Elements: elements}
 	}
 
 	iterableArg := args[0]
@@ -271,9 +271,9 @@ func pyListFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	for {
 		item, stop := iterator.Next()
 		if stop {
-			break 
+			break
 		}
-		if object.IsError(item) { 
+		if object.IsError(item) {
 			return item
 		}
 		elements = append(elements, item)
@@ -327,21 +327,21 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 					if object.IsError(item) {
 						return item
 					}
-					
+
 					// Each item must be an iterable of length 2
 					pairIter, pairErr := object.GetObjectIterator(ctx, item, object.NoToken)
 					if pairErr != nil {
 						return object.NewError(constants.TypeError, "cannot convert dictionary update sequence element to a sequence")
 					}
-					
+
 					k, stop1 := pairIter.Next()
 					v, stop2 := pairIter.Next()
 					_, stop3 := pairIter.Next() // Patched here
-					
+
 					if stop1 || stop2 || !stop3 {
 						return object.NewError(constants.ValueError, "dictionary update sequence element has incorrect length")
 					}
-					
+
 					hashableKey, ok := k.(object.Hashable)
 					if !ok {
 						return object.NewError(constants.TypeError, constants.EvalExpressionsUnhashableType, k.Type())
@@ -368,28 +368,27 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	return newDict
 }
 
-
 // --- ascii() ---
 func pyAsciiFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) != 1 {
 		return object.NewError(constants.TypeError, constants.BuiltinsTypesAsciiArgCountError, len(args))
 	}
 
-	reprObj := pyReprFn(ctx, args...) 
+	reprObj := pyReprFn(ctx, args...)
 	if object.IsError(reprObj) {
-		return reprObj 
+		return reprObj
 	}
 	reprStr := reprObj.(*object.String).Value
 
 	var builder strings.Builder
 	for _, r := range reprStr {
-		if r < 128 { 
+		if r < 128 {
 			builder.WriteRune(r)
 		} else if r <= 0xff {
 			fmt.Fprintf(&builder, constants.HexEscapeFormat, r)
 		} else if r <= 0xffff {
 			fmt.Fprintf(&builder, constants.UnicodeEscapeFormat, r)
-		} else { 
+		} else {
 			fmt.Fprintf(&builder, constants.UniversalCharacterNameEscapeFormat, r)
 		}
 	}
@@ -403,22 +402,22 @@ func pyTupleFn(ctx object.ExecutionContext, args ...object.Object) object.Object
 
 	elements := []object.Object{}
 
-	if len(args) == 0 { 
+	if len(args) == 0 {
 		return &object.Tuple{Elements: elements}
 	}
 
 	iterableArg := args[0]
 	iterator, errObj := object.GetObjectIterator(ctx, iterableArg, object.NoToken)
 	if errObj != nil {
-		return errObj 
+		return errObj
 	}
 
 	for {
 		item, stop := iterator.Next()
 		if stop {
-			break 
+			break
 		}
-		if object.IsError(item) { 
+		if object.IsError(item) {
 			return item
 		}
 		elements = append(elements, item)
@@ -433,14 +432,14 @@ func pySetFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 
 	resultSet := &object.Set{Elements: make(map[object.HashKey]object.Object)}
 
-	if len(args) == 0 { 
+	if len(args) == 0 {
 		return resultSet
 	}
 
 	iterableArg := args[0]
 	iterator, errObj := object.GetObjectIterator(ctx, iterableArg, object.NoToken)
 	if errObj != nil {
-		return errObj 
+		return errObj
 	}
 
 	for {
@@ -467,7 +466,7 @@ func pySetFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 
 func createBytesOrByteArray(ctx object.ExecutionContext, args ...object.Object) ([]byte, object.Object) {
 	if len(args) == 0 {
-		return []byte{}, nil 
+		return []byte{}, nil
 	}
 	if len(args) > 3 {
 		return nil, object.NewError(constants.TypeError, constants.BuiltinsBytes_OR_BytearrayConstructorTakesAtMost3Arguments)
@@ -522,7 +521,7 @@ func createBytesOrByteArray(ctx object.ExecutionContext, args ...object.Object) 
 func pyBytesFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	b, err := createBytesOrByteArray(ctx, args...)
 	if err != nil {
-		return err 
+		return err
 	}
 	return &object.Bytes{Value: b}
 }
@@ -530,13 +529,13 @@ func pyBytesFn(ctx object.ExecutionContext, args ...object.Object) object.Object
 func pyByteArrayFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	b, err := createBytesOrByteArray(ctx, args...)
 	if err != nil {
-		return err 
+		return err
 	}
 	return &object.ByteArray{Value: b}
 }
 
 func pyFrozenSetFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	return object.NewError(constants.NotImplementedError, constants.BuiltinsTypesFrozensetNotImplemented)
+	return pySetFn(ctx, args...)
 }
 func pyMemoryViewFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	return object.NewError(constants.NotImplementedError, constants.BuiltinsTypesMemoryViewNotImplemented)
@@ -572,11 +571,11 @@ func pyFloatFn(ctx object.ExecutionContext, args ...object.Object) object.Object
 		lowerStrVal := strings.ToLower(strVal)
 
 		switch lowerStrVal {
-		case constants.BuiltinsInf, constants.Builtins_PLUS_Inf,constants.BuiltinsInfinity, constants.Builtins_PLUS_Infinity:
+		case constants.BuiltinsInf, constants.Builtins_PLUS_Inf, constants.BuiltinsInfinity, constants.Builtins_PLUS_Infinity:
 			return &object.Float{Value: math.Inf(1)}
 		case constants.Builtins_MINUS_Inf, constants.Builtins_MINUS_Infinity:
 			return &object.Float{Value: math.Inf(-1)}
-		case constants.BuiltinsNaN, constants.Builtins_PLUS_NaN, constants.Builtins_MINUS_NaN: 
+		case constants.BuiltinsNaN, constants.Builtins_PLUS_NaN, constants.Builtins_MINUS_NaN:
 			return &object.Float{Value: math.NaN()}
 		}
 
@@ -591,7 +590,6 @@ func pyFloatFn(ctx object.ExecutionContext, args ...object.Object) object.Object
 	}
 }
 
-
 // --- Registration ---
 func init() {
 	registerBuiltin(constants.BuiltinsTypeFuncName, &object.Builtin{Name: constants.BuiltinsTypeFuncName, Fn: pyTypeFn})
@@ -600,18 +598,18 @@ func init() {
 	registerBuiltin(constants.BuiltinsStrFuncName, &object.Builtin{Name: constants.BuiltinsStrFuncName, Fn: pyStrFn})
 	registerBuiltin(constants.BuiltinsBoolFuncName, &object.Builtin{Name: constants.BuiltinsBoolFuncName, Fn: pyBoolFn})
 	registerBuiltin(constants.BuiltinsListFuncName, &object.Builtin{Name: constants.BuiltinsListFuncName, Fn: pyListFn})
-	
+
 	// Create dict builtin that accepts arbitrary keyword arguments
 	dictBuiltin := &object.Builtin{
-		Name: constants.BuiltinsDictFuncName, 
-		Fn: pyDictFn,
+		Name: constants.BuiltinsDictFuncName,
+		Fn:   pyDictFn,
 		// Explicitly map it to accept ANY keyword arguments, otherwise they are rejected.
 		// Since we don't know the keys in advance for `dict(a=1, b=2)`, we use a sentinel or skip strict validation.
 		// To signal the engine to bundle keywords, we just initialize the map.
 		AcceptsKeywords: make(map[string]bool),
 	}
 	registerBuiltin(constants.BuiltinsDictFuncName, dictBuiltin)
-	
+
 	registerBuiltin(constants.BuiltinsReprFuncName, &object.Builtin{Name: constants.BuiltinsReprFuncName, Fn: pyReprFn})
 	registerBuiltin(constants.BuiltinsAsciiFuncName, &object.Builtin{Name: constants.BuiltinsAsciiFuncName, Fn: pyAsciiFn})
 	registerBuiltin(constants.BuiltinsTupleFuncName, &object.Builtin{Name: constants.BuiltinsTupleFuncName, Fn: pyTupleFn})
