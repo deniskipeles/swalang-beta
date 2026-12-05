@@ -10,7 +10,12 @@ swalang -m install single_file.py
 swalang -m install https://github.com/user/repo
 swalang -m install https://example.com/package.zip
 swalang -m install owner/repo
+swalang get https://github.com/user/repo
 ```
+
+`swalang get URL` is a compatibility alias for `swalang -m install URL`.
+The installer is implemented entirely in Swalang; the interpreter binary does
+not contain a separate Go package manager.
 
 ## Sources
 
@@ -52,8 +57,7 @@ install.is_installed("my_module")
 install.uninstall("my_module")
 ```
 
-`install.install()` returns the destination path. The lockfile has the same
-shape used by the Go package manager:
+`install.install()` returns the destination path. The lockfile format is:
 
 ```json
 {

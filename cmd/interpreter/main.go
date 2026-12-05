@@ -12,7 +12,6 @@ import (
 	"github.com/deniskipeles/pylearn/internal/interpreter"
 	"github.com/deniskipeles/pylearn/internal/lexer"
 	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/package_manager"
 	"github.com/deniskipeles/pylearn/internal/parser"
 	"github.com/deniskipeles/pylearn/internal/stdlib/pyimportlib"
 	pysys_init "github.com/deniskipeles/pylearn/internal/stdlib/pysys"
@@ -23,12 +22,11 @@ import (
 func main() {
 	goArgs := os.Args
 
-	if len(goArgs) > 1 && goArgs[1] == constants.CmdInterpreterMainGetCommand {
-		package_manager.HandleGetCommand(goArgs[2:])
-		return
-	}
-
 	pyimportlib.SetLoadModuleFunc(interpreter.GetPyLoadModuleFromPathFn())
+
+	if len(goArgs) > 1 && goArgs[1] == constants.CmdInterpreterMainGetCommand {
+		os.Exit(interpreter.RunModuleAsMain(constants.CmdInterpreterMainInstallModule, goArgs[2:]))
+	}
 
 	if len(goArgs) > 1 && goArgs[1] == "-m" {
 		if len(goArgs) < 3 {

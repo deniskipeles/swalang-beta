@@ -16,6 +16,7 @@ const (
 // cmd/interpreter/main.go additions
 const (
 	CmdInterpreterMainGetCommand              = "get"
+	CmdInterpreterMainInstallModule           = "install"
 	CmdInterpreterMainMainProgramFunc         = "main_program"
 	CmdInterpreterMainBootAsyncInfo           = "⚡ Found async main_program. Booting Swalang asyncio engine..."
 	CmdInterpreterMainBootCode                = "import asyncio\nasyncio.run(main_program())\n"

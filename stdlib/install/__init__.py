@@ -8,8 +8,9 @@ zip archive::
     swalang -m install https://github.com/user/my_module
     swalang -m install my_module
 
-Installed modules live in ``modules/`` and are recorded in ``pylearn.lock`` so
-the Go package manager and the interpreter agree on what is installed.
+Installed modules live in ``modules/`` and are recorded in ``pylearn.lock``.
+``swalang get URL`` is kept as a compatibility alias for
+``swalang -m install URL``.
 """
 
 import os
