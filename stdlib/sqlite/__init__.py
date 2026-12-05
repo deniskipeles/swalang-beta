@@ -55,10 +55,15 @@ _sqlite3_column_type = _lib.sqlite3_column_type([ffi.c_void_p, ffi.c_int32], ffi
 _sqlite3_column_int64 = _lib.sqlite3_column_int64([ffi.c_void_p, ffi.c_int32], ffi.c_int64)
 _sqlite3_column_double = _lib.sqlite3_column_double([ffi.c_void_p, ffi.c_int32], ffi.c_double)
 _sqlite3_column_text = _lib.sqlite3_column_text([ffi.c_void_p, ffi.c_int32], ffi.c_char_p)
+_sqlite3_column_blob = _lib.sqlite3_column_blob([ffi.c_void_p, ffi.c_int32], ffi.c_void_p)
+_sqlite3_column_bytes = _lib.sqlite3_column_bytes([ffi.c_void_p, ffi.c_int32], ffi.c_int32)
+_sqlite3_column_name = _lib.sqlite3_column_name([ffi.c_void_p, ffi.c_int32], ffi.c_char_p)
 
 _sqlite3_bind_int64 = _lib.sqlite3_bind_int64([ffi.c_void_p, ffi.c_int32, ffi.c_int64], ffi.c_int32)
 _sqlite3_bind_double = _lib.sqlite3_bind_double([ffi.c_void_p, ffi.c_int32, ffi.c_double], ffi.c_int32)
 _sqlite3_bind_text = _lib.sqlite3_bind_text([ffi.c_void_p, ffi.c_int32, ffi.c_char_p, ffi.c_int32, ffi.c_int64], ffi.c_int32)
+_sqlite3_bind_blob = _lib.sqlite3_bind_blob([ffi.c_void_p, ffi.c_int32, ffi.c_char_p, ffi.c_int32, ffi.c_int64], ffi.c_int32)
+_sqlite3_bind_parameter_count = _lib.sqlite3_bind_parameter_count([ffi.c_void_p], ffi.c_int32)
 _sqlite3_bind_null = _lib.sqlite3_bind_null([ffi.c_void_p, ffi.c_int32], ffi.c_int32)
 
 _sqlite3_changes = _lib.sqlite3_changes([ffi.c_void_p], ffi.c_int32)
@@ -74,6 +79,7 @@ class Cursor:
         self.stmt_ptr = None
         self.rowcount = -1
         self.lastrowid = None
+        self.description = None
         self._first_row_ready = False
 
     def _check(self, res):
@@ -102,6 +108,9 @@ class Cursor:
         if parameters:
             if not isinstance(parameters, tuple):
                 raise TypeError("Parameters must be a tuple")
+            expected = _sqlite3_bind_parameter_count(self.stmt_ptr)
+            if len(parameters) != expected:
+                raise Error(format_str("Incorrect number of bindings supplied. The current statement uses {expected}, and there are {len(parameters)} supplied."))
             for i in range(len(parameters)):
                 val = parameters[i]
                 idx = i + 1
@@ -113,15 +122,32 @@ class Cursor:
                     self._check(_sqlite3_bind_double(self.stmt_ptr, idx, val))
                 elif isinstance(val, str):
                     self._check(_sqlite3_bind_text(self.stmt_ptr, idx, val, -1, SQLITE_TRANSIENT))
+                elif isinstance(val, (bytes, bytearray)):
+                    blob = bytes(val)
+                    self._check(_sqlite3_bind_blob(self.stmt_ptr, idx, blob, len(blob), SQLITE_TRANSIENT))
                 else:
                     raise TypeError(format_str("Unsupported parameter type: {type(val)}"))
 
         res = _sqlite3_step(self.stmt_ptr)
         self._check(res)
         
-        self.rowcount = _sqlite3_changes(self.db_ptr)
         self.lastrowid = _sqlite3_last_insert_rowid(self.db_ptr)
-        
+
+        count = _sqlite3_column_count(self.stmt_ptr)
+        if count > 0:
+            self.description = []
+            for i in range(count):
+                self.description.append((_sqlite3_column_name(self.stmt_ptr, i), None, None, None, None, None, None))
+            self.rowcount = -1
+        else:
+            self.description = None
+            upper_sql = sql.lstrip().upper()
+            is_write = upper_sql.startswith("INSERT") or upper_sql.startswith("UPDATE") or upper_sql.startswith("DELETE") or upper_sql.startswith("REPLACE")
+            if is_write:
+                self.rowcount = _sqlite3_changes(self.db_ptr)
+            else:
+                self.rowcount = -1
+
         if res == SQLITE_ROW:
             self._first_row_ready = True
         elif res == SQLITE_DONE:
@@ -145,6 +171,13 @@ class Cursor:
             elif col_type == SQLITE_TEXT:
                 # FIX: column_text returns a native string directly
                 row.append(_sqlite3_column_text(self.stmt_ptr, i))
+            elif col_type == SQLITE_BLOB:
+                ptr = _sqlite3_column_blob(self.stmt_ptr, i)
+                n = _sqlite3_column_bytes(self.stmt_ptr, i)
+                if not ptr or getattr(ptr, "Address", 0) == 0 or n <= 0:
+                    row.append(b"")
+                else:
+                    row.append(ffi.buffer_to_bytes(ptr, n))
             elif col_type == SQLITE_NULL:
                 row.append(None)
             else:

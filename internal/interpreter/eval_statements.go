@@ -33,18 +33,26 @@ func evalProgram(stmts []ast.Statement, ctx *InterpreterContext) object.Object {
 	return result
 }
 
-func evalBlockStatement(stmts []ast.Statement, ctx *InterpreterContext) object.Object {
+func evalBlockStatement(block *ast.BlockStatement, ctx *InterpreterContext) object.Object {
 	var result object.Object = object.NULL
-	for _, statement := range stmts {
-		result = Eval(statement, ctx) // Pass ctx
+	start := 0
+	if ctx.IsResuming {
+		if ptr, ok := ctx.BlockPtrs[block]; ok {
+			start = ptr
+		}
+	}
+	for i := start; i < len(block.Statements); i++ {
+		result = Eval(block.Statements[i], ctx) // Pass ctx
 		if result != nil {
 			// Add a check for YieldValue here. If a statement inside the block
 			// yields, the block must immediately return that signal.
 			if _, isYield := result.(*object.YieldValue); isYield {
+				ctx.BlockPtrs[block] = i
 				return result
 			}
 			rt := result.Type()
 			if rt == object.RETURN_VALUE_OBJ || rt == object.ERROR_OBJ || rt == object.BREAK_OBJ || rt == object.CONTINUE_OBJ || rt == object.STOP_ITER_OBJ {
+				delete(ctx.BlockPtrs, block)
 				return result
 			}
 		}
@@ -52,6 +60,7 @@ func evalBlockStatement(stmts []ast.Statement, ctx *InterpreterContext) object.O
 			result = object.NULL
 		}
 	}
+	delete(ctx.BlockPtrs, block)
 	return result
 }
 
@@ -94,7 +103,10 @@ func evalLetStatement(node *ast.LetStatement, ctx *InterpreterContext) object.Ob
 }
 
 func evalReturnStatement(node *ast.ReturnStatement, ctx *InterpreterContext) object.Object {
-	val := Eval(node.ReturnValue, ctx) // Pass ctx
+	var val object.Object = object.NULL
+	if node.ReturnValue != nil {
+		val = Eval(node.ReturnValue, ctx) // Pass ctx
+	}
 	// If the return value expression yields, propagate the yield signal.
 	// Upon resumption, this statement will be re-evaluated, and `val` will
 	// be the value sent in, which is then correctly returned.
@@ -355,6 +367,21 @@ func evalDelStatement(node *ast.DelStatement, ctx *InterpreterContext) object.Ob
 		index := Eval(target.Index, ctx)
 		if object.IsError(index) {
 			return index
+		}
+
+		if inst, ok := collection.(*object.Instance); ok && inst.Class != nil {
+			for _, cls := range inst.Class.MRO {
+				if method, found := cls.Methods[constants.DunderDelItem]; found {
+					if fn, isFunc := method.(*object.Function); isFunc {
+						bound := &object.BoundMethod{Instance: inst, Method: fn}
+						result := object.ApplyBoundMethod(ctx, bound, []object.Object{index}, node.Token)
+						if object.IsError(result) {
+							return result
+						}
+						return object.NULL
+					}
+				}
+			}
 		}
 
 		deleter, ok := collection.(object.ItemDeleter)
@@ -713,16 +740,15 @@ func evalTryStatement(ts *ast.TryStatement, ctx *InterpreterContext) object.Obje
 
 			if matches {
 				wasHandled = true
-				handlerEnv := object.NewEnclosedEnvironment(ctx.Env)
 				if handler.Var != nil {
 					// Bind the correct Pylearn-level exception object to the variable.
 					var exceptionToBind object.Object = tryResult
 					if errWrapper, isWrapper := tryResult.(*object.Error); isWrapper {
 						exceptionToBind = object.AsExceptionInstance(errWrapper)
 					}
-					handlerEnv.Set(handler.Var.Value, exceptionToBind)
+					ctx.Env.Set(handler.Var.Value, exceptionToBind)
 				}
-				handlerCtx := ctx.NewChildContext(handlerEnv).(*InterpreterContext)
+				handlerCtx := ctx.NewChildContext(ctx.Env).(*InterpreterContext)
 
 				// Bind the active exception to allow `raise` to work with no arguments
 				handlerCtx.ActiveException = tryResult
@@ -864,12 +890,8 @@ func evalAssignStatement(node *ast.AssignStatement, ctx *InterpreterContext) obj
 			if object.IsError(index) {
 				return index
 			}
-			if setter, ok := collection.(object.ItemSetter); ok {
-				if res := setter.SetObjectItem(index, val); res != nil {
-					return res
-				}
-			} else {
-				return object.NewErrorWithLocation(t.Token, constants.TypeError, constants.STRINGFORMATER_ObectDoesNotSupportItemAssignment, collection.Type())
+			if res := evalIndexAssignment(collection, index, val, t.Token, ctx); object.IsError(res) {
+				return res
 			}
 		case *ast.DotExpression:
 			obj := Eval(t.Left, ctx)

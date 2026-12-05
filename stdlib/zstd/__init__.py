@@ -74,6 +74,8 @@ def _to_bytes(data):
         return data.encode('utf-8')
     if isinstance(data, bytes):
         return data
+    if isinstance(data, bytearray):
+        return bytes(data)
     raise TypeError("a bytes-like object is required, not a '" + str(type(data)) + "'")
 
 

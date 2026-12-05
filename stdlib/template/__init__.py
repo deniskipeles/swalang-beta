@@ -119,7 +119,7 @@ def Markup(s):
 
 def _to_str(val):
     if val is None:
-        return ""
+        return "None"
     if isinstance(val, bool):
         return "True" if val else "False"
     if isinstance(val, _SafeString):
@@ -144,7 +144,7 @@ def _filter_title(v, *a):
     return ' '.join(result)
 def _filter_strip(v, *a):      return _to_str(v).strip()
 def _filter_length(v, *a):     return len(v) if v is not None else 0
-def _filter_escape(v, *a):     return escape_html(_to_str(v))
+def _filter_escape(v, *a):     return _SafeString(escape_html(_to_str(v)))
 def _filter_raw(v, *a):        return _SafeString(_to_str(v))
 def _filter_int(v, *a):
     try: 
@@ -158,20 +158,25 @@ def _filter_float(v, *a):
         return 0.0
 def _filter_list(v, *a):
     if isinstance(v, list): return v
-    if isinstance(v, str): return list(v)
-    if isinstance(v, dict): return list(v)
-    return []
+    try:
+        return list(v)
+    except Exception:
+        return []
 def _filter_reverse(v, *a):
-    if isinstance(v, list): return list(reversed(v))
     if isinstance(v, str):
         result = ""
         for ch in v:
             result = ch + result
         return result
-    return v
+    try:
+        return list(reversed(list(v)))
+    except Exception:
+        return v
 def _filter_sort(v, *a):
-    if isinstance(v, list): return sorted(v)
-    return v
+    try:
+        return sorted(list(v))
+    except Exception:
+        return v
 def _filter_unique(v, *a):
     if isinstance(v, list):
         seen = []
@@ -189,7 +194,7 @@ def _filter_last(v, *a):
 def _filter_keys(v, *a):       return list(v.keys()) if isinstance(v, dict) else []
 def _filter_values(v, *a):     return list(v.values()) if isinstance(v, dict) else []
 def _filter_items(v, *a):      return list(v.items()) if isinstance(v, dict) else []
-def _filter_tojson(v, *a):     return cjson.dumps(v)
+def _filter_tojson(v, *a):     return _SafeString(cjson.dumps(v))
 
 def _filter_default(v, fallback="", *a):
     return v if v is not None else fallback
@@ -265,7 +270,7 @@ _TESTS = {
 # ==============================================================================
 
 def _tojson(x):
-    return cjson.dumps(x)
+    return _SafeString(cjson.dumps(x))
 
 _GLOBALS = {
     'range':     range,
@@ -292,6 +297,21 @@ _GLOBALS = {
 # ==============================================================================
 #  Expression Evaluator
 # ==============================================================================
+
+_active_env = None
+
+
+def _current_filters():
+    return _active_env.filters if _active_env is not None else _FILTERS
+
+
+def _current_globals():
+    return _active_env.globals if _active_env is not None else _GLOBALS
+
+
+def _current_tests():
+    return _active_env.tests if _active_env is not None else _TESTS
+
 
 class _EvalError(Exception):
     pass
@@ -371,7 +391,7 @@ def _apply_filter(value, filter_expr, ctx):
         fname = filter_expr
         args  = []
 
-    fn = _FILTERS.get(fname)
+    fn = _current_filters().get(fname)
     if fn is None:
         raise _EvalError(format_str("Unknown filter: '{fname}'"))
     return fn(value, *args)
@@ -441,7 +461,7 @@ def _eval_single(expr, ctx):
         testname = is_match.group(3)
         test_arg_str = is_match.group(4)
         is_match.free()
-        test_fn = _TESTS.get(testname)
+        test_fn = _current_tests().get(testname)
         if test_fn is None:
             raise _EvalError(format_str("Unknown test: '{testname}'"))
         if test_arg_str:
@@ -477,6 +497,18 @@ def _eval_single(expr, ctx):
             if op == ' > ':    return lhs > rhs
             if op == ' < ':    return lhs < rhs
 
+    for op in [' + ', ' - ', ' * ', ' / ', ' // ', ' % ']:
+        idx = _find_op(expr, op)
+        if idx != -1:
+            lhs = _eval_single(expr[:idx].strip(), ctx)
+            rhs = _eval_single(expr[idx + len(op):].strip(), ctx)
+            if op == ' + ':  return lhs + rhs
+            if op == ' - ':  return lhs - rhs
+            if op == ' * ':  return lhs * rhs
+            if op == ' / ':  return lhs / rhs
+            if op == ' // ': return lhs // rhs
+            if op == ' % ':  return lhs % rhs
+
     tern = pcre2.match(r'^(.+?)\s+if\s+(.+?)\s+else\s+(.+)$', expr)
     if tern:
         true_val  = _eval_single(tern.group(1), ctx)
@@ -511,8 +543,19 @@ def _eval_single(expr, ctx):
         fname   = func_match.group(1)
         args_s  = func_match.group(2) or ""
         func_match.free()
-        fn = _GLOBALS.get(fname) or ctx.get(fname)
+        fn = _current_globals().get(fname) or ctx.get(fname)
         if fn and callable(fn):
+            args = _parse_filter_args(args_s, ctx) if args_s.strip() else []
+            return fn(*args)
+
+    method_match = pcre2.match(r'^(.+)\.([a-zA-Z_]\w*)\((.*)?\)$', expr)
+    if method_match:
+        obj = _eval_single(method_match.group(1).strip(), ctx)
+        mname = method_match.group(2)
+        args_s = method_match.group(3) or ""
+        method_match.free()
+        fn = getattr(obj, mname, None)
+        if fn is not None and callable(fn):
             args = _parse_filter_args(args_s, ctx) if args_s.strip() else []
             return fn(*args)
 
@@ -592,8 +635,9 @@ def _lookup(name, ctx):
     """Look up name in ctx, then in _GLOBALS."""
     if name in ctx:
         return ctx[name]
-    if name in _GLOBALS:
-        return _GLOBALS[name]
+    globals_map = _current_globals()
+    if name in globals_map:
+        return globals_map[name]
     return None
 
 # ==============================================================================
@@ -847,11 +891,11 @@ class _Parser:
             if typ == _TOK_TEXT:
                 text = text + content
             elif typ == _TOK_EXPR:
-                text = text + '{{' + content + '}}'
+                text = text + '{{ ' + content + ' }}'
             elif typ == _TOK_BLOCK:
-                text = text + '{%' + content + '%}'
+                text = text + '{% ' + content + ' %}'
             elif typ == _TOK_COMMENT:
-                text = text + '{#' + content + '#}'
+                text = text + '{# ' + content + ' #}'
         return _RawNode(text)
 
 
@@ -1045,7 +1089,13 @@ class Template:
             return self._render_with_inheritance(extends_node, ctx)
 
         renderer = _Renderer(self._env, self._env._auto_escape)
-        return renderer.render_nodes(self._nodes, ctx)
+        global _active_env
+        previous_env = _active_env
+        _active_env = self._env
+        try:
+            return renderer.render_nodes(self._nodes, ctx)
+        finally:
+            _active_env = previous_env
 
     def _render_with_inheritance(self, extends_node, ctx):
         """Render this template as a child of extends_node.parent."""
@@ -1060,7 +1110,13 @@ class Template:
         parent_ctx['__blocks__'] = blocks
 
         renderer = _Renderer(self._env, self._env._auto_escape)
-        return renderer.render_nodes(parent_tpl._nodes, parent_ctx)
+        global _active_env
+        previous_env = _active_env
+        _active_env = self._env
+        try:
+            return renderer.render_nodes(parent_tpl._nodes, parent_ctx)
+        finally:
+            _active_env = previous_env
 
     def stream(self, context=None, **kwargs):
         """Return chunks of the rendered output as a list."""
@@ -1071,9 +1127,15 @@ class Template:
         ctx.update(kwargs)
         renderer = _Renderer(self._env, self._env._auto_escape)
         results = []
-        for node in self._nodes:
-            results.append(renderer._render_node(node, ctx))
-        return results
+        global _active_env
+        previous_env = _active_env
+        _active_env = self._env
+        try:
+            for node in self._nodes:
+                results.append(renderer._render_node(node, ctx))
+            return results
+        finally:
+            _active_env = previous_env
 
     def __repr__(self):
         return format_str("<Template '{self._name}'>")
@@ -1207,8 +1269,7 @@ class FileSystemLoader(BaseLoader):
                     full = os.path.join(dirpath, fname)
                     rel  = full[len(base):].lstrip('/\\')
                     names.append(rel)
-        names.sort()
-        return names
+        return sorted(names)
 
 
 class DictLoader(BaseLoader):
@@ -1276,7 +1337,7 @@ class ChoiceLoader(BaseLoader):
 #  Module-level convenience API
 # ==============================================================================
 
-_default_env = Environment(auto_escape=False)
+_default_env = Environment(auto_escape=True)
 
 
 def render_string(source, context=None, **kwargs):

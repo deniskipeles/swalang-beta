@@ -633,8 +633,15 @@ func evalSetLiteral(node *ast.SetLiteral, ctx *InterpreterContext) object.Object
 }
 
 func evalDictLiteral(node *ast.DictLiteral, ctx *InterpreterContext) object.Object {
-	pairs := make(map[object.HashKey]object.DictPair)
-	for keyNode, valueNode := range node.Pairs {
+	dict := &object.Dict{Pairs: make(map[object.HashKey]object.DictPair)}
+	keys := node.Keys
+	if len(keys) == 0 {
+		for keyNode := range node.Pairs {
+			keys = append(keys, keyNode)
+		}
+	}
+	for _, keyNode := range keys {
+		valueNode := node.Pairs[keyNode]
 		key := Eval(keyNode, ctx)
 		if object.IsError(key) {
 			return key
@@ -657,9 +664,9 @@ func evalDictLiteral(node *ast.DictLiteral, ctx *InterpreterContext) object.Obje
 		if _, isYield := value.(*object.YieldValue); isYield {
 			return value
 		}
-		pairs[hashed] = object.DictPair{Key: key, Value: value}
+		dict.SetPairHash(hashed, key, value)
 	}
-	return &object.Dict{Pairs: pairs}
+	return dict
 }
 
 func evalIndexExpression(node *ast.IndexExpression, ctx *InterpreterContext) object.Object {
@@ -838,7 +845,7 @@ func evalIndexAssignment(collection, index, value object.Object, token lexer.Tok
 		if err != nil {
 			return object.NewErrorWithLocation(token, constants.TypeError, constants.EvalExpressionsFailedToHashKey, err)
 		}
-		coll.Pairs[hashKeyVal] = object.DictPair{Key: index, Value: value}
+		coll.SetPairHash(hashKeyVal, index, value)
 		return object.NULL
 	case *object.Tuple:
 		return object.NewErrorWithLocation(token, constants.TypeError, constants.EvalExpressionsTupleDoesNotSupportItemAssignment)

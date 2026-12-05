@@ -79,9 +79,49 @@ var (
 // Maps names to the class objects for easy lookup in NewError
 var BuiltinExceptionClasses = make(map[string]*Class)
 
-// CreateExceptionClass creates a new class object for a built-in exception.
-// The methods are placeholder Pylearn functions, as their core logic is handled in Go.
-// It now defines native Go implementations for __init__ and __str__.
+// AsError converts an exception instance into the internal Error wrapper used
+// for control-flow propagation.
+func AsError(obj Object) *Error {
+	if err, ok := obj.(*Error); ok {
+		return err
+	}
+	inst, ok := obj.(*Instance)
+	if !ok {
+		return nil
+	}
+
+	isException := false
+	for _, cls := range inst.Class.MRO {
+		if cls == BaseExceptionClass {
+			isException = true
+			break
+		}
+	}
+	if !isException {
+		return nil
+	}
+
+	message := inst.Inspect()
+	if inst.Env != nil {
+		if argsObj, found := inst.Env.Get(constants.EXCEPTION_ARGS_ATTR); found {
+			if argsTuple, ok := argsObj.(*Tuple); ok && len(argsTuple.Elements) > 0 {
+				if len(argsTuple.Elements) == 1 {
+					if strVal, ok := argsTuple.Elements[0].(*String); ok {
+						message = strVal.Value
+					} else {
+						message = argsTuple.Elements[0].Inspect()
+					}
+				} else {
+					message = argsTuple.Inspect()
+				}
+			}
+		}
+	}
+
+	return &Error{Message: message, ErrorClass: inst.Class, Instance: inst}
+}
+
+// CreateExceptionClass creates a class object for a built-in exception.
 func CreateExceptionClass(name string, base *Class) *Class {
 	methods := make(map[string]Object)
 
@@ -96,6 +136,22 @@ func CreateExceptionClass(name string, base *Class) *Class {
 				self.Env = NewEnvironment()
 			}
 			self.Env.Set(constants.EXCEPTION_ARGS_ATTR, &Tuple{Elements: args[1:]})
+			isOSError := false
+			if OSErrorClass != nil && self.Class != nil {
+				for _, cls := range self.Class.MRO {
+					if cls == OSErrorClass {
+						isOSError = true
+						break
+					}
+				}
+			}
+			if isOSError && len(args) >= 3 {
+				self.Env.Set("errno", args[1])
+				self.Env.Set("strerror", args[2])
+				if len(args) >= 4 {
+					self.Env.Set("filename", args[3])
+				}
+			}
 			return NULL
 		}
 		if accessor, ok := args[0].(ExceptionArgsAccessor); ok {
@@ -121,6 +177,26 @@ func CreateExceptionClass(name string, base *Class) *Class {
 			argsTupleObj = accessor.GetExceptionArgs()
 		} else {
 			return NewError(constants.TypeError, constants.STR_MUST_BE_CALLED_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER, args[0].Type())
+		}
+		if self, ok := args[0].(*Instance); ok && self.Env != nil {
+			if errnoObj, found := self.Env.Get("errno"); found {
+				msg := "[Errno " + errnoObj.Inspect() + "]"
+				if strerrorObj, found := self.Env.Get("strerror"); found {
+					if s, ok := strerrorObj.(*String); ok {
+						msg += " " + s.Value
+					} else {
+						msg += " " + strerrorObj.Inspect()
+					}
+				}
+				if filenameObj, found := self.Env.Get("filename"); found && filenameObj != NULL {
+					if s, ok := filenameObj.(*String); ok {
+						msg += ": '" + s.Value + "'"
+					} else {
+						msg += ": '" + filenameObj.Inspect() + "'"
+					}
+				}
+				return NewString(msg)
+			}
 		}
 		if argsTupleObj == nil {
 			return NewString(constants.EmptyString)

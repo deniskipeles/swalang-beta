@@ -148,8 +148,6 @@ def _clock_gettime_val(clock_id):
         sec  = ffi.read_memory_with_offset(ts, 0, ffi.c_int64)
         nsec = ffi.read_memory_with_offset(ts, 8, ffi.c_int64)
         return (sec, nsec)
-    except Exception:
-        pass
     finally:
         ffi.free(ts)
 
@@ -377,8 +375,6 @@ def gmtime(secs=None):
         else:
             _gmtime_r(sec_buf, tm_buf)
         return _read_tm(tm_buf)
-    except Exception:
-            pass
     finally:
         ffi.free(tm_buf)
         ffi.free(sec_buf)
@@ -405,8 +401,6 @@ def localtime(secs=None):
         else:
             _localtime_r(sec_buf, tm_buf)
         return _read_tm(tm_buf)
-    except Exception:
-            pass
     finally:
         ffi.free(tm_buf)
         ffi.free(sec_buf)
@@ -424,8 +418,6 @@ def mktime(t):
         if result == -1:
             raise OverflowError("mktime(): argument out of range")
         return float(result)
-    except Exception:
-        pass
     finally:
         ffi.free(tm_buf)
 
@@ -466,9 +458,7 @@ def strftime(format_str_arg, t=None):
             written  = _strftime(out_buf, buf_size, fmt_buf, tm_buf)
 
         raw = ffi.buffer_to_bytes(out_buf, written)
-        return raw.decode('utf-8', errors='replace')
-    except Exception:
-        pass
+        return raw.decode('utf-8')
     finally:
         ffi.free(out_buf)
         ffi.free(tm_buf)

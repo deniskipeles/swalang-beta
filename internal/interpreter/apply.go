@@ -113,13 +113,13 @@ func applyFunctionOrClass(
 			}
 		}
 		if fn.KwArgParam != constants.EmptyString {
-			kwDictPairs := make(map[object.HashKey]object.DictPair)
+			kwargsDict := &object.Dict{Pairs: make(map[object.HashKey]object.DictPair)}
 			for key, val := range tempKwargsForVarKw {
 				keyObj := &object.String{Value: key}
 				hashKey, _ := keyObj.HashKey()
-				kwDictPairs[hashKey] = object.DictPair{Key: keyObj, Value: val}
+				kwargsDict.SetPairHash(hashKey, keyObj, val)
 			}
-			extendedEnv.Set(fn.KwArgParam, &object.Dict{Pairs: kwDictPairs})
+			extendedEnv.Set(fn.KwArgParam, kwargsDict)
 		}
 		// --- End of Argument Binding Logic ---
 
@@ -276,7 +276,7 @@ func applyFunctionOrClass(
 
 			// Validate the provided keywords against the builtin's accepted list.
 			for key := range callsiteKeywordArgs {
-				if !fn.AcceptsKeywords[key] {
+				if !fn.AcceptsKeywords[key] && !fn.AcceptsKeywords["*"] {
 					return object.NewError(constants.TypeError, constants.InterpreterApplyFunctionUnexpectedKwargInBuiltin, fn.Name, key)
 				}
 			}
@@ -287,7 +287,7 @@ func applyFunctionOrClass(
 			for key, value := range callsiteKeywordArgs {
 				keyObj := &object.String{Value: key}
 				hashKey, _ := keyObj.HashKey()
-				kwargsDict.Pairs[hashKey] = object.DictPair{Key: keyObj, Value: value}
+				kwargsDict.SetPairHash(hashKey, keyObj, value)
 			}
 			finalArgs = append(finalArgs, kwargsDict)
 		}

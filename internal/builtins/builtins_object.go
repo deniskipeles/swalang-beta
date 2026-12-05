@@ -106,6 +106,9 @@ func checkBuiltinInstanceOf(obj object.Object, builtinType *object.Builtin) obje
 	case constants.BuiltinsBytesFuncName:
 		_, ok := obj.(*object.Bytes)
 		return object.NativeBoolToBooleanObject(ok)
+	case constants.BuiltinsByteArrayFuncName:
+		_, ok := obj.(*object.ByteArray)
+		return object.NativeBoolToBooleanObject(ok)
 
 	// In Python, everything is an instance of object.
 	case constants.BuiltinsObjectFuncName:

@@ -142,6 +142,8 @@ def compress(data, preset=PRESET_DEFAULT, check=CHECK_CRC64):
         source_bytes = data.encode('utf-8')
     elif isinstance(data, bytes):
         source_bytes = data
+    elif isinstance(data, bytearray):
+        source_bytes = bytes(data)
     else:
         raise TypeError("a bytes-like object is required, not a '" + str(type(data)) + "'")
 

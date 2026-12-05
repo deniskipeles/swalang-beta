@@ -32,6 +32,11 @@ type InterpreterContext struct {
 	ActiveIterators map[*ast.ForStatement]object.Iterator
 	PendingForItem  map[*ast.ForStatement]object.Object // <<< NEW: store the item that was being processed when we yielded
 
+	// BlockPtrs tracks the statement index where each block yielded so a
+	// resumed generator continues inside compound statements instead of
+	// re-running them from the start.
+	BlockPtrs map[*ast.BlockStatement]int
+
 	// ActiveException holds the currently active exception for bare 'raise' statements.
 	ActiveException object.Object
 }
@@ -58,6 +63,7 @@ func NewInterpreterContext(env *object.Environment) *InterpreterContext {
 		Env:             env,
 		ActiveIterators: make(map[*ast.ForStatement]object.Iterator),
 		PendingForItem:  make(map[*ast.ForStatement]object.Object), // <<< Initialize
+		BlockPtrs:       make(map[*ast.BlockStatement]int),
 	}
 }
 

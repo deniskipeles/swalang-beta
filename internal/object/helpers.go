@@ -217,8 +217,10 @@ func IsTruthy(ctx ExecutionContext, obj Object) (bool, error) { // Added ctx, re
 		return false, nil
 	}
 
-	// Numeric zero values
+	// Numeric zero values and non-singleton booleans
 	switch obj := obj.(type) {
+	case *Boolean:
+		return obj.Value, nil
 	case *Integer:
 		return obj.Value != 0, nil
 	case *Float:
@@ -734,6 +736,58 @@ func CompareObjects(op string, left, right Object, ctx ExecutionContext) Object 
 		return TRUE
 	}
 
+	// Dict Comparison (Equality only for now as fallback)
+	if op == constants.EqualsOperator && lType == DICT_OBJ && rType == DICT_OBJ {
+		lDict := left.(*Dict)
+		rDict := right.(*Dict)
+		if len(lDict.Pairs) != len(rDict.Pairs) {
+			return FALSE
+		}
+		for hashKey, lPair := range lDict.Pairs {
+			rPair, ok := rDict.Pairs[hashKey]
+			if !ok {
+				return FALSE
+			}
+			eq := CompareObjects(constants.EqualsOperator, lPair.Value, rPair.Value, ctx)
+			if IsError(eq) {
+				return eq
+			}
+			if eq == FALSE {
+				return FALSE
+			}
+		}
+		return TRUE
+	}
+	if op == constants.NotEqualsOperator && lType == DICT_OBJ && rType == DICT_OBJ {
+		eqResult := CompareObjects(constants.EqualsOperator, left, right, ctx)
+		if IsError(eqResult) {
+			return eqResult
+		}
+		return NativeBoolToBooleanObject(eqResult != TRUE)
+	}
+
+	// Set Comparison (Equality only for now as fallback)
+	if op == constants.EqualsOperator && lType == SET_OBJ && rType == SET_OBJ {
+		lSet := left.(*Set)
+		rSet := right.(*Set)
+		if len(lSet.Elements) != len(rSet.Elements) {
+			return FALSE
+		}
+		for hashKey := range lSet.Elements {
+			if _, ok := rSet.Elements[hashKey]; !ok {
+				return FALSE
+			}
+		}
+		return TRUE
+	}
+	if op == constants.NotEqualsOperator && lType == SET_OBJ && rType == SET_OBJ {
+		eqResult := CompareObjects(constants.EqualsOperator, left, right, ctx)
+		if IsError(eqResult) {
+			return eqResult
+		}
+		return NativeBoolToBooleanObject(eqResult != TRUE)
+	}
+
 	// Comparison with None (Python 3: None is only equal to None)
 	if left == NULL || right == NULL {
 		isEqual := (left == NULL && right == NULL)
@@ -847,7 +901,7 @@ func NewDict(kwargs map[string]Object) *Dict {
 	for k, v := range kwargs {
 		keyObj := &String{Value: k}
 		h, _ := keyObj.HashKey()
-		d.Pairs[h] = DictPair{Key: keyObj, Value: v}
+		d.SetPairHash(h, keyObj, v)
 	}
 	return d
 }

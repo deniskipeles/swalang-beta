@@ -65,7 +65,7 @@ if _WINDOWS:
 #  OSError
 # ==============================================================================
 
-class error(Exception):
+class error(OSError):
     """OS-level error.  Has .errno and .strerror attributes."""
     def __init__(self, errno_val, strerror, filename=None):
         self.errno    = errno_val
@@ -144,6 +144,7 @@ else:
 if not _WINDOWS:
     _getpid_fn = _libc.getpid([], ffi.c_int32)
     _getuid_fn = _libc.getuid([], ffi.c_uint32)
+    _kill_fn   = _libc.kill([ffi.c_int32, ffi.c_int32], ffi.c_int32)
 else:
     _GetCurrentProcessId = _kernel32.GetCurrentProcessId([], ffi.c_uint32)
 
@@ -268,6 +269,14 @@ def getuid():
     if _WINDOWS:
         raise NotImplementedError("getuid() not available on Windows")
     return _getuid_fn()
+
+
+def kill(pid, sig):
+    """Send signal `sig` to process `pid` (POSIX only)."""
+    if _WINDOWS:
+        raise NotImplementedError("kill() not available on Windows")
+    if _kill_fn(pid, sig) != 0:
+        _raise_errno()
 
 
 def cpu_count():
@@ -708,6 +717,7 @@ class _PathModule:
     def exists(self, p):    return _exists_raw(p)
     def isdir(self, p):     return _isdir_raw(p)
     def isfile(self, p):    return _exists_raw(p) and not _isdir_raw(p)
+    def isabs(self, p):     return p.startswith('/') or (len(p) > 1 and p[1] == ':')
 
     def getsize(self, p):
         s = stat(p)
@@ -761,9 +771,11 @@ class _PathModule:
         return (p, "")
 
     def abspath(self, p):
+        if not p:
+            return getcwd()
         if p.startswith('/') or (len(p) > 1 and p[1] == ':'):
-            return p
-        return self.join(getcwd(), p)
+            return self.normpath(p)
+        return self.normpath(self.join(getcwd(), p))
 
     def normpath(self, p):
         """Collapse redundant separators and up-level references."""
@@ -914,29 +926,30 @@ class File:
         self._check_open()
         is_binary = 'b' in self._mode
 
-        if size == -1:
-            # Read entire file
-            _fseek_fn(self._fp, 0, SEEK_END)
-            end   = _ftell_fn(self._fp)
-            start = 0
-            # Get current position before the seek to restore for 'r+' modes
-            _fseek_fn(self._fp, 0, SEEK_SET)
-            size  = end
-
         if size == 0:
             return b"" if is_binary else ""
 
-        buf = ffi.malloc(size)
-        try:
-            nread = _fread_fn(buf, 1, size, self._fp)
-            if nread == 0:
-                return b"" if is_binary else ""
-            data = ffi.buffer_to_bytes(buf, nread)
-            return data if is_binary else data.decode('utf-8', errors='replace')
-        except Exception:
-            pass
-        finally:
-            ffi.free(buf)
+        if size == -1:
+            chunks = []
+            while True:
+                buf = ffi.malloc(65536)
+                try:
+                    nread = _fread_fn(buf, 1, 65536, self._fp)
+                    if nread == 0:
+                        break
+                    chunks.append(ffi.buffer_to_bytes(buf, nread))
+                finally:
+                    ffi.free(buf)
+            data = b"".join(chunks)
+        else:
+            buf = ffi.malloc(size)
+            try:
+                nread = _fread_fn(buf, 1, size, self._fp)
+                data = ffi.buffer_to_bytes(buf, nread) if nread > 0 else b""
+            finally:
+                ffi.free(buf)
+
+        return data if is_binary else data.decode('utf-8', errors='replace')
 
     def readline(self, limit=-1):
         """Read one line, including the newline character."""

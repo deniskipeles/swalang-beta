@@ -92,15 +92,22 @@ func pyBytesContainsFn(ctx ExecutionContext, args ...Object) Object {
 
 // pyBytesDecodeFn implements bytes.decode(encoding='utf-8', errors='strict')
 func pyBytesDecodeFn(ctx ExecutionContext, args ...Object) Object {
-	if len(args) < 1 || len(args) > 2 { // self, [encoding]
+	if len(args) < 1 {
 		return NewError(constants.TypeError, constants.OBJECT_BYTES_DECODE_ARG_COUNT_ERROR, len(args)-1)
 	}
 	selfBytes, ok := args[0].(*Bytes)
 	if !ok {
 		return NewError(constants.TypeError, constants.OBJECT_BYTES_DECODE_ON_NON_BYTES_ERROR)
 	}
-	// For simplicity, we ignore the encoding argument and assume utf-8
-	return &String{Value: string(selfBytes.Value)}
+	opts, errObj := parseCodecOptions(args)
+	if errObj != nil {
+		return errObj
+	}
+	decoded, errObj := decodeBytes(selfBytes.Value, opts)
+	if errObj != nil {
+		return errObj
+	}
+	return &String{Value: decoded}
 }
 
 // pyBytesJoinFn implements bytes.join(iterable)
@@ -173,7 +180,9 @@ func (b *Bytes) GetObjectAttribute(ctx ExecutionContext, name string) (Object, b
 	case constants.DunderContains:
 		return makeBytesMethod(constants.DunderContains, pyBytesContainsFn), true
 	case constants.OBJECT_BYTES_DECODE_METHOD_NAME:
-		return makeBytesMethod(constants.OBJECT_BYTES_DECODE_METHOD_NAME, pyBytesDecodeFn), true
+		m := makeBytesMethod(constants.OBJECT_BYTES_DECODE_METHOD_NAME, pyBytesDecodeFn)
+		m.AcceptsKeywords = map[string]bool{"encoding": true, "errors": true}
+		return m, true
 	case constants.OBJECT_BYTES_JOIN_METHOD_NAME:
 		return makeBytesMethod(constants.OBJECT_BYTES_JOIN_METHOD_NAME, pyBytesJoinFn), true
 	case constants.DunderMul, constants.DunderRMul:

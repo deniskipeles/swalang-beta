@@ -103,6 +103,18 @@ func (p *CPrimitiveType) ToC(val object.Object, dest unsafe.Pointer) (func(), er
 			return nil, fmt.Errorf(constants.FFI_EXPECTED_INT, val.Type())
 		}
 		*(*C.uchar)(dest) = C.uchar(i.Value)
+	case &C.ffi_type_sint16:
+		i, ok := val.(*object.Integer)
+		if !ok {
+			return nil, fmt.Errorf(constants.FFI_EXPECTED_INT, val.Type())
+		}
+		*(*C.short)(dest) = C.short(i.Value)
+	case &C.ffi_type_uint16:
+		i, ok := val.(*object.Integer)
+		if !ok {
+			return nil, fmt.Errorf(constants.FFI_EXPECTED_INT, val.Type())
+		}
+		*(*C.ushort)(dest) = C.ushort(i.Value)
 	case &C.ffi_type_sint32:
 		i, ok := val.(*object.Integer)
 		if !ok {
@@ -151,6 +163,10 @@ func (p *CPrimitiveType) FromC(src unsafe.Pointer) (object.Object, error) {
 		return &object.Integer{Value: int64(*(*C.schar)(src))}, nil
 	case &C.ffi_type_uint8:
 		return &object.Integer{Value: int64(*(*C.uchar)(src))}, nil
+	case &C.ffi_type_sint16:
+		return &object.Integer{Value: int64(*(*C.short)(src))}, nil
+	case &C.ffi_type_uint16:
+		return &object.Integer{Value: int64(*(*C.ushort)(src))}, nil
 	case &C.ffi_type_sint32:
 		return &object.Integer{Value: int64(*(*C.int)(src))}, nil
 	case &C.ffi_type_uint32:
@@ -1378,6 +1394,17 @@ func pyAddressof(ctx object.ExecutionContext, args ...object.Object) object.Obje
 	}
 }
 
+func pyIsNull(ctx object.ExecutionContext, args ...object.Object) object.Object {
+	if len(args) != 1 {
+		return object.NewError(constants.TypeError, constants.FFI_READ_MEM_ARG_COUNT_ERR)
+	}
+	ptr, ok := args[0].(*Pointer)
+	if !ok {
+		return object.NewError(constants.TypeError, constants.FFI_ARG_MUST_BE_PTR_ERR)
+	}
+	return &object.Boolean{Value: ptr.Address == nil}
+}
+
 func pyReadMemory(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) != 2 {
 		return object.NewError(constants.TypeError, constants.FFI_READ_MEM_ARG_COUNT_ERR)
@@ -2049,6 +2076,7 @@ func init() {
 	env.Set(constants.FFI_ENV_MEMCPY, &object.Builtin{Name: constants.FFI_BUILTIN_MEMCPY, Fn: pyMemcpy})
 	env.Set(constants.FFI_ENV_ADDRESSOF, &object.Builtin{Name: constants.FFI_BUILTIN_ADDRESSOF, Fn: pyAddressof})
 	env.Set(constants.FFI_ENV_READ_MEMORY, &object.Builtin{Name: constants.FFI_BUILTIN_READ_MEMORY, Fn: pyReadMemory})
+	env.Set("is_null", &object.Builtin{Name: "is_null", Fn: pyIsNull})
 	env.Set(constants.FFI_ENV_WRITE_MEMORY, &object.Builtin{Name: constants.FFI_BUILTIN_WRITE_MEMORY, Fn: pyWriteMemory})
 	env.Set(constants.FFI_ENV_WRITE_MEMORY_OFFSET, &object.Builtin{Name: constants.FFI_BUILTIN_WRITE_MEMORY_OFFSET, Fn: pyWriteMemoryWithOffset})
 	env.Set(constants.FFI_ENV_READ_MEMORY_OFFSET, &object.Builtin{Name: constants.FFI_BUILTIN_READ_MEMORY_OFFSET, Fn: pyReadMemoryWithOffset})

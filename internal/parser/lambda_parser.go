@@ -27,10 +27,9 @@ func (p *Parser) parseLambdaLiteral() ast.Expression {
 
 	p.nextToken() // Consume COLON, move to start of body expression
 
-	// The body of a lambda is a single expression.
-	// Its precedence should be low to allow complex expressions, but not assignments.
-	// We parse until we hit a comma, paren, etc., which would be part of an outer expression.
-	lit.Body = p.parseExpression(LOWEST)
+	// A lambda body is an expression, not a tuple. Stopping at tuple precedence
+	// keeps a comma that follows the body in the enclosing argument list.
+	lit.Body = p.parseExpression(TUPLE_PRECEDENCE)
 	if lit.Body == nil {
 		return nil
 	}

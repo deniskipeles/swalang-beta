@@ -112,6 +112,8 @@ def compress(data, level=Z_DEFAULT_COMPRESSION):
         source_bytes = data.encode('utf-8')
     elif isinstance(data, bytes):
         source_bytes = data
+    elif isinstance(data, bytearray):
+        source_bytes = bytes(data)
     else:
         raise TypeError("a bytes-like object is required, not a '" + type(data) + "'")
 
@@ -210,6 +212,8 @@ def crc32(data, value=0):
         source_bytes = data.encode('utf-8')
     elif isinstance(data, bytes):
         source_bytes = data
+    elif isinstance(data, bytearray):
+        source_bytes = bytes(data)
     else:
         raise TypeError("a bytes-like object is required, not a '" + type(data) + "'")
 

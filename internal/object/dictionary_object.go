@@ -3,32 +3,65 @@ package object
 import (
 	"bytes"
 	"fmt"
-	"sort"
 	"strings"
 
 	"github.com/deniskipeles/pylearn/internal/constants"
 )
 
 // Dict (Mutable Mapping, Not Hashable)
-type Dict struct{ Pairs map[HashKey]DictPair }
+type Dict struct {
+	Pairs map[HashKey]DictPair
+	Order []HashKey
+}
 type DictPair struct{ Key, Value Object }
+
+// SetPairHash inserts or replaces a pair while preserving first-insertion order.
+func (d *Dict) SetPairHash(hash HashKey, key, value Object) {
+	if d.Pairs == nil {
+		d.Pairs = make(map[HashKey]DictPair)
+	}
+	if existing, found := d.Pairs[hash]; found {
+		key = existing.Key
+	} else {
+		d.Order = append(d.Order, hash)
+	}
+	d.Pairs[hash] = DictPair{Key: key, Value: value}
+}
+
+func (d *Dict) DeleteHash(hash HashKey) {
+	delete(d.Pairs, hash)
+	for i, h := range d.Order {
+		if h == hash {
+			d.Order = append(d.Order[:i], d.Order[i+1:]...)
+			break
+		}
+	}
+}
+
+// OrderedHashKeys returns live keys in insertion order, followed by any keys
+// that were added directly to Pairs without going through SetPairHash.
+func (d *Dict) OrderedHashKeys() []HashKey {
+	keys := make([]HashKey, 0, len(d.Pairs))
+	seen := make(map[HashKey]bool, len(d.Pairs))
+	for _, hash := range d.Order {
+		if _, ok := d.Pairs[hash]; ok && !seen[hash] {
+			keys = append(keys, hash)
+			seen[hash] = true
+		}
+	}
+	for hash := range d.Pairs {
+		if !seen[hash] {
+			keys = append(keys, hash)
+		}
+	}
+	return keys
+}
 
 func (d *Dict) Type() ObjectType { return DICT_OBJ }
 func (d *Dict) Inspect() string {
 	var out bytes.Buffer
 	pairs := []string{}
-	keys := make([]HashKey, 0, len(d.Pairs))
-	for k := range d.Pairs {
-		keys = append(keys, k)
-	}
-	// Sort keys for deterministic Inspect output
-	sort.Slice(keys, func(i, j int) bool {
-		// Basic sort, can be improved if keys are complex
-		keyIStr := d.Pairs[keys[i]].Key.Inspect()
-		keyJStr := d.Pairs[keys[j]].Key.Inspect()
-		return keyIStr < keyJStr
-	})
-	for _, k := range keys {
+	for _, k := range d.OrderedHashKeys() {
 		pair := d.Pairs[k]
 		pairs = append(pairs, fmt.Sprintf(constants.DICT_INSPECT_PAIR_SEPARATOR_FORMAT, pair.Key.Inspect(), pair.Value.Inspect()))
 	}
@@ -79,10 +112,7 @@ func (d *Dict) SetObjectItem(key Object, value Object) Object {
 	if err != nil {
 		return NewError(constants.TypeError, constants.DICT_FAILED_TO_HASH_KEY_ERROR_FORMAT, err)
 	}
-	if d.Pairs == nil {
-		d.Pairs = make(map[HashKey]DictPair)
-	}
-	d.Pairs[hashKeyVal] = DictPair{Key: key, Value: value}
+	d.SetPairHash(hashKeyVal, key, value)
 	return nil
 }
 
@@ -133,8 +163,8 @@ func pyDictKeysFn(ctx ExecutionContext, args ...Object) Object {
 	}
 
 	keysList := make([]Object, 0, len(self.Pairs))
-	for _, pair := range self.Pairs {
-		keysList = append(keysList, pair.Key)
+	for _, hash := range self.OrderedHashKeys() {
+		keysList = append(keysList, self.Pairs[hash].Key)
 	}
 	return &List{Elements: keysList}
 }
@@ -149,8 +179,8 @@ func pyDictValuesFn(ctx ExecutionContext, args ...Object) Object {
 	}
 
 	valuesList := make([]Object, 0, len(self.Pairs))
-	for _, pair := range self.Pairs {
-		valuesList = append(valuesList, pair.Value)
+	for _, hash := range self.OrderedHashKeys() {
+		valuesList = append(valuesList, self.Pairs[hash].Value)
 	}
 	return &List{Elements: valuesList}
 }
@@ -165,7 +195,8 @@ func pyDictItemsFn(ctx ExecutionContext, args ...Object) Object {
 	}
 
 	itemsList := make([]Object, 0, len(self.Pairs))
-	for _, pair := range self.Pairs {
+	for _, hash := range self.OrderedHashKeys() {
+		pair := self.Pairs[hash]
 		// Use Tuple so it can be unpacked by the 'for x, y in dict.items()' loop
 		itemPair := &Tuple{Elements: []Object{pair.Key, pair.Value}}
 		itemsList = append(itemsList, itemPair)
@@ -185,8 +216,9 @@ func pyDictUpdateFn(ctx ExecutionContext, args ...Object) Object {
 
 	otherArg := args[1]
 	if otherDict, okOther := otherArg.(*Dict); okOther {
-		for hashKey, pair := range otherDict.Pairs {
-			self.Pairs[hashKey] = pair
+		for _, hashKey := range otherDict.OrderedHashKeys() {
+			pair := otherDict.Pairs[hashKey]
+			self.SetPairHash(hashKey, pair.Key, pair.Value)
 		}
 	} else {
 		// TODO: Python's update also accepts iterables of (key, value) pairs.
@@ -194,6 +226,108 @@ func pyDictUpdateFn(ctx ExecutionContext, args ...Object) Object {
 		return NewError(constants.TypeError, constants.DICT_UPDATE_ARG_TYPE_ERROR, otherArg.Type())
 	}
 	return NULL
+}
+
+func pyDictSetDefaultFn(ctx ExecutionContext, args ...Object) Object {
+	if len(args) < 2 || len(args) > 3 {
+		return NewError(constants.TypeError, constants.DICT_GET_ARG_COUNT_ERROR, len(args)-1)
+	}
+	self, ok := args[0].(*Dict)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_GET_ON_DICT_ERROR)
+	}
+	key := args[1]
+	hashableKey, ok := key.(Hashable)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_UNHASHABLE_TYPE_ERROR_FORMAT, key.Type())
+	}
+	hash, err := hashableKey.HashKey()
+	if err != nil {
+		return NewError(constants.TypeError, constants.DICT_FAILED_TO_HASH_KEY_ERROR_FORMAT, err)
+	}
+	if pair, found := self.Pairs[hash]; found {
+		return pair.Value
+	}
+	var defaultValue Object = NULL
+	if len(args) == 3 {
+		defaultValue = args[2]
+	}
+	self.SetPairHash(hash, key, defaultValue)
+	return defaultValue
+}
+
+func pyDictPopFn(ctx ExecutionContext, args ...Object) Object {
+	if len(args) < 2 || len(args) > 3 {
+		return NewError(constants.TypeError, constants.DICT_GET_ARG_COUNT_ERROR, len(args)-1)
+	}
+	self, ok := args[0].(*Dict)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_GET_ON_DICT_ERROR)
+	}
+	key := args[1]
+	hashableKey, ok := key.(Hashable)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_UNHASHABLE_TYPE_ERROR_FORMAT, key.Type())
+	}
+	hash, err := hashableKey.HashKey()
+	if err != nil {
+		return NewError(constants.TypeError, constants.DICT_FAILED_TO_HASH_KEY_ERROR_FORMAT, err)
+	}
+	if pair, found := self.Pairs[hash]; found {
+		self.DeleteHash(hash)
+		return pair.Value
+	}
+	if len(args) == 3 {
+		return args[2]
+	}
+	return NewError(constants.KeyError, constants.DICT_KEY_ERROR_FORMAT, key.Inspect())
+}
+
+func pyDictPopItemFn(ctx ExecutionContext, args ...Object) Object {
+	if len(args) != 1 {
+		return NewError(constants.TypeError, constants.DICT_LEN_ON_DICT_ERROR)
+	}
+	self, ok := args[0].(*Dict)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_LEN_ON_DICT_ERROR)
+	}
+	keys := self.OrderedHashKeys()
+	if len(keys) == 0 {
+		return NewError(constants.KeyError, constants.DICT_KEY_ERROR_FORMAT, constants.EmptyString)
+	}
+	hash := keys[len(keys)-1]
+	pair := self.Pairs[hash]
+	self.DeleteHash(hash)
+	return &Tuple{Elements: []Object{pair.Key, pair.Value}}
+}
+
+func pyDictClearFn(ctx ExecutionContext, args ...Object) Object {
+	if len(args) != 1 {
+		return NewError(constants.TypeError, constants.DICT_LEN_ON_DICT_ERROR)
+	}
+	self, ok := args[0].(*Dict)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_LEN_ON_DICT_ERROR)
+	}
+	self.Pairs = make(map[HashKey]DictPair)
+	self.Order = nil
+	return NULL
+}
+
+func pyDictCopyFn(ctx ExecutionContext, args ...Object) Object {
+	if len(args) != 1 {
+		return NewError(constants.TypeError, constants.DICT_LEN_ON_DICT_ERROR)
+	}
+	self, ok := args[0].(*Dict)
+	if !ok {
+		return NewError(constants.TypeError, constants.DICT_LEN_ON_DICT_ERROR)
+	}
+	copied := &Dict{Pairs: make(map[HashKey]DictPair)}
+	for _, hash := range self.OrderedHashKeys() {
+		pair := self.Pairs[hash]
+		copied.SetPairHash(hash, pair.Key, pair.Value)
+	}
+	return copied
 }
 
 func pyDictLenFn(ctx ExecutionContext, args ...Object) Object {
@@ -258,6 +392,16 @@ func (d *Dict) GetObjectAttribute(ctx ExecutionContext, name string) (Object, bo
 		return makeMethod(constants.DictItemsMethodName, pyDictItemsFn), true
 	case constants.DictUpdateMethodName:
 		return makeMethod(constants.DictUpdateMethodName, pyDictUpdateFn), true
+	case "setdefault":
+		return makeMethod("setdefault", pyDictSetDefaultFn), true
+	case "pop":
+		return makeMethod("pop", pyDictPopFn), true
+	case "popitem":
+		return makeMethod("popitem", pyDictPopItemFn), true
+	case "clear":
+		return makeMethod("clear", pyDictClearFn), true
+	case "copy":
+		return makeMethod("copy", pyDictCopyFn), true
 	case constants.DunderLen:
 		return makeMethod(constants.DunderLen, pyDictLenFn), true
 	case constants.DunderContains:

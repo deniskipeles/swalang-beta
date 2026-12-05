@@ -17,12 +17,12 @@ const (
 	LOWEST
 	ASSIGN // =
 	TUPLE_PRECEDENCE
-	TERNARY // if else
-	OR      // or
-	AND     // and
-	BITWISE
+	TERNARY     // if else
+	OR          // or
+	AND         // and
 	EQUALS      // ==, !=, is, is not
 	LESSGREATER // >, <, >=, <=, in, not in
+	BITWISE     // &, ^, |
 	SHIFT       // >>, <<
 	SUM         // +, -
 	PRODUCT     // *, /, %
@@ -289,6 +289,9 @@ func (p *Parser) parseStatement() ast.Statement {
 
 	switch p.curToken.Type {
 	case lexer.RETURN:
+		if p.peekTokenIs(lexer.DEDENT) || p.peekTokenIs(lexer.EOF) || p.peekTokenIs(lexer.NEWLINE) || p.peekToken.Line != p.curToken.Line {
+			return &ast.ReturnStatement{Token: p.curToken}
+		}
 		return p.parseReturnStatement()
 	case lexer.IF:
 		return p.parseIfStatement()
@@ -1364,6 +1367,7 @@ func (p *Parser) parseDictOrSetLiteral() ast.Expression {
 
 		dict := &ast.DictLiteral{Token: lbraceToken, Pairs: make(map[ast.Expression]ast.Expression)}
 		dict.Pairs[firstItem] = value
+		dict.Keys = append(dict.Keys, firstItem)
 
 		if isIndentedLiteral {
 			return p.parseIndentedDictRemainder(dict)
@@ -1435,6 +1439,7 @@ func (p *Parser) parseIndentedDictRemainder(dict *ast.DictLiteral) ast.Expressio
 			return nil
 		}
 		dict.Pairs[key] = value
+		dict.Keys = append(dict.Keys, key)
 
 		p.nextToken()
 	}
@@ -1464,6 +1469,7 @@ func (p *Parser) parseSingleLineDictRemainder(dict *ast.DictLiteral) ast.Express
 			return nil
 		}
 		dict.Pairs[key] = value
+		dict.Keys = append(dict.Keys, key)
 	}
 
 	if !p.expectPeek(lexer.RBRACE) {

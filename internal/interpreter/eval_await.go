@@ -9,6 +9,9 @@ func evalAwaitExpression(node *ast.AwaitExpression, ctx *InterpreterContext) obj
 	// If the event loop has resumed us with a value, we return it as the result of the `await`.
 	if ctx.IsResuming {
 		ctx.IsResuming = false
+		if err := object.AsError(ctx.SentInValue); err != nil {
+			return err
+		}
 		return ctx.SentInValue
 	}
 

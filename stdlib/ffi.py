@@ -58,6 +58,7 @@ read_memory = _ffi_native.read_memory
 write_memory = _ffi_native.write_memory
 write_memory_with_offset = _ffi_native.write_memory_with_offset
 read_memory_with_offset = _ffi_native.read_memory_with_offset
+is_null = _ffi_native.is_null
 buffer_to_bytes = _ffi_native.buffer_to_bytes
 string_at = _ffi_native.string_at
 

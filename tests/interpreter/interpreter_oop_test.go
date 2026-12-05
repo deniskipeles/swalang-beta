@@ -286,6 +286,6 @@ sd[[]] = 1 # Use list as key (unhashable)
 		// This test depends on the underlying dict implementation raising TypeError
 		evaluated := helpers.Eval(t, input)
 		// TODO: Interpreter logic error (Returns "'INSTANCE' object does not support item assignment" instead of unhashable error)
-		helpers.TestErrorObject(t, evaluated, "object does not support item assignment")
+		helpers.TestErrorObject(t, evaluated, "unhashable type")
 	})
 }

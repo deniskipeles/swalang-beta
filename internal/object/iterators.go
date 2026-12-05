@@ -120,12 +120,8 @@ func newRangeIterator(r *Range) *GenericIterator {
 	}}
 }
 func newDictIterator(dict *Dict) *GenericIterator {
-	keys := make([]HashKey, 0, len(dict.Pairs))
+	keys := dict.OrderedHashKeys()
 	idx := 0
-	for k := range dict.Pairs {
-		keys = append(keys, k)
-	}
-	// TODO: Sort keys maybe for deterministic testing?
 	return &GenericIterator{Source: constants.ITERATOR_SOURCE_DICT_KEYS, NextFn: func() (Object, bool) {
 		if idx >= len(keys) {
 			return nil, true

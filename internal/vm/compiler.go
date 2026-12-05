@@ -843,13 +843,15 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 	case *ast.DictLiteral:
 		// Sort keys for deterministic compilation/hashing order
-		keys := make([]ast.Expression, 0, len(node.Pairs))
-		for k := range node.Pairs {
-			keys = append(keys, k)
+		keys := node.Keys
+		if len(keys) == 0 {
+			for k := range node.Pairs {
+				keys = append(keys, k)
+			}
+			sort.Slice(keys, func(i, j int) bool {
+				return keys[i].String() < keys[j].String() // Simple string comparison of AST nodes
+			})
 		}
-		sort.Slice(keys, func(i, j int) bool {
-			return keys[i].String() < keys[j].String() // Simple string comparison of AST nodes
-		})
 
 		for _, k := range keys {
 			v := node.Pairs[k]

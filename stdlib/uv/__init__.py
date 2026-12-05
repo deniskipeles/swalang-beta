@@ -87,11 +87,11 @@ UV_PREPARE        = 9
 UV_PROCESS        = 10
 UV_STREAM         = 11
 UV_TCP            = 12
-UV_TIMER          = 14
-UV_TTY            = 15
-UV_UDP            = 16
-UV_SIGNAL         = 17
-UV_FILE           = 18
+UV_TIMER          = 13
+UV_TTY            = 14
+UV_UDP            = 15
+UV_SIGNAL         = 16
+UV_FILE           = 17
 
 # uv_req_type
 UV_UNKNOWN_REQ    = 0
@@ -324,8 +324,8 @@ def _make_uvbuf(data_bytes):
     ffi.memcpy(data_ptr, ffi.addressof(data_bytes), len(data_bytes))
 
     uvbuf = ffi.malloc(_UVBUF_SIZE)
-    ffi.write_memory_with_offset(uvbuf, 0, data_ptr,         ffi.c_void_p)
-    ffi.write_memory_with_offset(uvbuf, 8, len(data_bytes),  ffi.c_uint64)
+    ffi.write_memory_with_offset(uvbuf, 0, ffi.c_void_p, data_ptr)
+    ffi.write_memory_with_offset(uvbuf, 8, ffi.c_uint64, len(data_bytes))
     return (uvbuf, data_ptr)
 
 
@@ -338,8 +338,8 @@ def _alloc_cb_for(buf_size=65536):
     """
     def alloc_cb(handle_ptr, suggested_size, buf_ptr):
         data = ffi.malloc(buf_size)
-        ffi.write_memory_with_offset(buf_ptr, 0, data,     ffi.c_void_p)
-        ffi.write_memory_with_offset(buf_ptr, 8, buf_size, ffi.c_uint64)
+        ffi.write_memory_with_offset(buf_ptr, 0, ffi.c_void_p, data)
+        ffi.write_memory_with_offset(buf_ptr, 8, ffi.c_uint64, buf_size)
 
     return ffi.callback(alloc_cb, None, [ffi.c_void_p, ffi.c_uint64, ffi.c_void_p])
 
@@ -490,17 +490,20 @@ class Timer:
         _check(_uv_timer_start(self.ptr, cb, timeout_ms, repeat_ms), "uv_timer_start")
 
     def stop(self):
-        _uv_timer_stop(self.ptr)
+        if self.ptr:
+            _uv_timer_stop(self.ptr)
 
     def again(self):
         """Restart the timer using the same repeat interval."""
-        _check(_uv_timer_again(self.ptr), "uv_timer_again")
+        if self.ptr:
+            _check(_uv_timer_again(self.ptr), "uv_timer_again")
 
     def set_repeat(self, repeat_ms):
-        _uv_timer_set_repeat(self.ptr, repeat_ms)
+        if self.ptr:
+            _uv_timer_set_repeat(self.ptr, repeat_ms)
 
     def get_repeat(self):
-        return _uv_timer_get_repeat(self.ptr)
+        return _uv_timer_get_repeat(self.ptr) if self.ptr else 0
 
     def close(self, callback=None):
         if self.ptr:
@@ -532,7 +535,9 @@ class Idle:
         self.loop._keep(cb)
         _check(_uv_idle_start(self.ptr, cb), "uv_idle_start")
 
-    def stop(self):  _uv_idle_stop(self.ptr)
+    def stop(self):
+        if self.ptr:
+            _uv_idle_stop(self.ptr)
 
     def close(self):
         if self.ptr:
@@ -558,7 +563,9 @@ class Prepare:
         self.loop._keep(cb)
         _check(_uv_prepare_start(self.ptr, cb), "uv_prepare_start")
 
-    def stop(self):  _uv_prepare_stop(self.ptr)
+    def stop(self):
+        if self.ptr:
+            _uv_prepare_stop(self.ptr)
 
     def close(self):
         if self.ptr:
@@ -584,7 +591,9 @@ class Check:
         self.loop._keep(cb)
         _check(_uv_check_start(self.ptr, cb), "uv_check_start")
 
-    def stop(self):  _uv_check_stop(self.ptr)
+    def stop(self):
+        if self.ptr:
+            _uv_check_stop(self.ptr)
 
     def close(self):
         if self.ptr:
@@ -637,7 +646,9 @@ class Signal:
         self.loop._keep(cb)
         _check(_uv_signal_start(self.ptr, cb, signum), "uv_signal_start")
 
-    def stop(self):  _uv_signal_stop(self.ptr)
+    def stop(self):
+        if self.ptr:
+            _uv_signal_stop(self.ptr)
 
     def close(self):
         if self.ptr:
@@ -709,8 +720,6 @@ class TCP:
         flags = UV_UDP_IPV6ONLY if (is_ipv6 and ipv6only) else 0
         try:
             _check(_uv_tcp_bind(self.ptr, sa, flags), format_str("uv_tcp_bind({host}:{port})"))
-        except Exception:
-            pass
         finally:
             ffi.free(sa)
         return self
@@ -784,14 +793,10 @@ class TCP:
             base = ffi.read_memory_with_offset(buf_ptr, 0, ffi.c_void_p)
             try:
                 if nread < 0:
-                    if base:
-                        ffi.free(base)
                     # EOF = UV_EOF = -4095; treat as clean close
                     on_data(None, None if nread == -4095 else UvError(nread, "read"))
                     return None
                 if nread == 0:
-                    if base:
-                        ffi.free(base)
                     return None
                 data = ffi.buffer_to_bytes(base, nread)
                 on_data(data, None)
@@ -997,11 +1002,9 @@ class UDP:
             base = ffi.read_memory_with_offset(buf_ptr, 0, ffi.c_void_p)
             try:
                 if nread < 0:
-                    if base: ffi.free(base)
                     on_recv(None, None, UvError(nread, "udp_recv"))
                     return None
                 if nread == 0:
-                    if base: ffi.free(base)
                     return None
                 data = ffi.buffer_to_bytes(base, nread)
                 addr = _parse_sockaddr(sa_ptr) if sa_ptr else ("", 0)
@@ -1021,7 +1024,8 @@ class UDP:
         return self
 
     def recv_stop(self):
-        _uv_udp_recv_stop(self.ptr)
+        if self.ptr:
+            _uv_udp_recv_stop(self.ptr)
 
     def getsockname(self):
         return _sockname(_uv_udp_getsockname, self.ptr)
@@ -1105,11 +1109,9 @@ class Pipe:
             base = ffi.read_memory_with_offset(buf_ptr, 0, ffi.c_void_p)
             try:
                 if nread < 0:
-                    if base: ffi.free(base)
                     on_data(None, None if nread == -4095 else UvError(nread, "pipe_read"))
                     return None
                 if nread == 0:
-                    if base: ffi.free(base)
                     return None
                 data = ffi.buffer_to_bytes(base, nread)
                 on_data(data, None)
@@ -1127,7 +1129,9 @@ class Pipe:
         _check(_uv_read_start(self.ptr, alloc_cb, cb), "uv_read_start(pipe)")
         return self
 
-    def read_stop(self): _uv_read_stop(self.ptr)
+    def read_stop(self):
+        if self.ptr:
+            _uv_read_stop(self.ptr)
 
     def write(self, data, on_write=None):
         b = data.encode('utf-8') if isinstance(data, str) else data
@@ -1300,10 +1304,10 @@ def _parse_addrinfo_list(head_ptr):
     """Walk a linked list of struct addrinfo and return list of _AddrInfo."""
     results = []
     cur = head_ptr
-    while cur:
+    while cur is not None and not ffi.is_null(cur):
         family  = ffi.read_memory_with_offset(cur, 4, ffi.c_int32)
         addr_ptr= ffi.read_memory_with_offset(cur, 24, ffi.c_void_p)
-        if addr_ptr:
+        if addr_ptr is not None and not ffi.is_null(addr_ptr):
             try:
                 host, port = _parse_sockaddr(addr_ptr)
                 results.append(_AddrInfo(family, host, port))

@@ -4,12 +4,21 @@ class Future:
     def __init__(self):
         self.done = False
         self.result = None
+        self.error = None
         self._callbacks = []
 
     def set_result(self, result):
         if self.done:
             return None
         self.result = result
+        self.done = True
+        for cb in self._callbacks:
+            cb(self)
+
+    def set_exception(self, error):
+        if self.done:
+            return None
+        self.error = error
         self.done = True
         for cb in self._callbacks:
             cb(self)
@@ -23,12 +32,15 @@ class Future:
     def __await__(self):
         # A future yields itself to the task manager, pausing the coroutine
         yield self
+        if self.error is not None:
+            raise self.error
         return self.result
 
 class Task(Future):
     def __init__(self, coro, loop):
         self.done = False
         self.result = None
+        self.error = None
         self._callbacks = []
         
         self.coro = coro
@@ -61,12 +73,14 @@ class Task(Future):
                 pass
             self.set_result(val)
         except Exception as e:
-            print(format_str("Task Crash: {e}"))
-            self.set_result(None)
+            self.set_exception(e)
 
     def _wakeup(self, future):
         # When the awaited future finishes, wake up the coroutine with the result
-        self._step(future.result)
+        if future.error is not None:
+            self._step(future.error)
+        else:
+            self._step(future.result)
 
 
 _loop = None
@@ -111,15 +125,22 @@ def gather(*coros):
 
     def make_done_callback(i):
         def cb(task):
-            results[i] = task.result
-            state[0] = state[0] - 1
-            if state[0] == 0:
-                fut.set_result(results)
+            if task.error is not None:
+                fut.set_exception(task.error)
+            else:
+                results[i] = task.result
+                state[0] = state[0] - 1
+                if state[0] == 0:
+                    fut.set_result(results)
         return cb
 
     for i in range(len(coros)):
-        t = Task(coros[i], loop)
-        t.add_done_callback(make_done_callback(i))
+        item = coros[i]
+        if hasattr(item, "add_done_callback"):
+            item.add_done_callback(make_done_callback(i))
+        else:
+            t = Task(item, loop)
+            t.add_done_callback(make_done_callback(i))
 
     return fut
 
@@ -134,4 +155,6 @@ def run(coro):
     _loop.close()
     _loop = None
     
+    if task.error is not None:
+        raise task.error
     return task.result

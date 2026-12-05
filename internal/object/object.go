@@ -3,6 +3,7 @@ package object
 import (
 	"fmt"
 	"github.com/deniskipeles/pylearn/internal/constants"
+	"math"
 	"strings"
 )
 
@@ -107,13 +108,23 @@ func (i *Integer) HashKey() (HashKey, error) {
 var _ Object = (*Integer)(nil)
 var _ Hashable = (*Integer)(nil)
 
-// Float (Not Hashable by default)
+// Float
 type Float struct{ Value float64 }
 
 func (f *Float) Type() ObjectType { return FLOAT_OBJ }
-func (f *Float) Inspect() string  { return fmt.Sprintf(constants.OBJECT_FLOAT_INSPECT_FORMAT, f.Value) }
+func (f *Float) Inspect() string  { return FormatFloat(f.Value) }
+
+// HashKey keeps integral floats interchangeable with integers, as in Python.
+func (f *Float) HashKey() (HashKey, error) {
+	if !math.IsNaN(f.Value) && !math.IsInf(f.Value, 0) &&
+		f.Value == math.Trunc(f.Value) && f.Value >= math.MinInt64 && f.Value < math.MaxInt64 {
+		return HashKey{Type: INTEGER_OBJ, Value: uint64(int64(f.Value))}, nil
+	}
+	return HashKey{Type: f.Type(), Value: math.Float64bits(f.Value)}, nil
+}
 
 var _ Object = (*Float)(nil)
+var _ Hashable = (*Float)(nil)
 
 // Boolean
 type Boolean struct{ Value bool }

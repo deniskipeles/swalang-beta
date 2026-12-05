@@ -81,8 +81,18 @@ U          = PCRE2_UTF
 PCRE2_NOTEMPTY         = 0x00000004
 PCRE2_NOTEMPTY_ATSTART = 0x00000008
 
+_PCRE2_ERROR_NOMATCH = -1
+
 # Internal sentinel for unset groups
 _PCRE2_UNSET = 18446744073709551615   # (size_t)~0 on 64-bit
+
+
+def _next_char_boundary(data, pos):
+    """Advance pos by one UTF-8 character boundary."""
+    pos = pos + 1
+    while pos < len(data) and (data[pos] & 0xC0) == 0x80:
+        pos = pos + 1
+    return pos
 
 # ==============================================================================
 #  Error class
@@ -139,9 +149,9 @@ _pcre2_pattern_info = _lib.pcre2_pattern_info_8([ffi.c_void_p, ffi.c_uint32, ffi
 
 # PCRE2_INFO constants
 _PCRE2_INFO_CAPTURECOUNT    = 4
-_PCRE2_INFO_NAMECOUNT       = 16
-_PCRE2_INFO_NAMEENTRYSIZE   = 17
-_PCRE2_INFO_NAMETABLE       = 18
+_PCRE2_INFO_NAMECOUNT       = 17
+_PCRE2_INFO_NAMEENTRYSIZE   = 18
+_PCRE2_INFO_NAMETABLE       = 19
 
 # ==============================================================================
 #  Match
@@ -164,8 +174,8 @@ class Match:
         self.re          = pattern_obj
         self.string      = subject
         self._subj_bytes = subject.encode('utf-8')
-        self.pos         = pos
-        self.endpos      = endpos if endpos >= 0 else len(subject)
+        self.pos         = self._byte_to_char(pos)
+        self.endpos      = self._byte_to_char(endpos if endpos >= 0 else len(self._subj_bytes))
         self._match_data = match_data_ptr
         self._ovector    = _pcre2_get_ovector_pointer(self._match_data)
         self._ov_count   = _pcre2_get_ovector_count(self._match_data)
@@ -241,22 +251,27 @@ class Match:
                 result[name] = b_slice.decode('utf-8')
         return result
 
-    def start(self, group=0):
-        if isinstance(group, str):
-            group = self._pattern._group_index(group)
-        s, _ = self._get_offsets(group)
-        return s
+    def _byte_to_char(self, index):
+        if index < 0:
+            return -1
+        return len(self._subj_bytes[:index].decode('utf-8'))
 
-    def end(self, group=0):
-        if isinstance(group, str):
-            group = self._pattern._group_index(group)
-        _, e = self._get_offsets(group)
-        return e
-
-    def span(self, group=0):
+    def _byte_span(self, group=0):
         if isinstance(group, str):
             group = self._pattern._group_index(group)
         return self._get_offsets(group)
+
+    def start(self, group=0):
+        s, _ = self._byte_span(group)
+        return self._byte_to_char(s)
+
+    def end(self, group=0):
+        _, e = self._byte_span(group)
+        return self._byte_to_char(e)
+
+    def span(self, group=0):
+        s, e = self._byte_span(group)
+        return (self._byte_to_char(s), self._byte_to_char(e))
 
     def expand(self, template):
         """
@@ -285,31 +300,57 @@ class Match:
 #  Template expansion helper
 # ==============================================================================
 
+def _all_digits(value):
+    if len(value) == 0:
+        return False
+    for ch in value:
+        if ch not in "0123456789":
+            return False
+    return True
+
+
 def _expand_template(template, match):
     """Expand a replacement template string against a Match object."""
     result = ""
     i = 0
+    digits = "0123456789"
+    simple_escapes = {
+        "n": "\n", "t": "\t", "r": "\r", "f": "\f", "v": "\v",
+        "a": "\a", "b": "\b", "\\": "\\",
+    }
     while i < len(template):
-        if template[i] == '\\' and i + 1 < len(template):
+        ch = template[i]
+        if ch == '\\' and i + 1 < len(template):
             next_c = template[i + 1]
-            if next_c.isdigit():
-                idx = int(next_c)
-                val = match.group(idx)
+            if next_c in digits:
+                j = i + 1
+                number = ""
+                while j < len(template) and template[j] in digits:
+                    number = number + template[j]
+                    j = j + 1
+                val = match.group(int(number))
                 result = result + (val if val is not None else "")
-                i = i + 2
+                i = j
                 continue
             if next_c == 'g' and i + 2 < len(template) and template[i + 2] == '<':
                 end = template.find('>', i + 3)
                 if end != -1:
                     name_or_idx = template[i + 3:end]
-                    if name_or_idx.isdigit():
+                    if _all_digits(name_or_idx):
                         val = match.group(int(name_or_idx))
                     else:
                         val = match.group(name_or_idx)
                     result = result + (val if val is not None else "")
                     i = end + 1
                     continue
-        result = result + template[i]
+            if next_c in simple_escapes:
+                result = result + simple_escapes[next_c]
+                i = i + 2
+                continue
+            result = result + next_c
+            i = i + 2
+            continue
+        result = result + ch
         i = i + 1
     return result
 
@@ -333,19 +374,19 @@ class Pattern:
 
         err_code_buf   = ffi.malloc(4)   # int32
         err_offset_buf = ffi.malloc(8)   # uint64
+        pattern_bytes  = pattern.encode('utf-8')
 
-        try:
-            self._code = _pcre2_compile(pattern.encode('utf-8'), len(pattern.encode('utf-8')), flags, err_code_buf, err_offset_buf, None)
+        self._code = _pcre2_compile(pattern_bytes, len(pattern_bytes), flags | PCRE2_UTF | PCRE2_UCP, err_code_buf, err_offset_buf, None)
+        valid = self._code and getattr(self._code, "Address", None) and self._code.Address != 0
 
-            if not self._code or not getattr(self._code, "Address", None) or self._code.Address == 0:
-                code   = ffi.read_memory(err_code_buf,   ffi.c_int32)
-                offset = ffi.read_memory(err_offset_buf, ffi.c_uint64)
-                raise error(code, pattern, int(offset))
-        except Exception:
-            pass
-        finally:
-            ffi.free(err_code_buf)
-            ffi.free(err_offset_buf)
+        code   = ffi.read_memory(err_code_buf,   ffi.c_int32)
+        offset = ffi.read_memory(err_offset_buf, ffi.c_uint64)
+        ffi.free(err_code_buf)
+        ffi.free(err_offset_buf)
+
+        if not valid:
+            self._code = None
+            raise error(code, pattern, int(offset))
 
         self._named_groups_cache = None
 
@@ -369,28 +410,25 @@ class Pattern:
         entry_size_buf= ffi.malloc(4)
         table_buf     = ffi.malloc(8)
 
-        try:
-            _pcre2_pattern_info(self._code, _PCRE2_INFO_NAMECOUNT,     count_buf)
-            _pcre2_pattern_info(self._code, _PCRE2_INFO_NAMEENTRYSIZE, entry_size_buf)
-            _pcre2_pattern_info(self._code, _PCRE2_INFO_NAMETABLE,     table_buf)
+        _pcre2_pattern_info(self._code, _PCRE2_INFO_NAMECOUNT,     count_buf)
+        _pcre2_pattern_info(self._code, _PCRE2_INFO_NAMEENTRYSIZE, entry_size_buf)
+        _pcre2_pattern_info(self._code, _PCRE2_INFO_NAMETABLE,     table_buf)
 
-            count      = ffi.read_memory(count_buf,      ffi.c_uint32)
-            entry_size = ffi.read_memory(entry_size_buf, ffi.c_uint32)
-            table_ptr  = ffi.read_memory(table_buf,      ffi.c_void_p)
+        count      = ffi.read_memory(count_buf,      ffi.c_uint32)
+        entry_size = ffi.read_memory(entry_size_buf, ffi.c_uint32)
+        table_ptr  = ffi.read_memory(table_buf,      ffi.c_void_p)
 
-            for i in range(count):
-                entry_off = i * entry_size
-                b0 = ffi.read_memory_with_offset(table_ptr, entry_off,     ffi.c_uint8)
-                b1 = ffi.read_memory_with_offset(table_ptr, entry_off + 1, ffi.c_uint8)
-                group_num = (b0 << 8) | b1
-                name = ffi.string_at(table_ptr, -1, entry_off + 2)
-                result[name] = group_num
-        except Exception:
-            pass
-        finally:
-            ffi.free(count_buf)
-            ffi.free(entry_size_buf)
-            ffi.free(table_buf)
+        for i in range(count):
+            entry_off = i * entry_size
+            b0 = ffi.read_memory_with_offset(table_ptr, entry_off,     ffi.c_uint8)
+            b1 = ffi.read_memory_with_offset(table_ptr, entry_off + 1, ffi.c_uint8)
+            group_num = (b0 << 8) | b1
+            name = ffi.string_at(table_ptr, -1, entry_off + 2)
+            result[name] = group_num
+
+        ffi.free(count_buf)
+        ffi.free(entry_size_buf)
+        ffi.free(table_buf)
 
         self._named_groups_cache = result
         return result
@@ -403,15 +441,17 @@ class Pattern:
     def groups(self):
         """Number of capturing groups in the pattern."""
         buf = ffi.malloc(4)
-        try:
-            _pcre2_pattern_info(self._code, _PCRE2_INFO_CAPTURECOUNT, buf)
-            return ffi.read_memory(buf, ffi.c_uint32)
-        except Exception:
-            pass
-        finally:
-            ffi.free(buf)
+        _pcre2_pattern_info(self._code, _PCRE2_INFO_CAPTURECOUNT, buf)
+        count = ffi.read_memory(buf, ffi.c_uint32)
+        ffi.free(buf)
+        return count
 
     # ---- core matching ------------------------------------------------------
+
+    def _char_to_byte(self, string, index):
+        if index < 0:
+            return index
+        return len(string[:index].encode('utf-8'))
 
     def _do_match(self, subject, pos, endpos, options):
         """
@@ -424,6 +464,8 @@ class Pattern:
         subj_bytes = subject.encode('utf-8')
         length     = len(subj_bytes)
 
+        if pos < 0:
+            pos = 0
         if endpos < 0:
             endpos = length
         if endpos > length:
@@ -437,9 +479,12 @@ class Pattern:
 
         rc = _pcre2_match(self._code, subj_bytes, endpos, pos, options, match_data, None)
 
-        if rc < 0:
+        if rc == _PCRE2_ERROR_NOMATCH:
             _pcre2_match_data_free(match_data)
             return None
+        if rc < 0:
+            _pcre2_match_data_free(match_data)
+            raise error(rc, self.pattern)
 
         return Match(self, subject, match_data, pos, endpos)
 
@@ -450,24 +495,24 @@ class Pattern:
         Scan through string looking for a match.
         Returns a Match or None.
         """
-        return self._do_match(string, pos, endpos, 0)
+        return self._do_match(string, self._char_to_byte(string, pos), self._char_to_byte(string, endpos), 0)
 
     def match(self, string, pos=0, endpos=-1):
         """
         Match at the beginning of the string (or at pos).
         Returns a Match or None.
         """
-        return self._do_match(string, pos, endpos, PCRE2_ANCHORED)
+        return self._do_match(string, self._char_to_byte(string, pos), self._char_to_byte(string, endpos), PCRE2_ANCHORED)
 
     def fullmatch(self, string, pos=0, endpos=-1):
         """
         Match the whole string (or the pos..endpos slice).
         Returns a Match or None.
         """
-        m = self._do_match(string, pos, endpos, PCRE2_ANCHORED)
+        m = self._do_match(string, self._char_to_byte(string, pos), self._char_to_byte(string, endpos), PCRE2_ANCHORED)
         if m is None:
             return None
-        _, end = m.span()
+        _, end = m._byte_span()
         real_end = endpos if endpos >= 0 else len(string.encode('utf-8'))
         if end != real_end:
             m.free()
@@ -482,18 +527,21 @@ class Pattern:
         If no groups, returns a list of full-match strings.
         """
         results = []
-        subj_bytes = string.encode('utf-8')
-        real_end = endpos if endpos >= 0 else len(subj_bytes)
-        cur     = pos
+        real_end = endpos if endpos >= 0 else len(string)
+        cur      = pos
 
         while cur <= real_end:
-            m = self._do_match(string, cur, real_end, 0)
+            m = self._do_match(string, self._char_to_byte(string, cur), self._char_to_byte(string, real_end), 0)
             if m is None:
                 break
 
             num_groups = self.groups
             if num_groups > 1:
-                results.append(m.groups())
+                groups = m.groups()
+                normalized = []
+                for group in groups:
+                    normalized.append(group if group is not None else "")
+                results.append(tuple(normalized))
             elif num_groups == 1:
                 g = m.group(1)
                 results.append(g if g is not None else "")
@@ -514,15 +562,14 @@ class Pattern:
         Return an iterator yielding Match objects for all non-overlapping matches.
         The caller is responsible for calling match.free() on each result.
         """
-        subj_bytes = string.encode('utf-8')
-        real_end = endpos if endpos >= 0 else len(subj_bytes)
+        real_end = endpos if endpos >= 0 else len(string)
         cur      = pos
 
         while cur <= real_end:
-            m = self._do_match(string, cur, real_end, 0)
+            m = self._do_match(string, self._char_to_byte(string, cur), self._char_to_byte(string, real_end), 0)
             if m is None:
                 break
-            
+
             s, e = m.span()
 
             yield m
@@ -548,18 +595,17 @@ class Pattern:
         n_subs  = 0
         is_func = callable(repl)
 
-        subj_bytes = string.encode('utf-8')
-        cur     = 0
+        cur = 0
 
-        while cur <= len(subj_bytes):
+        while cur <= len(string):
             if count > 0 and n_subs >= count:
                 break
-            m = self._do_match(string, cur, -1, 0)
+            m = self._do_match(string, self._char_to_byte(string, cur), -1, 0)
             if m is None:
                 break
 
             s, e = m.span()
-            parts.append(subj_bytes[cur:s].decode('utf-8'))
+            parts.append(string[cur:s])
 
             if is_func:
                 replacement = repl(m)
@@ -571,13 +617,13 @@ class Pattern:
             n_subs = n_subs + 1
 
             if s == e:
-                if cur < len(subj_bytes):
-                    parts.append(subj_bytes[cur:cur+1].decode('utf-8'))
+                if cur < len(string):
+                    parts.append(string[cur])
                 cur = cur + 1
             else:
                 cur = e
 
-        parts.append(subj_bytes[cur:].decode('utf-8'))
+        parts.append(string[cur:])
         return ("".join(parts), n_subs)
 
     def split(self, string, maxsplit=0):
@@ -588,18 +634,17 @@ class Pattern:
         result  = []
         n_split = 0
 
-        subj_bytes = string.encode('utf-8')
-        cur     = 0
+        cur = 0
 
-        while cur <= len(subj_bytes):
+        while cur <= len(string):
             if maxsplit > 0 and n_split >= maxsplit:
                 break
-            m = self._do_match(string, cur, -1, 0)
+            m = self._do_match(string, self._char_to_byte(string, cur), -1, 0)
             if m is None:
                 break
 
             s, e = m.span()
-            result.append(subj_bytes[cur:s].decode('utf-8'))
+            result.append(string[cur:s])
 
             # Include capturing groups in split result (Python-compatible)
             for i in range(1, self.groups + 1):
@@ -612,7 +657,7 @@ class Pattern:
             else:
                 cur = e
 
-        result.append(subj_bytes[cur:].decode('utf-8'))
+        result.append(string[cur:])
         return result
 
     # ---- lifecycle ----------------------------------------------------------
@@ -695,10 +740,10 @@ def escape(pattern):
     Return `pattern` with all non-alphanumeric characters backslash-escaped.
     Use this to match a literal string inside a regex.
     """
-    _SPECIAL = set(list(r'\.^$*+?{}[]|()')+ ['!', '"', '#', '%', '&', "'", ',', '-', '/', ':', ';', '<', '=', '>', '@', '`', '~'])
+    word = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
     result = ""
     for ch in pattern:
-        if not ch.isalpha() and not ch.isdigit() and ch != '_':
+        if ch not in word:
             result = result + '\\' + ch
         else:
             result = result + ch

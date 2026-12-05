@@ -17,7 +17,7 @@ func Eval(node ast.Node, ctx *InterpreterContext) object.Object {
 	case *ast.Program:
 		return evalProgram(node.Statements, ctx)
 	case *ast.BlockStatement:
-		return evalBlockStatement(node.Statements, ctx)
+		return evalBlockStatement(node, ctx)
 	case *ast.ExpressionStatement:
 		return Eval(node.Expression, ctx)
 	case *ast.ReturnStatement:

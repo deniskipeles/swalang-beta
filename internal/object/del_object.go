@@ -26,7 +26,7 @@ func (d *Dict) DeleteObjectItem(key Object) Object {
 		return NewError(constants.KeyError, constants.DICT_KEY_ERROR_FORMAT, key.Inspect())
 	}
 
-	delete(d.Pairs, dictMapKey)
+	d.DeleteHash(dictMapKey)
 	return NULL // Success
 }
 

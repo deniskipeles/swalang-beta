@@ -614,6 +614,7 @@ func (lc *ListComprehension) String() string {
 type DictLiteral struct {
 	Token lexer.Token               // The '{' token
 	Pairs map[Expression]Expression // Key-value pairs
+	Keys  []Expression              // Keys in source order
 }
 
 func (dl *DictLiteral) expressionNode()      {}
@@ -623,8 +624,14 @@ func (dl *DictLiteral) String() string {
 	pairs := []string{}
 	// Note: map iteration order is not guaranteed in Go. For consistent string
 	// representation in tests, consider sorting keys if they are comparable.
-	for key, value := range dl.Pairs {
-		pairs = append(pairs, key.String()+constants.AstDictLiteralPairSeparator+value.String())
+	keys := dl.Keys
+	if len(keys) == 0 {
+		for key := range dl.Pairs {
+			keys = append(keys, key)
+		}
+	}
+	for _, key := range keys {
+		pairs = append(pairs, key.String()+constants.AstDictLiteralPairSeparator+dl.Pairs[key].String())
 	}
 	out.WriteString(constants.AstDictLiteralOpenBrace)
 	out.WriteString(strings.Join(pairs, constants.AstDictLiteralSeparator))

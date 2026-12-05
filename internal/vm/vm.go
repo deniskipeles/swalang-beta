@@ -965,7 +965,7 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("internal error: invalid startIndex building hash")
 			break
 		}
-		pairs := make(map[object.HashKey]object.DictPair, numPairs)
+		dictObj := &object.Dict{Pairs: make(map[object.HashKey]object.DictPair, numPairs)}
 		for i := startIndex; i < vm.sp; i += 2 {
 			key := vm.stack[i]
 			value := vm.stack[i+1]
@@ -979,7 +979,7 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 				execErr = object.NewError("TypeError", " failed to hash key: %v", err)
 				break
 			}
-			pairs[hashKeyVal] = object.DictPair{Key: key, Value: value}
+			dictObj.SetPairHash(hashKeyVal, key, value)
 		}
 		if execErr != nil {
 			break
@@ -988,7 +988,6 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			vm.stack[i] = nil
 		}
 		vm.sp = startIndex
-		dictObj := &object.Dict{Pairs: pairs}
 		fmt.Printf("    OpHash: Pushing %s\n", objInspect(dictObj))
 		execErr = vm.push(dictObj)
 	case OpIndex:
@@ -2410,7 +2409,7 @@ func (vm *VM) executeIndexAssignment(collection, index, value object.Object) err
 		if err != nil {
 			return object.NewError("TypeError", " failed to hash key: %v", err)
 		}
-		coll.Pairs[hashKeyVal] = object.DictPair{Key: index, Value: value}
+		coll.SetPairHash(hashKeyVal, index, value)
 		return nil
 	case *object.Tuple, *object.Bytes, *object.String:
 		return object.NewError("TypeError", " '%s' object does not support item assignment", collection.Type())

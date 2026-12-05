@@ -138,11 +138,11 @@ def _format_float(value, allow_nan):
         if not allow_nan:
             raise ValueError("Out of range float values are not JSON compliant")
         return "NaN"
-    if text == "inf" or text == "Infinity":
+    if text in ("inf", "+inf", "Infinity", "+Inf"):
         if not allow_nan:
             raise ValueError("Out of range float values are not JSON compliant")
         return "Infinity"
-    if text == "-inf" or text == "-Infinity":
+    if text in ("-inf", "-Infinity", "-Inf"):
         if not allow_nan:
             raise ValueError("Out of range float values are not JSON compliant")
         return "-Infinity"
@@ -169,7 +169,7 @@ def _key_to_string(key, skipkeys):
 #  Encoder
 # ==============================================================================
 
-def _encode(obj, level, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen,):
+def _encode(obj, level, indent_str, pretty, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen,):
     if obj is None:
         return "null"
     if obj is True:
@@ -194,8 +194,8 @@ def _encode(obj, level, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, 
                 return "[]"
             parts = []
             for item in obj:
-                parts.append(_encode(item, level + 1, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen))
-            if indent_str:
+                parts.append(_encode(item, level + 1, indent_str, pretty, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen))
+            if pretty:
                 pad = indent_str * (level + 1)
                 end_pad = indent_str * level
                 return "[\n" + pad + (",\n" + pad).join(parts) + "\n" + end_pad + "]"
@@ -220,11 +220,11 @@ def _encode(obj, level, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, 
                 key_str = _key_to_string(key, skipkeys)
                 if key_str is None:
                     continue
-                value_str = _encode(obj[key], level + 1, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen)
+                value_str = _encode(obj[key], level + 1, indent_str, pretty, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen)
                 parts.append(_escape_string(key_str, ensure_ascii) + key_sep + value_str)
             if len(parts) == 0:
                 return "{}"
-            if indent_str:
+            if pretty:
                 pad = indent_str * (level + 1)
                 end_pad = indent_str * level
                 return "{\n" + pad + (",\n" + pad).join(parts) + "\n" + end_pad + "}"
@@ -235,7 +235,7 @@ def _encode(obj, level, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, 
         return "{}"
 
     if default is not None:
-        return _encode(default(obj), level, indent_str, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen)
+        return _encode(default(obj), level, indent_str, pretty, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen)
 
     raise TypeError(format_str("Object of type {type(obj)} is not JSON serializable"))
 
@@ -277,6 +277,7 @@ def dumps(obj, indent=None, sort_keys=False, ensure_ascii=True, separators=None,
         obj,
         0,
         indent_str,
+        indent is not None,
         item_sep,
         key_sep,
         sort_keys,
@@ -293,7 +294,284 @@ def dumps(obj, indent=None, sort_keys=False, ensure_ascii=True, separators=None,
 #  Decoder
 # ==============================================================================
 
+# ==============================================================================
+#  Recursive-descent parser
+# ==============================================================================
+
+class _ObjectPairs:
+    """Internal representation of a JSON object before conversion."""
+
+    def __init__(self, pairs):
+        self.pairs = pairs
+
+
+class _Number:
+    """A JSON number, kept as text so parse_int/parse_float see the source."""
+
+    def __init__(self, text, is_float):
+        self.text = text
+        self.is_float = is_float
+
+
+class _JSONParser:
+    def __init__(self, text):
+        self.text = text
+        self.pos = 0
+        self.length = len(text)
+
+    def error(self, msg):
+        raise JSONDecodeError(msg, self.text, self.pos)
+
+    def skip_ws(self):
+        while self.pos < self.length:
+            ch = self.text[self.pos]
+            if ch == ' ' or ch == '\t' or ch == '\n' or ch == '\r':
+                self.pos = self.pos + 1
+            else:
+                break
+
+    def parse(self):
+        self.skip_ws()
+        if self.pos >= self.length:
+            self.error("Expecting value")
+        value = self.parse_value()
+        self.skip_ws()
+        if self.pos != self.length:
+            self.error("Extra data")
+        return value
+
+    def parse_value(self):
+        self.skip_ws()
+        if self.pos >= self.length:
+            self.error("Expecting value")
+        ch = self.text[self.pos]
+        if ch == '"':
+            return self.parse_string()
+        if ch == '{':
+            return self.parse_object()
+        if ch == '[':
+            return self.parse_array()
+        if self.match_literal("true"):
+            return True
+        if self.match_literal("false"):
+            return False
+        if self.match_literal("null"):
+            return None
+        if self.match_literal("NaN"):
+            return float("nan")
+        if self.match_literal("Infinity"):
+            return float("inf")
+        if self.match_literal("-Infinity"):
+            return float("-inf")
+        if ch == '-' or (ch >= '0' and ch <= '9'):
+            return self.parse_number()
+        self.error("Expecting value")
+
+    def match_literal(self, literal):
+        end = self.pos + len(literal)
+        if self.text[self.pos:end] == literal:
+            self.pos = end
+            return True
+        return False
+
+    def parse_number(self):
+        start = self.pos
+        if self.text[self.pos] == '-':
+            self.pos = self.pos + 1
+            if self.pos >= self.length:
+                self.error("Expecting value")
+        ch = self.text[self.pos]
+        if ch == '0':
+            self.pos = self.pos + 1
+        elif ch >= '1' and ch <= '9':
+            while self.pos < self.length:
+                ch = self.text[self.pos]
+                if ch >= '0' and ch <= '9':
+                    self.pos = self.pos + 1
+                else:
+                    break
+        else:
+            self.error("Expecting value")
+
+        is_float = False
+        if self.pos < self.length and self.text[self.pos] == '.':
+            is_float = True
+            self.pos = self.pos + 1
+            if self.pos >= self.length or self.text[self.pos] < '0' or self.text[self.pos] > '9':
+                self.error("Expecting value")
+            while self.pos < self.length:
+                ch = self.text[self.pos]
+                if ch >= '0' and ch <= '9':
+                    self.pos = self.pos + 1
+                else:
+                    break
+
+        if self.pos < self.length and (self.text[self.pos] == 'e' or self.text[self.pos] == 'E'):
+            is_float = True
+            self.pos = self.pos + 1
+            if self.pos < self.length and (self.text[self.pos] == '+' or self.text[self.pos] == '-'):
+                self.pos = self.pos + 1
+            if self.pos >= self.length or self.text[self.pos] < '0' or self.text[self.pos] > '9':
+                self.error("Expecting value")
+            while self.pos < self.length:
+                ch = self.text[self.pos]
+                if ch >= '0' and ch <= '9':
+                    self.pos = self.pos + 1
+                else:
+                    break
+
+        token = self.text[start:self.pos]
+        return _Number(token, is_float)
+
+    def parse_string(self):
+        start = self.pos
+        self.pos = self.pos + 1
+        out = []
+        while self.pos < self.length:
+            ch = self.text[self.pos]
+            self.pos = self.pos + 1
+            if ch == '"':
+                return "".join(out)
+            if ch == '\\':
+                if self.pos >= self.length:
+                    self.error("Unterminated string")
+                esc = self.text[self.pos]
+                self.pos = self.pos + 1
+                if esc == '"':
+                    out.append('"')
+                elif esc == '\\':
+                    out.append('\\')
+                elif esc == '/':
+                    out.append('/')
+                elif esc == 'b':
+                    out.append('\b')
+                elif esc == 'f':
+                    out.append('\f')
+                elif esc == 'n':
+                    out.append('\n')
+                elif esc == 'r':
+                    out.append('\r')
+                elif esc == 't':
+                    out.append('\t')
+                elif esc == 'u':
+                    code = self.parse_hex4()
+                    if code >= 0xD800 and code <= 0xDBFF:
+                        if self.pos + 1 < self.length and self.text[self.pos] == '\\' and self.text[self.pos + 1] == 'u':
+                            self.pos = self.pos + 2
+                            low = self.parse_hex4()
+                            if low >= 0xDC00 and low <= 0xDFFF:
+                                code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
+                            else:
+                                out.append(chr(code))
+                                code = low
+                    out.append(chr(code))
+                else:
+                    self.pos = self.pos - 1
+                    self.error("Invalid \\escape")
+            else:
+                if ord(ch) < 0x20:
+                    self.pos = self.pos - 1
+                    self.error("Invalid control character")
+                out.append(ch)
+        self.pos = start
+        self.error("Unterminated string starting at")
+
+    def parse_hex4(self):
+        if self.pos + 4 > self.length:
+            self.error("Invalid \\uXXXX escape")
+        digits = self.text[self.pos:self.pos + 4]
+        value = 0
+        i = 0
+        while i < 4:
+            ch = digits[i]
+            if ch >= '0' and ch <= '9':
+                value = value * 16 + (ord(ch) - 48)
+            elif ch >= 'a' and ch <= 'f':
+                value = value * 16 + (ord(ch) - 87)
+            elif ch >= 'A' and ch <= 'F':
+                value = value * 16 + (ord(ch) - 55)
+            else:
+                self.error("Invalid \\uXXXX escape")
+            i = i + 1
+        self.pos = self.pos + 4
+        return value
+
+    def parse_array(self):
+        self.pos = self.pos + 1
+        result = []
+        self.skip_ws()
+        if self.pos < self.length and self.text[self.pos] == ']':
+            self.pos = self.pos + 1
+            return result
+        while True:
+            result.append(self.parse_value())
+            self.skip_ws()
+            if self.pos >= self.length:
+                self.error("Expecting ',' delimiter")
+            ch = self.text[self.pos]
+            self.pos = self.pos + 1
+            if ch == ']':
+                return result
+            if ch != ',':
+                self.pos = self.pos - 1
+                self.error("Expecting ',' delimiter")
+
+    def parse_object(self):
+        self.pos = self.pos + 1
+        pairs = []
+        self.skip_ws()
+        if self.pos < self.length and self.text[self.pos] == '}':
+            self.pos = self.pos + 1
+            return _ObjectPairs(pairs)
+        while True:
+            self.skip_ws()
+            if self.pos >= self.length or self.text[self.pos] != '"':
+                self.error("Expecting property name enclosed in double quotes")
+            key = self.parse_string()
+            self.skip_ws()
+            if self.pos >= self.length or self.text[self.pos] != ':':
+                self.error("Expecting ':' delimiter")
+            self.pos = self.pos + 1
+            value = self.parse_value()
+            pairs.append((key, value))
+            self.skip_ws()
+            if self.pos >= self.length:
+                self.error("Expecting ',' delimiter")
+            ch = self.text[self.pos]
+            self.pos = self.pos + 1
+            if ch == '}':
+                return _ObjectPairs(pairs)
+            if ch != ',':
+                self.pos = self.pos - 1
+                self.error("Expecting ',' delimiter")
+
+
+def _parse_json(text):
+    return _JSONParser(text).parse()
+
 def _convert(value, object_hook, object_pairs_hook, parse_int, parse_float,):
+    if isinstance(value, _Number):
+        if value.is_float:
+            if parse_float is not None:
+                return parse_float(value.text)
+            return float(value.text)
+        if parse_int is not None:
+            return parse_int(value.text)
+        return int(value.text)
+
+    if isinstance(value, _ObjectPairs):
+        pairs = []
+        for pair in value.pairs:
+            pairs.append((pair[0], _convert(pair[1], object_hook, object_pairs_hook, parse_int, parse_float)))
+        if object_pairs_hook is not None:
+            return object_pairs_hook(pairs)
+        result = {}
+        for pair in pairs:
+            result[pair[0]] = pair[1]
+        if object_hook is not None:
+            return object_hook(result)
+        return result
+
     if isinstance(value, dict):
         pairs = []
         for key in value.keys():
@@ -339,7 +617,7 @@ def loads(s, object_hook=None, object_pairs_hook=None, parse_int=None, parse_flo
         return decoder.decode(s)
 
     text = _to_text(s)
-    value = _backend_loads(text)
+    value = _parse_json(text)
     return _convert(value, object_hook, object_pairs_hook, parse_int, parse_float)
 
 

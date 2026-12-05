@@ -321,8 +321,9 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	if positionalArg != nil {
 		if sourceDict, ok := positionalArg.(*object.Dict); ok {
 			// Shallow copy the source dictionary
-			for k, v := range sourceDict.Pairs {
-				newDict.Pairs[k] = v
+			for _, k := range sourceDict.OrderedHashKeys() {
+				pair := sourceDict.Pairs[k]
+				newDict.SetPairHash(k, pair.Key, pair.Value)
 			}
 		} else {
 			// Treat as iterable of pairs e.g. dict([("a", 1), ("b", 2)])
@@ -359,7 +360,7 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 					if hashErr != nil {
 						return object.NewError(constants.TypeError, constants.EvalExpressionsFailedToHashKey, hashErr)
 					}
-					newDict.Pairs[hashed] = object.DictPair{Key: k, Value: v}
+					newDict.SetPairHash(hashed, k, v)
 				}
 			} else {
 				return object.NewError(constants.TypeError, "'%s' object is not iterable", positionalArg.Type())
@@ -369,8 +370,9 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 
 	// 2. Process kwargs (e.g. dict(a=1, b=2))
 	if kwargs != nil {
-		for k, v := range kwargs.Pairs {
-			newDict.Pairs[k] = v
+		for _, k := range kwargs.OrderedHashKeys() {
+			pair := kwargs.Pairs[k]
+			newDict.SetPairHash(k, pair.Key, pair.Value)
 		}
 	}
 
@@ -499,6 +501,12 @@ func createBytesOrByteArray(ctx object.ExecutionContext, args ...object.Object) 
 		}
 		return []byte(src.Value), nil
 
+	case *object.Bytes:
+		return append([]byte(nil), src.Value...), nil
+
+	case *object.ByteArray:
+		return append([]byte(nil), src.Value...), nil
+
 	default:
 		iterator, errObj := object.GetObjectIterator(ctx, src, object.NoToken)
 		if errObj != nil {
@@ -615,7 +623,7 @@ func init() {
 		// Explicitly map it to accept ANY keyword arguments, otherwise they are rejected.
 		// Since we don't know the keys in advance for `dict(a=1, b=2)`, we use a sentinel or skip strict validation.
 		// To signal the engine to bundle keywords, we just initialize the map.
-		AcceptsKeywords: make(map[string]bool),
+		AcceptsKeywords: map[string]bool{"*": true},
 	}
 	registerBuiltin(constants.BuiltinsDictFuncName, dictBuiltin)
 

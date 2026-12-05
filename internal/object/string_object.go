@@ -82,7 +82,9 @@ func (s *String) GetObjectAttribute(ctx ExecutionContext, name string) (Object, 
 	case constants.STRING_FIND_METHOD_NAME:
 		return makeStringMethod(constants.STRING_FIND_METHOD_NAME, pyStringFindFn), true
 	case constants.STRING_ENCODE_METHOD_NAME:
-		return makeStringMethod(constants.STRING_ENCODE_METHOD_NAME, pyStringEncodeFn), true
+		m := makeStringMethod(constants.STRING_ENCODE_METHOD_NAME, pyStringEncodeFn)
+		m.AcceptsKeywords = map[string]bool{"encoding": true, "errors": true}
+		return m, true
 	case constants.STRING_FORMAT_METHOD_NAME: // New method
 		return makeStringMethod(constants.STRING_FORMAT_METHOD_NAME, pyStringFormatFn), true
 	case constants.DunderLen:
@@ -150,9 +152,6 @@ func pyStringMulFn(ctx ExecutionContext, args ...Object) Object {
 
 // pyStringEncodeFn implements string.encode(encoding='utf-8', errors='strict')
 func pyStringEncodeFn(ctx ExecutionContext, args ...Object) Object {
-	// args[0] is self (String object)
-	// args[1] is encoding (optional)
-	// args[2] is errors (optional, ignored for now)
 	if len(args) < 1 {
 		return NewError(constants.InternalError, constants.STRING_ENCODE_ARG_COUNT_ERROR, len(args)-1)
 	}
@@ -160,8 +159,15 @@ func pyStringEncodeFn(ctx ExecutionContext, args ...Object) Object {
 	if !ok {
 		return NewError(constants.TypeError, constants.STRING_ENCODE_ON_STRING_ERROR)
 	}
-
-	return &Bytes{Value: []byte(selfStr.Value)}
+	opts, errObj := parseCodecOptions(args)
+	if errObj != nil {
+		return errObj
+	}
+	encoded, errObj := encodeString(selfStr.Value, opts)
+	if errObj != nil {
+		return errObj
+	}
+	return &Bytes{Value: encoded}
 }
 
 // pyStringSplitFn implements string.split(sep=None, maxsplit=-1)
