@@ -841,7 +841,7 @@ func (p *Parser) parseClassStatement() ast.Statement {
 
 	if p.peekTokenIs(lexer.LPAREN) {
 		p.nextToken()
-		stmt.Superclasses = p.parseIdentifierList(lexer.RPAREN)
+		stmt.Superclasses = p.parseClassBaseList(lexer.RPAREN)
 		if stmt.Superclasses == nil && len(p.errors) > 0 {
 			return nil
 		}
@@ -850,7 +850,7 @@ func (p *Parser) parseClassStatement() ast.Statement {
 			return nil
 		}
 	} else {
-		stmt.Superclasses = []*ast.Identifier{}
+		stmt.Superclasses = []ast.Expression{}
 	}
 
 	if !p.expectPeek(lexer.COLON) {
@@ -900,6 +900,47 @@ func (p *Parser) parseIdentifierList(end lexer.TokenType) []*ast.Identifier {
 			return nil
 		}
 	}
+	if !p.curTokenIs(end) {
+		p.errors = append(p.errors, fmt.Sprintf(constants.ParserExpectedCloseDelimiterIdList, p.curToken.Line, p.curToken.Column, end, p.curToken.Type))
+		return nil
+	}
+	return list
+}
+
+// parseClassBaseList parses the expressions inside a class base list. It uses
+// TUPLE_PRECEDENCE so commas separate bases instead of forming a tuple.
+func (p *Parser) parseClassBaseList(end lexer.TokenType) []ast.Expression {
+	list := []ast.Expression{}
+
+	if p.peekTokenIs(end) {
+		p.nextToken()
+		return list
+	}
+
+	p.nextToken()
+
+	for {
+		expr := p.parseExpression(TUPLE_PRECEDENCE)
+		if expr == nil {
+			return nil
+		}
+		list = append(list, expr)
+
+		if p.peekTokenIs(lexer.COMMA) {
+			p.nextToken()
+			p.nextToken()
+			if p.curTokenIs(end) {
+				break
+			}
+		} else if p.peekTokenIs(end) {
+			p.nextToken()
+			break
+		} else {
+			p.errors = append(p.errors, fmt.Sprintf(constants.ParserExpectedCommaOrCloseParenIdList, p.peekToken.Line, p.peekToken.Column, end, p.peekToken.Type))
+			return nil
+		}
+	}
+
 	if !p.curTokenIs(end) {
 		p.errors = append(p.errors, fmt.Sprintf(constants.ParserExpectedCloseDelimiterIdList, p.curToken.Line, p.curToken.Column, end, p.curToken.Type))
 		return nil

@@ -451,13 +451,13 @@ func evalAssertStatement(node *ast.AssertStatement, ctx *InterpreterContext) obj
 func evalClassStatement(stmt *ast.ClassStatement, ctx *InterpreterContext) object.Object {
 	className := stmt.Name.Value
 
-	// --- Resolve Superclasses (no changes needed here) ---
 	resolvedSuperclasses := []*object.Class{}
 	if len(stmt.Superclasses) > 0 {
-		for _, superIdent := range stmt.Superclasses {
-			val, ok := ctx.Env.Get(superIdent.Value)
-			if !ok {
-				return object.NewError(constants.NameError, constants.InterpreterEvalStatementsSuperclassNotDefined, superIdent.Value, className)
+		for _, superExpr := range stmt.Superclasses {
+			superName := superExpr.String()
+			val := Eval(superExpr, ctx)
+			if object.IsError(val) {
+				return val
 			}
 			sClass, ok := val.(*object.Class)
 			if !ok {
@@ -466,7 +466,7 @@ func evalClassStatement(stmt *ast.ClassStatement, ctx *InterpreterContext) objec
 				}
 			}
 			if !ok {
-				return object.NewError(constants.TypeError, constants.InterpreterEvalStatementsSuperclassNotAClass, superIdent.Value, className, val.Type())
+				return object.NewError(constants.TypeError, constants.InterpreterEvalStatementsSuperclassNotAClass, superName, className, val.Type())
 			}
 			resolvedSuperclasses = append(resolvedSuperclasses, sClass)
 		}

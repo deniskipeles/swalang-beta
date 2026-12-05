@@ -1002,7 +1002,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		for _, base := range node.Superclasses {
 			if err := c.Compile(base); err != nil {
-				return fmt.Errorf("error compiling base class %s: %w", base.Value, err)
+				return fmt.Errorf("error compiling base class %s: %w", base.String(), err)
 			}
 		}
 

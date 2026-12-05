@@ -27,6 +27,12 @@ Operating system dependent functionality.
 - **`time.time()`**: Returns the current time in seconds since the epoch (high precision).
 - **`time.sleep(seconds)`**: Suspends execution for the given number of seconds (blocking).
 
+### [`test`](stdlib/test.md)
+xUnit-style test framework, also runnable with `swalang -m test`.
+
+### [`install`](stdlib/install.md)
+Pure-Swalang module installer, runnable with `swalang -m install <module>`.
+
 ### `ffi`
 The Foreign Function Interface module. See the [FFI Guide](ffi_guide.md) for details.
 

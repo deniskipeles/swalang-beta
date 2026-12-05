@@ -607,8 +607,8 @@ func (w *analyzer) walkClass(cs *ast.ClassStatement, scope *Scope) {
 		sym.Detail = "class " + cs.Name.Value
 		sym.Range = w.blockRange(cs.Token.Line)
 		for _, base := range cs.Superclasses {
-			sym.Bases = append(sym.Bases, base.Value)
-			w.use(base, scope)
+			sym.Bases = append(sym.Bases, base.String())
+			w.walkExpr(base, scope)
 		}
 	}
 	cscope := w.a.newScope(w.blockRange(cs.Token.Line), scope, ScopeClass, sym)

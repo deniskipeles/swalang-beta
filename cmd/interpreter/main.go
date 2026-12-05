@@ -12,8 +12,8 @@ import (
 	"github.com/deniskipeles/pylearn/internal/interpreter"
 	"github.com/deniskipeles/pylearn/internal/lexer"
 	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
 	"github.com/deniskipeles/pylearn/internal/package_manager"
+	"github.com/deniskipeles/pylearn/internal/parser"
 	"github.com/deniskipeles/pylearn/internal/stdlib/pyimportlib"
 	pysys_init "github.com/deniskipeles/pylearn/internal/stdlib/pysys"
 
@@ -29,6 +29,14 @@ func main() {
 	}
 
 	pyimportlib.SetLoadModuleFunc(interpreter.GetPyLoadModuleFromPathFn())
+
+	if len(goArgs) > 1 && goArgs[1] == "-m" {
+		if len(goArgs) < 3 {
+			fmt.Fprintln(os.Stderr, "swalang: -m requires a module name")
+			os.Exit(2)
+		}
+		os.Exit(interpreter.RunModuleAsMain(goArgs[2], goArgs[3:]))
+	}
 
 	pylearnArgv := make([]object.Object, len(goArgs))
 	for i, arg := range goArgs {

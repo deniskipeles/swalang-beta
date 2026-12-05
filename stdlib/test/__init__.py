@@ -17,7 +17,15 @@ Typical use::
 
 The runner discovers ``TestCase`` subclasses and top-level functions whose
 names start with ``test`` in the namespace you pass to ``run_tests``.
+
+The module is also runnable from the command line::
+
+    swalang -m test
+    swalang -m test tests/test_math.py tests/test_strings.py
 """
+
+import os
+import sys
 
 # ==============================================================================
 #  Exceptions and result objects
@@ -231,10 +239,40 @@ class TestCase:
         return None
 
     def assertRaisesRegex(self, exc_type, pattern, func=None, *args, **kwargs):
-        context = self.assertRaises(exc_type, func, *args, **kwargs)
-        if func is not None:
-            return context
-        return _RaisesRegexContext(self, exc_type, pattern)
+        if func is None:
+            return _RaisesRegexContext(self, exc_type, pattern)
+        try:
+            func(*args, **kwargs)
+        except exc_type as error:
+            if pattern not in str(error):
+                self.fail(format_str("'{pattern}' not found in '{error}'"))
+            return None
+        except Exception as error:
+            self.fail(format_str("expected {exc_type.__name__}, got {type(error).__name__}: {error}"))
+        self.fail(format_str("expected {exc_type.__name__} to be raised"))
+        return None
+
+    def assertRegex(self, text, pattern, msg=""):
+        if pattern not in str(text):
+            self.fail(msg if msg else format_str("'{pattern}' not found in '{text}'"))
+
+    def assertNotRegex(self, text, pattern, msg=""):
+        if pattern in str(text):
+            self.fail(msg if msg else format_str("'{pattern}' unexpectedly found in '{text}'"))
+
+    def assertCountEqual(self, first, second, msg=""):
+        remaining = list(second)
+        for item in first:
+            found = False
+            for index in range(len(remaining)):
+                if remaining[index] == item:
+                    remaining.pop(index)
+                    found = True
+                    break
+            if not found:
+                self.fail(msg if msg else format_str("{first} != {second}"))
+        if len(remaining) != 0:
+            self.fail(msg if msg else format_str("{first} != {second}"))
 
     # ---- execution ------------------------------------------------------
 
@@ -256,8 +294,10 @@ class TestCase:
         outcome = None
 
         status = "success"
+        setup_ok = False
         try:
             self.setUp()
+            setup_ok = True
             outcome = method()
         except SkipTest as error:
             status = "skip"
@@ -272,11 +312,12 @@ class TestCase:
             status = "error"
             result.addError(self, error)
 
-        try:
-            self.tearDown()
-        except Exception as error:
-            status = "error"
-            result.addError(self, error)
+        if setup_ok:
+            try:
+                self.tearDown()
+            except Exception as error:
+                status = "error"
+                result.addError(self, error)
 
         if status == "success":
             if isinstance(outcome, _UnexpectedSuccess):
@@ -407,6 +448,71 @@ class TestLoader:
             suite.addTest(FunctionTestCase(pair[1], pair[0]))
         return suite
 
+    def loadTestsFromModule(self, module):
+        return self.loadTestsFromNamespace(vars(module))
+
+    def loadTestsFromName(self, path):
+        import swalang_importlib
+        module = swalang_importlib.load_module_from_path(os.path.abspath(path))
+        return self.loadTestsFromModule(module)
+
+    def loadTestsFromNames(self, paths):
+        suite = TestSuite()
+        for path in paths:
+            suite.addTests(self.loadTestsFromName(path).tests)
+        return suite
+
+    def discover(self, start_dir=".", pattern="test*.py"):
+        import swalang_importlib
+        suite = TestSuite()
+        for entry in os.walk(start_dir):
+            dirpath = entry[0]
+            dirnames = entry[1]
+            filenames = entry[2]
+
+            index = len(dirnames) - 1
+            while index >= 0:
+                if dirnames[index] in [".git", "__pycache__", ".extensions", "node_modules", "bin"]:
+                    dirnames.pop(index)
+                index = index - 1
+
+            for filename in filenames:
+                if _matches_pattern(filename, pattern):
+                    full_path = os.path.abspath(os.path.join(dirpath, filename))
+                    try:
+                        module = swalang_importlib.load_module_from_path(full_path)
+                        suite.addTests(self.loadTestsFromModule(module).tests)
+                    except Exception as error:
+                        suite.addTest(_LoadFailure(full_path, error))
+        return suite
+
+
+class _LoadFailure(TestCase):
+    def __init__(self, path, error):
+        self.path = path
+        self.error = error
+
+    def id(self):
+        return self.path
+
+    def run(self, result=None):
+        if result is None:
+            result = TestResult()
+        result.startTest(self)
+        result.addError(self, self.error)
+        return result
+
+
+def _matches_pattern(filename, pattern):
+    if "*" not in pattern:
+        return filename == pattern
+    parts = pattern.split("*")
+    prefix = parts[0]
+    suffix = parts[len(parts) - 1]
+    if len(filename) < len(prefix) + len(suffix):
+        return False
+    return filename.startswith(prefix) and filename.endswith(suffix)
+
 
 defaultTestLoader = TestLoader()
 
@@ -436,14 +542,62 @@ class TextTestRunner:
 def run_tests(namespace=None, verbosity=1):
     """Discover and run tests in ``namespace`` (usually ``globals()``)."""
     if namespace is None:
-        namespace = {}
+        namespace = globals()
+    if not isinstance(namespace, dict):
+        namespace = vars(namespace)
     suite = defaultTestLoader.loadTestsFromNamespace(namespace)
     return TextTestRunner(verbosity=verbosity).run(suite)
+
+
+def run_module(module, verbosity=1):
+    """Run every test found in an imported module."""
+    return run_tests(vars(module), verbosity)
 
 
 def main(namespace=None, verbosity=1):
     """Alias for :func:`run_tests`; returns the result object."""
     return run_tests(namespace, verbosity)
+
+
+def _usage():
+    print("usage: swalang -m test [-v|-q] [FILE|DIRECTORY ...]")
+    print("")
+    print("Runs tests discovered in the given files/directories.")
+    print("With no arguments, test*.py files under the current directory are used.")
+
+
+def _cli_main(args):
+    verbosity = 1
+    paths = []
+    for arg in args:
+        if arg in ["-v", "--verbose"]:
+            verbosity = 2
+        elif arg in ["-q", "--quiet"]:
+            verbosity = 0
+        elif arg in ["-h", "--help"]:
+            _usage()
+            return "help"
+        elif arg.startswith("-"):
+            print(format_str("test: unrecognized option '{arg}'"))
+            _usage()
+            return None
+        else:
+            paths.append(arg)
+
+    suite = TestSuite()
+    if len(paths) == 0:
+        suite = defaultTestLoader.discover(".")
+    else:
+        for path in paths:
+            if os.path.isdir(path):
+                suite.addTests(defaultTestLoader.discover(path).tests)
+            elif os.path.isfile(path):
+                suite.addTests(defaultTestLoader.loadTestsFromName(path).tests)
+            else:
+                print(format_str("test: no such file or directory: {path}"))
+                return None
+
+    return TextTestRunner(verbosity=verbosity).run(suite)
 
 
 def raises(exc_type):
@@ -488,3 +642,14 @@ def expectedFailure(func):
             raise _ExpectedFailure(str(error))
         return _UnexpectedSuccess()
     return wrapper
+
+
+if __name__ == "__main__":
+    _result = _cli_main(sys.argv[1:])
+    if _result == "help":
+        sys.exit(0)
+    if _result is None:
+        sys.exit(1)
+    if _result.wasSuccessful():
+        sys.exit(0)
+    sys.exit(1)

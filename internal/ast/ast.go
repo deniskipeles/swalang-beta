@@ -805,7 +805,7 @@ type ClassStatement struct {
 	Token        lexer.Token     // The 'class' token
 	Name         *Identifier     // The name of the class
 	Decorators   []Expression    // List of decorator expressions
-	Superclasses []*Identifier   // List of superclass identifiers
+	Superclasses []Expression    // List of superclass expressions (supports dotted names)
 	Body         *BlockStatement // The block containing method definitions
 }
 
