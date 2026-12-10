@@ -19,8 +19,6 @@ jobs:
 
     outputs:
       version: ${{ steps.version.outputs.version }}
-      artifacts: ${{ steps.matrix.outputs.artifacts }}
-      macos_artifacts: ${{ steps.matrix.outputs.macos_artifacts }}
 
     steps:
     - name: Checkout Code
@@ -37,55 +35,6 @@ jobs:
           version="${version#v}"
         fi
         echo "version=$version" >> "$GITHUB_OUTPUT"
-
-    - name: Build Artifact Matrix
-      id: matrix
-      env:
-        VERSION: ${{ steps.version.outputs.version }}
-      run: |
-        python3 - <<'PY' >> "$GITHUB_OUTPUT"
-        import json
-        import os
-
-        version = os.environ["VERSION"]
-        langs = os.environ.get("SWALANG_LANGS", "en sw").split()
-        flavours = os.environ.get("SWALANG_FLAVOURS", "minimal core full").split()
-
-        platforms = [
-            ("linux-x86_64", "linux-windows", ["zip", "tar.gz", "deb"]),
-            ("windows-x86_64", "linux-windows", ["zip", "exe"]),
-            ("macos-arm64", "macos", ["zip", "tar.gz", "pkg"]),
-        ]
-
-        artifacts = []
-        macos_artifacts = []
-        for label, cache, extensions in platforms:
-            for lang in langs:
-                for flavour in flavours:
-                    base = f"swalang-{version}-{label}-{lang}-{flavour}"
-                    for extension in extensions:
-                        filename = f"{base}.{extension}"
-                        entry = {
-                            "name": filename.replace(".", "-"),
-                            "file": filename,
-                            "cache": cache,
-                        }
-                        if cache == "macos":
-                            macos_artifacts.append(entry)
-                        else:
-                            artifacts.append(entry)
-
-        package = json.load(open("vscode-ext/package.json", encoding="utf-8"))
-        vsix = f"swalang-vscode-{package['version']}.vsix"
-        artifacts.append({
-            "name": vsix.replace(".", "-"),
-            "file": vsix,
-            "cache": "linux-windows",
-        })
-
-        print("artifacts=" + json.dumps(artifacts, separators=(",", ":")))
-        print("macos_artifacts=" + json.dumps(macos_artifacts, separators=(",", ":")))
-        PY
 
   linux-windows:
     name: Build Linux and Windows
@@ -159,6 +108,9 @@ jobs:
     runs-on: macos-14
     continue-on-error: true
 
+    outputs:
+      built: ${{ steps.mark.outputs.built }}
+
     env:
       SWALANG_NATIVE: "1"
       SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
@@ -198,62 +150,101 @@ jobs:
         path: release_artifacts
         key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
 
+    - name: Mark Build Complete
+      id: mark
+      run: echo "built=true" >> "$GITHUB_OUTPUT"
+
   upload:
-    name: Upload ${{ matrix.name }}
+    name: Upload ${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
     needs: [prepare, linux-windows]
     runs-on: ubuntu-22.04
 
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.artifacts) }}
+        label: [linux-x86_64, windows-x86_64]
+        lang: [en, sw]
+        flavour: [minimal, core, full]
+        extension: [zip, tar.gz, deb, exe]
+        exclude:
+          - label: linux-x86_64
+            extension: exe
+          - label: windows-x86_64
+            extension: tar.gz
+          - label: windows-x86_64
+            extension: deb
 
     steps:
     - name: Restore Release Artifacts
       uses: actions/cache/restore@v4
       with:
         path: release_artifacts
-        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.cache }}
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-linux-windows
         fail-on-cache-miss: true
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.name }}
-        path: release_artifacts/${{ matrix.file }}
+        name: swalang-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
+        path: release_artifacts/swalang-${{ needs.prepare.outputs.version }}-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}.${{ matrix.extension }}
         if-no-files-found: error
         compression-level: 0
 
   upload-macos:
-    name: Upload ${{ matrix.name }}
+    name: Upload ${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
     needs: [prepare, macos]
-    if: needs.macos.result == 'success'
+    if: needs.macos.outputs.built == 'true'
     runs-on: ubuntu-22.04
 
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.prepare.outputs.macos_artifacts) }}
+        label: [macos-arm64]
+        lang: [en, sw]
+        flavour: [minimal, core, full]
+        extension: [zip, tar.gz, pkg]
 
     steps:
     - name: Restore Release Artifacts
       uses: actions/cache/restore@v4
       with:
         path: release_artifacts
-        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.cache }}
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
         fail-on-cache-miss: true
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.name }}
-        path: release_artifacts/${{ matrix.file }}
+        name: swalang-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
+        path: release_artifacts/swalang-${{ needs.prepare.outputs.version }}-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}.${{ matrix.extension }}
+        if-no-files-found: error
+        compression-level: 0
+
+  upload-vsix:
+    name: Upload VS Code extension
+    needs: [linux-windows]
+    continue-on-error: true
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Restore Release Artifacts
+      uses: actions/cache/restore@v4
+      with:
+        path: release_artifacts
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-linux-windows
+        fail-on-cache-miss: true
+
+    - name: Upload Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: swalang-vscode-extension
+        path: release_artifacts/swalang-vscode-*.vsix
         if-no-files-found: error
         compression-level: 0
 
   publish:
     name: Publish GitHub Release
-    needs: [upload, upload-macos]
+    needs: [upload, upload-macos, upload-vsix]
     if: always() && startsWith(github.ref, 'refs/tags/') && needs.upload.result == 'success'
     runs-on: ubuntu-22.04
 
