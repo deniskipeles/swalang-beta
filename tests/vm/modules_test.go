@@ -36,10 +36,22 @@ classifier = bliss.LogisticRegression()
 classifier.fit(Xc, yc)
 assert classifier.score(Xc, yc) > 0.8
 
+nb = bliss.GaussianNB()
+nb.fit(Xc, yc)
+assert nb.score(Xc, yc) > 0.8
+
+mlp_classifier = bliss.MLPClassifier(epochs=100)
+mlp_classifier.fit(Xc, yc)
+assert mlp_classifier.score(Xc, yc) > 0.8
+
 Xr, yr = bliss.make_regression(n_samples=40, n_features=2, noise=0.1, random_state=4)
 regressor = bliss.LinearRegression()
 regressor.fit(Xr, yr)
 assert regressor.score(Xr, yr) > 0.9
+
+mlp_regressor = bliss.MLPRegressor(hidden_layer_sizes=(8,), epochs=200, random_state=1)
+mlp_regressor.fit(Xr, yr)
+assert mlp_regressor.score(Xr, yr) > 0.5
 
 Xb, yb = bliss.make_blobs(n_samples=45, n_features=2, centers=3, random_state=2)
 kmeans = bliss.KMeans(n_clusters=3, random_state=2)
@@ -71,6 +83,8 @@ class VmUser(orm.Model):
         "id": orm.AutoField(),
         "name": orm.TextField(nullable=False, unique=True),
         "age": orm.IntegerField(default=0),
+        "active": orm.BooleanField(default=True),
+        "profile": orm.JSONField(default_factory=dict),
     }
 
 class VmPost(orm.Model):
@@ -85,10 +99,12 @@ orm.connect(path)
 VmUser.create_table()
 VmPost.create_table()
 
-alice = VmUser.create(name="Alice", age=30)
-bob = VmUser.create(name="Bob", age=25)
+alice = VmUser.create(name="Alice", age=30, profile={"role": "admin"})
+bob = VmUser.create(name="Bob", age=25, active=False)
 assert alice.id == 1
 assert bob.id == 2
+assert alice.profile["role"] == "admin"
+assert bob.active == False
 VmPost.create(title="Hello", author=alice)
 VmPost.create(title="Second", author=alice)
 assert alice.posts.count() == 2
@@ -99,6 +115,10 @@ assert VmUser.query().order_by("-age").first().name == "Alice"
 alice.age = 31
 alice.save()
 assert VmUser.get(id=alice.id).age == 31
+alice.age = 99
+alice.refresh()
+assert alice.age == 31
+assert VmUser.filter(name__startswith="Al").count() == 1
 
 tx = orm.transaction()
 tx.begin()
