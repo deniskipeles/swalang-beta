@@ -132,7 +132,7 @@ const (
 	// --- Builtin Method Display Names ---
 	FFI_PRIMITIVE_SIZE_BUILTIN_NAME = "FFIType.Size"
 	FFI_POINTER_SIZE_BUILTIN_NAME   = "FFIPointerType.Size"
-	FFI_POINTER_CALL_BUILTIN_NAME   = "FFIPointerType.__call__"
+	FFI_POINTER_CALL_BUILTIN_NAME   = "FFIPointerType.__ita__"
 	FFI_STRUCT_SIZE_BUILTIN_NAME    = "FFIStructType.Size"
 	FFI_UNION_SIZE_BUILTIN_NAME     = "FFIUnionType.Size"
 
