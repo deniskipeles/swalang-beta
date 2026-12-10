@@ -76,3 +76,20 @@ Commit and push all completed changes.
   - The VM's `with` implementation calls `__exit__(None, None, None)` even
     when the body raises. Use explicit `begin()` / `commit()` / `rollback()`
     for transaction tests that must run on both engines.
+
+## Third-party recipes and UI toolkit
+
+- `3rd-party/blis/build.sh` downloads BLIS and builds shared libraries into
+  `bin/<platform>/blis`; no compiled artifacts are committed.
+- `3rd-party/orm/build.sh` downloads SQLite, builds it into
+  `bin/<platform>/sqlite3`, and installs the pure-Swalang `orm` module.
+  `3rd-party/orm/install.sh` installs only the module.
+- `3rd-party/bliss/install.sh` installs the pure-Swalang `bliss` module.
+- `3rd-party/ui/` is a declarative UI toolkit over `lvgl` and `sdl2`.
+  Install it with `3rd-party/ui/install.sh`; run its headless smoke test with
+  `3rd-party/ui/tests/run.sh` (uses `SDL_VIDEODRIVER=dummy`).
+- `Styles` objects are lazy and may be created before `lvgl.init()`.  Avoid
+  wrapping chained style calls in multi-line parentheses; Swalang parses that
+  as a tuple.
+- LVGL getters return Swalang strings, not bytes; use the `_text_value` helper
+  in `stdlib/lvgl/__init__.py` rather than calling `.decode()` directly.

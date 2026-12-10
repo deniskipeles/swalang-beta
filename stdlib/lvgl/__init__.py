@@ -329,6 +329,14 @@ LV_PCT_100 = 0x80000064    # 100%
 #  Color utilities  (pure Python — no FFI call needed for 32-bit builds)
 # ==============================================================================
 
+def _text_value(raw):
+    """Normalize an FFI string result to a Swalang string."""
+    if raw is None:
+        return ""
+    if isinstance(raw, str):
+        return raw
+    return raw.decode("utf-8")
+
 def color_make(r, g, b):
     """
     Build an lv_color_t as a uint32 for 32-bit color depth (ARGB8888).
@@ -1230,7 +1238,7 @@ class Label(Obj):
 
     def get_text(self):
         raw = _lv_label_get_text(self.ptr)
-        return raw.decode("utf-8") if raw else ""
+        return _text_value(raw)
 
     def set_long_mode(self, mode):
         _lv_label_set_long_mode(self.ptr, mode)
@@ -1295,7 +1303,7 @@ class Checkbox(Obj):
 
     def get_text(self):
         raw = _lv_checkbox_get_text(self.ptr)
-        return raw.decode("utf-8") if raw else ""
+        return _text_value(raw)
 
     def check(self):        self.add_state(LV_STATE_CHECKED)
     def uncheck(self):      self.remove_state(LV_STATE_CHECKED)
@@ -1489,7 +1497,7 @@ class Textarea(Obj):
 
     def get_text(self):
         raw = _lv_textarea_get_text(self.ptr)
-        return raw.decode("utf-8") if raw else ""
+        return _text_value(raw)
 
     def add_char(self, c):
         _lv_textarea_add_char(self.ptr, ord(c) if isinstance(c, str) else c)
@@ -1655,7 +1663,7 @@ class Table(Obj):
 
     def get_cell_value(self, row, col):
         raw = _lv_table_get_cell_value(self.ptr, row, col)
-        return raw.decode("utf-8") if raw else ""
+        return _text_value(raw)
 
     def set_column_count(self, n):          _lv_table_set_column_count(self.ptr, n)
     def get_column_count(self):             return _lv_table_get_column_count(self.ptr)
@@ -1718,7 +1726,7 @@ class List(Obj):
     def get_button_text(self, btn):
         ptr = btn.ptr if isinstance(btn, Obj) else btn
         raw = _lv_list_get_button_text(self.ptr, ptr)
-        return raw.decode("utf-8") if raw else ""
+        return _text_value(raw)
 
 
 class Msgbox(Obj):
