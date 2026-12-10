@@ -106,8 +106,8 @@ const (
 	TUPLE_CONTAINS_ARG_COUNT_ERROR      = "__contains__() takes 1 argument (item)"
 	TUPLE_CONTAINS_ON_TUPLE_ERROR       = "__contains__ must be called on a Tuple object"
 	TUPLE_METHOD_PREFIX                 = "tuple." // Prefix for tuple method names
-	TUPLE_INDEX_START_PARAM = "start"
-	TUPLE_INDEX_END_PARAM   = "end"
+	TUPLE_INDEX_START_PARAM             = "start"
+	TUPLE_INDEX_END_PARAM               = "end"
 )
 
 // String object (from object/string_object.go)
@@ -180,7 +180,7 @@ const (
 	STRING_FIND_SLICE_INDEX_ERROR          = "slice indices must be integers or None, not %s"
 	STRING_FORMAT_UNSUPPORTED_PLACEHOLDER  = "unsupported format string placeholder: {%s} (only {} and {index} supported)"
 	STRING_FORMAT_SINGLE_BRACE_NOT_ALLOWED = "Single '}' encountered in format string"
-	STRING_MUL_OPERAND_TYPE_ERROR = "unsupported operand type(s) for *: '%s' and '%s'"
+	STRING_MUL_OPERAND_TYPE_ERROR          = "unsupported operand type(s) for *: '%s' and '%s'"
 )
 
 // Static/Class Method (from object/static_or_class_method_object.go)
@@ -336,9 +336,9 @@ const (
 	LIST_CONTAINS_ON_LIST_ERROR        = "__contains__() must be called on a List object"
 	LIST_METHOD_PREFIX                 = "List." // Prefix for list method names
 	LIST_POP_ON_LIST_ERROR             = "pop() must be called on a List object"
-	MemoryError                 = "MemoryError"
-	LIST_MUL_SIZE_LIMIT_ERROR   = "result of list multiplication is too large"
-	LIST_MUL_OPERAND_TYPE_ERROR = "unsupported operand type(s) for *: '%s' and '%s'"
+	MemoryError                        = "MemoryError"
+	LIST_MUL_SIZE_LIMIT_ERROR          = "result of list multiplication is too large"
+	LIST_MUL_OPERAND_TYPE_ERROR        = "unsupported operand type(s) for *: '%s' and '%s'"
 )
 
 // Object (from object/object.go)
@@ -423,7 +423,7 @@ const (
 	ITERATOR_SET_OP_ITERABLE_TYPE_ERROR = "'%s' object is not iterable for set operation '%s'"
 	ITERATOR_SET_OP_UNHASHABLE_TYPE     = "unhashable type '%s' in iterable for set operation '%s'"
 	ITERATOR_SET_OP_FAILED_TO_HASH      = "failed to hash element from iterable for set operation '%s': %v"
-	ITERATOR_UNPACK_ERROR_FORMAT = "error during unpacking: %s"
+	ITERATOR_UNPACK_ERROR_FORMAT        = "error during unpacking: %s"
 )
 
 // HTTP Server object (from object/http_server_object.go)
@@ -617,7 +617,7 @@ const (
 	INIT_MUST_CALL_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER     = "__init__ must be called on an Exception instance, not %s"
 	STR_TAKES_EXACTLY_ONE_ARGUMENT__SELF                  = "__str__ takes exactly one argument (self)"
 	STR_MUST_BE_CALLED_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER = "__str__ must be called on an Exception instance, not %s"
-	EXCEPTION_ARGS_ATTR  = "args"
+	EXCEPTION_ARGS_ATTR                                   = "args"
 )
 
 const (
@@ -682,22 +682,22 @@ const (
 
 // Bytes object (from object/bytes_object.go)
 const (
-	OBJECT_BYTEARRAY_TYPE   = "BYTEARRAY"
-	OBJECT_BYTES_CONTAINS_ARG_COUNT_ERROR   = "__contains__() takes exactly one argument (%d given)"
+	OBJECT_BYTEARRAY_TYPE                    = "BYTEARRAY"
+	OBJECT_BYTES_CONTAINS_ARG_COUNT_ERROR    = "__contains__() takes exactly one argument (%d given)"
 	OBJECT_BYTES_CONTAINS_ON_NON_BYTES_ERROR = "__contains__ called on non-Bytes object"
-	OBJECT_BYTES_RANGE_ERROR                = "byte must be in range(0, 256)"
-	OBJECT_BYTES_LIKE_REQUIRED_ERROR        = "a bytes-like object is required for 'in' operator, not '%s'"
-	OBJECT_BYTES_DECODE_ARG_COUNT_ERROR     = "decode() takes at most 1 argument (%d given)"
+	OBJECT_BYTES_RANGE_ERROR                 = "byte must be in range(0, 256)"
+	OBJECT_BYTES_LIKE_REQUIRED_ERROR         = "a bytes-like object is required for 'in' operator, not '%s'"
+	OBJECT_BYTES_DECODE_ARG_COUNT_ERROR      = "decode() takes at most 1 argument (%d given)"
 	OBJECT_BYTES_DECODE_ON_NON_BYTES_ERROR   = "decode() must be called on a bytes object"
-	OBJECT_BYTES_JOIN_ARG_COUNT_ERROR       = "join() takes exactly one argument (%d given)"
+	OBJECT_BYTES_JOIN_ARG_COUNT_ERROR        = "join() takes exactly one argument (%d given)"
 	OBJECT_BYTES_JOIN_ON_NON_BYTES_ERROR     = "join() must be called on a bytes object"
-	OBJECT_BYTES_JOIN_ITERABLE_ERROR        = "join() argument must be an iterable of bytes, not %s"
-	OBJECT_BYTES_SEQUENCE_ITEM_ERROR        = "sequence item %d: expected bytes instance, %s found"
-	OBJECT_BYTES_METHOD_PREFIX              = "bytes."
-	OBJECT_BYTES_DECODE_METHOD_NAME         = "decode"
-	OBJECT_BYTES_JOIN_METHOD_NAME           = "join"
-	OBJECT_BYTEARRAY_INSPECT_PREFIX         = "bytearray("
-	OBJECT_BYTEARRAY_INSPECT_SUFFIX         = ")"
+	OBJECT_BYTES_JOIN_ITERABLE_ERROR         = "join() argument must be an iterable of bytes, not %s"
+	OBJECT_BYTES_SEQUENCE_ITEM_ERROR         = "sequence item %d: expected bytes instance, %s found"
+	OBJECT_BYTES_METHOD_PREFIX               = "bytes."
+	OBJECT_BYTES_DECODE_METHOD_NAME          = "decode"
+	OBJECT_BYTES_JOIN_METHOD_NAME            = "join"
+	OBJECT_BYTEARRAY_INSPECT_PREFIX          = "bytearray("
+	OBJECT_BYTEARRAY_INSPECT_SUFFIX          = ")"
 )
 
 // Class/Instance/Super object (from object/class_object.go)
@@ -711,7 +711,7 @@ const (
 
 // Generator object (from object/generator_object.go)
 const (
-	OBJECT_GENERATOR_TYPE    = "GENERATOR"
+	OBJECT_GENERATOR_TYPE              = "GENERATOR"
 	OBJECT_GENERATOR_INSPECT_PREFIX    = "<generator object "
 	OBJECT_GENERATOR_INSPECT_SUFFIX    = ">"
 	OBJECT_GENERATOR_NOT_INIT_ERROR    = "generator not properly initialized"
@@ -737,9 +737,78 @@ const (
 	OBJECT_PROPERTY_SETTER_METHOD_NAME            = "setter"
 	OBJECT_PROPERTY_DELETER_METHOD_NAME           = "deleter"
 	OBJECT_PROPERTY_SETTER_ARG_COUNT_ERROR        = "setter() takes exactly 1 argument (the setter function)"
-	OBJECT_PROPERTY_SETTER_ON_NON_PROPERTY_ERROR = "setter must be called on a property object"
+	OBJECT_PROPERTY_SETTER_ON_NON_PROPERTY_ERROR  = "setter must be called on a property object"
 	OBJECT_PROPERTY_SETTER_ARG_TYPE_ERROR         = "setter argument must be a callable"
 	OBJECT_PROPERTY_DELETER_ARG_COUNT_ERROR       = "deleter() takes exactly 1 argument (the deleter function)"
 	OBJECT_PROPERTY_DELETER_ON_NON_PROPERTY_ERROR = "deleter must be called on a property object"
 	OBJECT_PROPERTY_DELETER_ARG_TYPE_ERROR        = "deleter argument must be a callable"
+)
+
+// internal/object/codec.go
+const (
+	CODEC_ENCODING_ARG        = "encoding"
+	CODEC_ERRORS_ARG          = "errors"
+	CODEC_UTF8                = "utf-8"
+	CODEC_UTF8_ALIAS          = "utf8"
+	CODEC_ASCII               = "ascii"
+	CODEC_ASCII_ALIAS         = "us-ascii"
+	CODEC_LATIN1              = "latin-1"
+	CODEC_LATIN1_ALIAS        = "latin1"
+	CODEC_LATIN1_ISO          = "iso-8859-1"
+	CODEC_UTF16               = "utf-16"
+	CODEC_UTF16_LE            = "utf-16-le"
+	CODEC_UTF16_BE            = "utf-16-be"
+	CODEC_ERROR_STRICT        = "strict"
+	CODEC_ERROR_IGNORE        = "ignore"
+	CODEC_ERROR_REPLACE       = "replace"
+	CODEC_ARG_COUNT_ERROR     = "codec accepts at most 2 arguments"
+	CODEC_ENCODING_TYPE_ERROR = "encoding must be a string"
+	CODEC_ERRORS_TYPE_ERROR   = "errors must be a string"
+	CODEC_UNKNOWN_HANDLER     = "unknown error handler name '"
+	CODEC_UNKNOWN_ENCODING    = "unknown encoding: "
+	CODEC_UTF8_DECODE_ERROR   = "'utf-8' codec can't decode bytes: invalid data"
+	CODEC_ASCII_DECODE_ERROR  = "'ascii' codec can't decode byte"
+	CODEC_UTF16_DECODE_ERROR  = "'utf-16' codec can't decode bytes: truncated data"
+	CODEC_ASCII_ENCODE_ERROR  = "'ascii' codec can't encode character"
+	CODEC_LATIN1_ENCODE_ERROR = "'latin-1' codec can't encode character"
+	CODEC_UNDERSCORE_DASH     = "_-"
+	CODEC_EMPTY_STRING        = ""
+	CODEC_SINGLE_QUOTE        = "'"
+)
+
+// internal/object/exceptions.go
+const (
+	OSERROR_ERRNO_ATTR    = "errno"
+	OSERROR_STRERROR_ATTR = "strerror"
+	OSERROR_FILENAME_ATTR = "filename"
+	OSERROR_ERRNO_PREFIX  = "[Errno "
+	OSERROR_ERRNO_SUFFIX  = "]"
+	OSERROR_FILENAME_SEP  = ": '"
+	OSERROR_SINGLE_QUOTE  = "'"
+	OSERROR_SPACE         = " "
+)
+
+// internal/object/float_format.go
+const (
+	FLOAT_NAN      = "nan"
+	FLOAT_INF      = "inf"
+	FLOAT_NEG_INF  = "-inf"
+	FLOAT_NEG_ZERO = "-0.0"
+	FLOAT_ZERO     = "0.0"
+	FLOAT_DOT      = "."
+	FLOAT_DOT_ZERO = ".0"
+)
+
+// internal/object/helpers.go
+const (
+	OBJECT_QUALIFIED_NAME_FORMAT = "%s.%s"
+)
+
+// internal/object/dictionary_object.go
+const (
+	DICT_SETDEFAULT_METHOD_NAME = "setdefault"
+	DICT_POP_METHOD_NAME        = "pop"
+	DICT_POPITEM_METHOD_NAME    = "popitem"
+	DICT_CLEAR_METHOD_NAME      = "clear"
+	DICT_COPY_METHOD_NAME       = "copy"
 )

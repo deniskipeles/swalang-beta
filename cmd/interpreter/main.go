@@ -28,9 +28,9 @@ func main() {
 		os.Exit(interpreter.RunModuleAsMain(constants.CmdInterpreterMainInstallModule, goArgs[2:]))
 	}
 
-	if len(goArgs) > 1 && goArgs[1] == "-m" {
+	if len(goArgs) > 1 && goArgs[1] == constants.CmdInterpreterMainModuleFlag {
 		if len(goArgs) < 3 {
-			fmt.Fprintln(os.Stderr, "swalang: -m requires a module name")
+			fmt.Fprintln(os.Stderr, constants.CmdInterpreterMainModuleNameRequiredError)
 			os.Exit(2)
 		}
 		os.Exit(interpreter.RunModuleAsMain(goArgs[2], goArgs[3:]))

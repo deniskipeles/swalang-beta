@@ -1,3 +1,4 @@
+//go:build js && wasm
 // +build js,wasm
 
 package main
@@ -5,11 +6,13 @@ package main
 import (
 	"strings"
 	"syscall/js"
-	"github.com/deniskipeles/pylearn/internal/interpreter"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/parser"
+
 	"github.com/deniskipeles/pylearn/internal/builtins"
+	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/pylearn/internal/interpreter"
+	"github.com/deniskipeles/pylearn/internal/lexer"
+	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/pylearn/internal/parser"
 	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
 )
 
@@ -30,7 +33,7 @@ func run(this js.Value, args []js.Value) any {
 
 	if len(p.Errors()) > 0 {
 		for _, err := range p.Errors() {
-			output.WriteString("SyntaxError: " + err + "\n")
+			output.WriteString(constants.CmdWasmSyntaxErrorPrefix + err + constants.CmdWasmNewline)
 		}
 		return js.ValueOf(output.String())
 	}
@@ -51,20 +54,19 @@ func run(this js.Value, args []js.Value) any {
 	result := interpreter.Eval(program, mainCtx) // <<< FIX: Pass mainCtx
 
 	if errObj, ok := result.(*object.Error); ok {
-		output.WriteString("RuntimeError: " + errObj.Message + "\n")
+		output.WriteString(constants.CmdWasmRuntimeErrorPrefix + errObj.Message + constants.CmdWasmNewline)
 		return js.ValueOf(output.String())
 	}
 
 	// Optional: Show final result
 	if result != nil && result.Type() != object.NULL_OBJ {
-		output.WriteString(result.Inspect() + "\n")
+		output.WriteString(result.Inspect() + constants.CmdWasmNewline)
 	}
 
 	return js.ValueOf(output.String())
 }
 
-
 func main() {
-	js.Global().Set("runSwalang", js.FuncOf(run))
+	js.Global().Set(constants.CmdWasmRunFunctionName, js.FuncOf(run))
 	select {} // Keep running
 }

@@ -4,6 +4,8 @@ import (
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/deniskipeles/pylearn/internal/constants"
 )
 
 // FormatFloat renders a float the way Python's str()/repr() does: the
@@ -11,26 +13,26 @@ import (
 // values and scientific notation outside the range [1e-4, 1e16).
 func FormatFloat(value float64) string {
 	if math.IsNaN(value) {
-		return "nan"
+		return constants.FLOAT_NAN
 	}
 	if math.IsInf(value, 1) {
-		return "inf"
+		return constants.FLOAT_INF
 	}
 	if math.IsInf(value, -1) {
-		return "-inf"
+		return constants.FLOAT_NEG_INF
 	}
 	if value == 0 {
 		if math.Signbit(value) {
-			return "-0.0"
+			return constants.FLOAT_NEG_ZERO
 		}
-		return "0.0"
+		return constants.FLOAT_ZERO
 	}
 
 	exp := decimalExponent(value)
 	if exp >= -4 && exp < 16 {
 		text := strconv.FormatFloat(value, 'f', -1, 64)
-		if !strings.Contains(text, ".") {
-			text += ".0"
+		if !strings.Contains(text, constants.FLOAT_DOT) {
+			text += constants.FLOAT_DOT_ZERO
 		}
 		return text
 	}

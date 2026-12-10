@@ -57,7 +57,7 @@ func pyFormatStringFunction(ctx object.ExecutionContext, args ...object.Object) 
 			// --- START OF FORMAT SPECIFIER EXTRACT ---
 			fullContent := inputString[exprStart:exprEnd]
 			expressionStr := fullContent
-			formatSpec := ""
+			formatSpec := constants.EmptyString
 
 			colonPos := -1
 			braceDepth, bracketDepth, parenDepth := 0, 0, 0
@@ -105,7 +105,7 @@ func pyFormatStringFunction(ctx object.ExecutionContext, args ...object.Object) 
 			}
 			// --- END OF FORMAT SPECIFIER EXTRACT ---
 
-			if expressionStr == "" {
+			if expressionStr == constants.EmptyString {
 				return object.NewError(constants.ValueError, constants.BuiltinsFstringEmptyExpressionNotAllowed)
 			}
 
@@ -135,7 +135,7 @@ func pyFormatStringFunction(ctx object.ExecutionContext, args ...object.Object) 
 
 			// --- APPLY FORMAT SPECIFIER ---
 			var finalStr string
-			if formatSpec != "" {
+			if formatSpec != constants.EmptyString {
 				formatted, err := applyFormatSpec(evaluatedObj, formatSpec)
 				if err != nil {
 					return object.NewError(constants.ValueError, err.Error())
@@ -186,7 +186,7 @@ func pyFormatStringFunction(ctx object.ExecutionContext, args ...object.Object) 
 // applyFormatSpec applies a Python-style format specifier to a Pylearn object.
 // This is a simplified implementation supporting standard format letters.
 func applyFormatSpec(obj object.Object, spec string) (string, error) {
-	if spec == "" {
+	if spec == constants.EmptyString {
 		if strer, ok := obj.(interface{ String() string }); ok {
 			return strer.String(), nil
 		}
@@ -203,9 +203,9 @@ func applyFormatSpec(obj object.Object, spec string) (string, error) {
 		case *object.Integer:
 			floatVal = float64(o.Value)
 		default:
-			return "", fmt.Errorf(constants.BuiltinFormatSpecifier_F_RequiresFloatOrIntegerNot_STRINGFORMATER, obj.Type())
+			return constants.EmptyString, fmt.Errorf(constants.BuiltinFormatSpecifier_F_RequiresFloatOrIntegerNot_STRINGFORMATER, obj.Type())
 		}
-		return fmt.Sprintf("%"+spec, floatVal), nil
+		return fmt.Sprintf(constants.PercentOperator+spec, floatVal), nil
 	case 'd', 'x', 'X', 'o', 'b', 'c':
 		var intVal int64
 		switch o := obj.(type) {
@@ -214,12 +214,12 @@ func applyFormatSpec(obj object.Object, spec string) (string, error) {
 		default:
 			return obj.Inspect(), nil
 		}
-		return fmt.Sprintf("%"+spec, intVal), nil
+		return fmt.Sprintf(constants.PercentOperator+spec, intVal), nil
 	case 's':
 		if strObj, ok := obj.(*object.String); ok {
-			return fmt.Sprintf("%"+spec, strObj.Value), nil
+			return fmt.Sprintf(constants.PercentOperator+spec, strObj.Value), nil
 		}
-		return fmt.Sprintf("%"+spec, obj.Inspect()), nil
+		return fmt.Sprintf(constants.PercentOperator+spec, obj.Inspect()), nil
 	}
 
 	// Default/unsupported: just return the inspection of the object
@@ -270,7 +270,7 @@ func pyFStringFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 			// --- START OF FORMAT SPECIFIER FIX ---
 			fullContent := inputString[exprStart:exprEnd]
 			expressionStr := fullContent
-			formatSpec := ""
+			formatSpec := constants.EmptyString
 
 			colonPos := -1
 			braceDepth, bracketDepth, parenDepth := 0, 0, 0
@@ -318,7 +318,7 @@ func pyFStringFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 			}
 			// --- END OF FORMAT SPECIFIER FIX ---
 
-			if expressionStr == "" {
+			if expressionStr == constants.EmptyString {
 				return object.NewError(constants.ValueError, constants.BuiltinsFstringEmptyExpressionNotAllowed)
 			}
 
@@ -326,7 +326,7 @@ func pyFStringFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 			exprParser := parser.New(exprLexer)
 			programAST := exprParser.ParseProgram()
 			if len(exprParser.Errors()) > 0 {
-				return object.NewError(constants.SyntaxError, constants.BuiltinsFstringSyntaxErrorInExpression, expressionStr, strings.Join(exprParser.Errors(), "; "))
+				return object.NewError(constants.SyntaxError, constants.BuiltinsFstringSyntaxErrorInExpression, expressionStr, strings.Join(exprParser.Errors(), constants.SemicolonWithSpace))
 			}
 			if len(programAST.Statements) == 0 {
 				return object.NewError(constants.ValueError, constants.BuiltinsFstringExpressionParsedToNoStatements, expressionStr)
@@ -346,7 +346,7 @@ func pyFStringFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 
 			// --- APPLY FORMAT SPECIFIER ---
 			var finalStr string
-			if formatSpec != "" {
+			if formatSpec != constants.EmptyString {
 				formatted, err := applyFormatSpec(evaluatedObj, formatSpec)
 				if err != nil {
 					return object.NewError(constants.ValueError, err.Error())
@@ -387,7 +387,7 @@ func pyFStringFn(ctx object.ExecutionContext, args ...object.Object) object.Obje
 }
 
 func init() {
-	// this is a built-in function format_str("")
+	// this is a built-in function format_str(constants.EmptyString)
 	registerBuiltin(constants.BuiltinsFormatStringFuncName, &object.Builtin{Fn: pyFormatStringFunction, Name: constants.BuiltinsFormatStringFuncName})
 	// Add the new f-string built-in
 	registerBuiltin(constants.BuiltinsFormatStrFuncName, &object.Builtin{Fn: pyFStringFn, Name: constants.BuiltinsFormatStrFuncName})

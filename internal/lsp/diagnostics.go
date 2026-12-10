@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/lexer"
 )
 
@@ -28,7 +30,7 @@ func diagnosticsFor(doc *Document) []Diagnostic {
 		}
 		message := strings.TrimSpace(token.Literal)
 		if message == "" {
-			message = "invalid token"
+			message = constants.LSPTextInvalidToken
 		}
 		add(Diagnostic{
 			Range: tokenRange(token), Severity: SeverityError, Code: "invalid-token",

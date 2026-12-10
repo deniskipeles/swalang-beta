@@ -4,6 +4,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/ast"
 	"github.com/deniskipeles/pylearn/internal/builtins"
 	"github.com/deniskipeles/pylearn/internal/lexer"
@@ -267,7 +269,7 @@ func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
 		}
 	case *ast.ReturnStatement:
 		if w.functionDepth == 0 {
-			w.staticDiag(s.Token, "return-outside-function", "return outside function", SeverityError)
+			w.staticDiag(s.Token, "return-outside-function", constants.LSPTextReturnOutsideFunction, SeverityError)
 		}
 		w.walkExpr(s.ReturnValue, scope)
 	case *ast.AssertStatement:
@@ -296,11 +298,11 @@ func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
 		w.walkExpr(s.Iterable, scope)
 		itemType := w.inferIterable(s.Iterable, scope)
 		if s.Variable != nil {
-			sym := w.define(s.Variable.Value, SymbolVariable, s.Variable.Token, scope, "loop variable", "")
+			sym := w.define(s.Variable.Value, SymbolVariable, s.Variable.Token, scope, constants.LSPTextLoopVariable, "")
 			sym.InferredType = itemType
 		}
 		for _, variable := range s.Variables {
-			sym := w.define(variable.Value, SymbolVariable, variable.Token, scope, "loop variable", "")
+			sym := w.define(variable.Value, SymbolVariable, variable.Token, scope, constants.LSPTextLoopVariable, "")
 			sym.InferredType = itemType
 		}
 		w.loopDepth++
@@ -308,16 +310,16 @@ func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
 		w.loopDepth--
 	case *ast.BreakStatement:
 		if w.loopDepth == 0 {
-			w.staticDiag(s.Token, "break-outside-loop", "break outside loop", SeverityError)
+			w.staticDiag(s.Token, "break-outside-loop", constants.LSPTextBreakOutsideLoop, SeverityError)
 		}
 	case *ast.ContinueStatement:
 		if w.loopDepth == 0 {
-			w.staticDiag(s.Token, "continue-outside-loop", "continue outside loop", SeverityError)
+			w.staticDiag(s.Token, "continue-outside-loop", constants.LSPTextContinueOutsideLoop, SeverityError)
 		}
 	case *ast.WithStatement:
 		w.walkExpr(s.ContextManager, scope)
 		if s.TargetVariable != nil {
-			w.define(s.TargetVariable.Value, SymbolVariable, s.TargetVariable.Token, scope, "context variable", "")
+			w.define(s.TargetVariable.Value, SymbolVariable, s.TargetVariable.Token, scope, constants.LSPTextContextVariable, "")
 		}
 		w.walkBlock(s.Body, scope)
 	case *ast.TryStatement:
@@ -334,7 +336,7 @@ func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
 		w.walkBlock(s.Finally, scope)
 	case *ast.RaiseStatement:
 		if s.Exception == nil && w.exceptDepth == 0 {
-			w.staticDiag(s.Token, "bare-raise-outside-except", "no active exception to re-raise", SeverityError)
+			w.staticDiag(s.Token, "bare-raise-outside-except", constants.LSPTextNoActiveExceptionToReRaise, SeverityError)
 		}
 		w.walkExpr(s.Exception, scope)
 	case *ast.ImportStatement:
@@ -361,7 +363,7 @@ func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
 				name = pair.Alias.Value
 				tok = pair.Alias.Token
 			}
-			w.define(name, SymbolVariable, tok, scope, "imported name", "")
+			w.define(name, SymbolVariable, tok, scope, constants.LSPTextImportedName, "")
 		}
 	case *ast.BlockStatement:
 		w.walkBlock(s, scope)
@@ -498,12 +500,12 @@ func (w *analyzer) walkExpr(expr ast.Expression, scope *Scope) {
 		w.walkExpr(e.ValueIfFalse, scope)
 	case *ast.AwaitExpression:
 		if w.asyncDepth == 0 {
-			w.staticDiag(e.Token, "await-outside-async", "await outside async function", SeverityError)
+			w.staticDiag(e.Token, "await-outside-async", constants.LSPTextAwaitOutsideAsyncFunction, SeverityError)
 		}
 		w.walkExpr(e.Expression, scope)
 	case *ast.YieldExpression:
 		if w.functionDepth == 0 {
-			w.staticDiag(e.Token, "yield-outside-function", "yield outside function", SeverityError)
+			w.staticDiag(e.Token, "yield-outside-function", constants.LSPTextYieldOutsideFunction, SeverityError)
 		}
 		w.walkExpr(e.Value, scope)
 	case *ast.KeywordArgument:
@@ -515,7 +517,7 @@ func (w *analyzer) walkExpr(expr ast.Expression, scope *Scope) {
 		comp := w.a.newScope(w.rangeFor(e.Token), scope, ScopeComprehension, nil)
 		itemType := w.inferIterable(e.Iterable, scope)
 		if e.Variable != nil {
-			sym := w.define(e.Variable.Value, SymbolVariable, e.Variable.Token, comp, "loop variable", "")
+			sym := w.define(e.Variable.Value, SymbolVariable, e.Variable.Token, comp, constants.LSPTextLoopVariable, "")
 			sym.InferredType = itemType
 		}
 		w.walkExpr(e.Condition, comp)
@@ -525,7 +527,7 @@ func (w *analyzer) walkExpr(expr ast.Expression, scope *Scope) {
 		comp := w.a.newScope(w.rangeFor(e.Token), scope, ScopeComprehension, nil)
 		itemType := w.inferIterable(e.Iterable, scope)
 		if e.Variable != nil {
-			sym := w.define(e.Variable.Value, SymbolVariable, e.Variable.Token, comp, "loop variable", "")
+			sym := w.define(e.Variable.Value, SymbolVariable, e.Variable.Token, comp, constants.LSPTextLoopVariable, "")
 			sym.InferredType = itemType
 		}
 		w.walkExpr(e.Condition, comp)
@@ -604,7 +606,7 @@ func (w *analyzer) walkClass(cs *ast.ClassStatement, scope *Scope) {
 	var sym *Symbol
 	if cs.Name != nil {
 		sym = w.define(cs.Name.Value, SymbolClass, cs.Name.Token, scope, "class", docstringFor(cs.Body))
-		sym.Detail = "class " + cs.Name.Value
+		sym.Detail = constants.AstClassStatementClassKeyword + cs.Name.Value
 		sym.Range = w.blockRange(cs.Token.Line)
 		for _, base := range cs.Superclasses {
 			sym.Bases = append(sym.Bases, base.String())
@@ -650,7 +652,7 @@ func (w *analyzer) inferSymbol(sym *Symbol, value ast.Expression, scope *Scope) 
 	}
 	sym.InferredType, sym.InferredClass = w.inferExpr(value, scope)
 	if sym.InferredClass != nil {
-		sym.Detail = "instance of " + sym.InferredClass.Name
+		sym.Detail = constants.LSPTextInstanceOf + sym.InferredClass.Name
 	} else if sym.InferredType != "" {
 		sym.Detail = sym.InferredType
 	}
@@ -669,7 +671,7 @@ func (w *analyzer) inferExpr(expr ast.Expression, scope *Scope) (string, *Symbol
 	case *ast.BytesLiteral:
 		return "bytes", nil
 	case *ast.NilLiteral:
-		return "NoneType", nil
+		return constants.BuiltinsNoneType, nil
 	case *ast.ListLiteral:
 		return "list", nil
 	case *ast.TupleLiteral:
@@ -873,7 +875,7 @@ func (a *Analysis) findUndefined() {
 		seen[key] = true
 		a.Undefined = append(a.Undefined, Diagnostic{
 			Range: occurrence.Range, Severity: SeverityWarning, Code: "undefined-name",
-			Source: "swalang", Message: "Undefined name '" + occurrence.Name + "'",
+			Source: "swalang", Message: constants.LSPTextUndefinedName + occurrence.Name + "'",
 		})
 	}
 }
@@ -940,10 +942,10 @@ func parametersFor(fl *ast.FunctionLiteral) []ParameterInfo {
 		params = append(params, info)
 	}
 	if fl.VarArgParam != nil {
-		params = append(params, ParameterInfo{Name: fl.VarArgParam.Value, Label: "*" + fl.VarArgParam.Value, Detail: "variadic parameter"})
+		params = append(params, ParameterInfo{Name: fl.VarArgParam.Value, Label: "*" + fl.VarArgParam.Value, Detail: constants.LSPTextVariadicParameter})
 	}
 	if fl.KwArgParam != nil {
-		params = append(params, ParameterInfo{Name: fl.KwArgParam.Value, Label: "**" + fl.KwArgParam.Value, Detail: "keyword parameter"})
+		params = append(params, ParameterInfo{Name: fl.KwArgParam.Value, Label: "**" + fl.KwArgParam.Value, Detail: constants.LSPTextKeywordParameter})
 	}
 	return params
 }
@@ -953,7 +955,7 @@ func functionDetail(name string, params []ParameterInfo) string {
 	for _, param := range params {
 		labels = append(labels, param.Label)
 	}
-	return "def " + name + "(" + strings.Join(labels, ", ") + ")"
+	return constants.FUNCTION_INSPECT_DEF_KEYWORD + name + "(" + strings.Join(labels, ", ") + ")"
 }
 
 func docstringFor(block *ast.BlockStatement) string {

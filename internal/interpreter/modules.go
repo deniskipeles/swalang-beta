@@ -26,11 +26,11 @@ import (
 func findProjectRoot() (string, bool) {
 	dir, err := os.Getwd() // Start from the current working directory
 	if err != nil {
-		return "", false
+		return constants.EmptyString, false
 	}
 	// Loop upwards until we hit the filesystem root
 	for {
-		goModPath := filepath.Join(dir, "go.mod")
+		goModPath := filepath.Join(dir, constants.GoModFileName)
 		if _, err := os.Stat(goModPath); err == nil {
 			// Found it!
 			return dir, true
@@ -39,7 +39,7 @@ func findProjectRoot() (string, bool) {
 		parentDir := filepath.Dir(dir)
 		if parentDir == dir {
 			// Reached the root of the filesystem
-			return "", false
+			return constants.EmptyString, false
 		}
 		dir = parentDir
 	}
@@ -85,7 +85,7 @@ func getPluginSearchPaths() []string {
 // tryLoadPluginForModule attempts to find and load a Go plugin (.so) that
 // might provide the requested module.
 func tryLoadPluginForModule(moduleName string) {
-	pluginFileName := moduleName + ".so"
+	pluginFileName := moduleName + constants.PluginFileExtension
 	searchPaths := getPluginSearchPaths()
 	// fmt.Print(searchPaths)
 
@@ -149,7 +149,7 @@ func evalImportStatement(stmt *ast.ImportStatement, ctx *InterpreterContext) obj
 		finalModuleObject = moduleObj
 	} else {
 		// `import a.b.c` -> bind module `a` to name `a`
-		nameToBind = strings.Split(moduleName, ".")[0]
+		nameToBind = strings.Split(moduleName, constants.DotOperator)[0]
 		// We still need to load the full path to ensure submodules are created,
 		// but we only bind the top-level module object. `loadModuleByName` does this.
 		// We need to fetch the top-level module object.
@@ -160,8 +160,8 @@ func evalImportStatement(stmt *ast.ImportStatement, ctx *InterpreterContext) obj
 	}
 
 	// If it was a dotted import without an alias, create the nested structure
-	if strings.Contains(moduleName, ".") && stmt.Alias == nil {
-		parts := strings.Split(moduleName, ".")
+	if strings.Contains(moduleName, constants.DotOperator) && stmt.Alias == nil {
+		parts := strings.Split(moduleName, constants.DotOperator)
 		createNestedModuleStructure(parts, moduleObj, ctx.Env)
 	}
 
@@ -200,7 +200,7 @@ func createNestedModuleStructure(parts []string, finalModule object.Object, env 
 		// Create a new module container
 		topLevelModule = &object.Module{
 			Name: topLevelName,
-			Path: "", // This is a synthetic module
+			Path: constants.EmptyString, // This is a synthetic module
 			Env:  object.NewEnclosedEnvironment(nil),
 		}
 		env.Set(topLevelName, topLevelModule)
@@ -257,7 +257,7 @@ func getModuleSearchPaths() []string {
 
 	// 1. The standard library path (HIGHEST PRIORITY after native modules)
 	stdLibPath := GetStandardLibraryPath()
-	if stdLibPath != "" {
+	if stdLibPath != constants.EmptyString {
 		searchPaths = append(searchPaths, stdLibPath)
 	}
 
@@ -268,7 +268,7 @@ func getModuleSearchPaths() []string {
 	searchPaths = append(searchPaths, constants.LibDirectoryForProjectSpecificModules)
 
 	// 4. The directory of the current script (for local/relative imports)
-	if currentScriptDir != "" {
+	if currentScriptDir != constants.EmptyString {
 		searchPaths = append(searchPaths, currentScriptDir)
 	}
 
@@ -314,7 +314,7 @@ func loadModuleByName(moduleName string, tokenForError lexer.Token, ctx *Interpr
 
 	// Search for the module file in the defined paths
 	foundPath, foundModuleName := findModuleInPaths(moduleName, searchPaths)
-	if foundPath == "" {
+	if foundPath == constants.EmptyString {
 		return object.NewErrorWithLocation(tokenForError, constants.ModuleNotFoundError, constants.NoModuleNamed_STRINGFORMATER, moduleName)
 	}
 
@@ -357,7 +357,7 @@ func loadModuleByName(moduleName string, tokenForError lexer.Token, ctx *Interpr
 // findModuleInPaths searches for a module in the given search paths
 // Returns the found path and the module name, or empty strings if not found
 func findModuleInPaths(moduleName string, searchPaths []string) (string, string) {
-	moduleParts := strings.Split(moduleName, ".")
+	moduleParts := strings.Split(moduleName, constants.DotOperator)
 
 	for _, searchDir := range searchPaths {
 		// Try different combinations for finding the module
@@ -366,7 +366,7 @@ func findModuleInPaths(moduleName string, searchPaths []string) (string, string)
 		}
 	}
 
-	return "", ""
+	return constants.EmptyString, constants.EmptyString
 }
 
 // tryFindModule attempts to find a module in a given directory
@@ -409,7 +409,7 @@ func tryFindModule(searchDir string, moduleParts []string) string {
 		}
 	}
 
-	return ""
+	return constants.EmptyString
 }
 
 // loadAndExecuteModule reads, parses, and executes a module file

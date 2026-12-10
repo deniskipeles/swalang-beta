@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"sort" // For sorting dict keys before compilation
 
+	consts "github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/ast"
 	"github.com/deniskipeles/pylearn/internal/builtins" // Need access to the builtins map/slice
 	"github.com/deniskipeles/pylearn/internal/object"
@@ -138,7 +140,7 @@ func (c *Compiler) enterLoop(startPos int) {
 
 func (c *Compiler) leaveLoop() *LoopContext {
 	if c.loopCtx == nil {
-		panic("Compiler error: leaveLoop called when not in a loop")
+		panic(consts.VMErrCompilerErrorLeaveLoopCalledWhenNotIn)
 	}
 	leavingCtx := c.loopCtx
 	c.loopCtx = leavingCtx.Outer // Restore outer loop context
@@ -259,7 +261,7 @@ func (c *Compiler) compileAugmentedOperator(operator string) (Opcode, bool) {
 func (c *Compiler) compileAssignment(target ast.Expression, operator string, value ast.Expression) error {
 	augOp, isAugmented := c.compileAugmentedOperator(operator)
 	if operator != "=" && !isAugmented {
-		return fmt.Errorf("unsupported assignment operator: %s", operator)
+		return fmt.Errorf(consts.VMErrUnsupportedAssignmentOperatorS, operator)
 	}
 
 	compileValue := func() error {
@@ -278,7 +280,7 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 		if isAugmented {
 			resolved, ok := c.symbolTable.Resolve(targetNode.Value)
 			if !ok {
-				return fmt.Errorf("undefined variable: %s", targetNode.Value)
+				return fmt.Errorf(consts.VMErrUndefinedVariableS, targetNode.Value)
 			}
 			symbol = resolved
 			c.loadSymbol(symbol)
@@ -292,7 +294,7 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 
 	case *ast.DotExpression:
 		if err := c.Compile(targetNode.Left); err != nil {
-			return fmt.Errorf("error compiling object for attribute assignment: %w", err)
+			return fmt.Errorf(consts.VMErrErrorCompilingObjectForAttributeAssignmentW, err)
 		}
 		if isAugmented {
 			nameIndex := c.addConstant(&object.String{Value: targetNode.Identifier.Value})
@@ -306,10 +308,10 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 
 	case *ast.IndexExpression:
 		if err := c.Compile(targetNode.Left); err != nil {
-			return fmt.Errorf("error compiling collection for index assignment: %w", err)
+			return fmt.Errorf(consts.VMErrErrorCompilingCollectionForIndexAssignmentW, err)
 		}
 		if err := c.Compile(targetNode.Index); err != nil {
-			return fmt.Errorf("error compiling index for index assignment: %w", err)
+			return fmt.Errorf(consts.VMErrErrorCompilingIndexForIndexAssignmentW, err)
 		}
 		if isAugmented {
 			c.emit(OpDup2)
@@ -322,7 +324,7 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 
 	case *ast.TupleLiteral:
 		if isAugmented {
-			return fmt.Errorf("augmented assignment cannot target a tuple")
+			return fmt.Errorf(consts.VMErrAugmentedAssignmentCannotTargetATuple)
 		}
 		if err := c.Compile(value); err != nil {
 			return err
@@ -331,13 +333,13 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 		for i := 0; i < len(targetNode.Elements); i++ {
 			identifier, ok := targetNode.Elements[i].(*ast.Identifier)
 			if !ok {
-				return fmt.Errorf("cannot assign to %T in tuple target", targetNode.Elements[i])
+				return fmt.Errorf(consts.VMErrCannotAssignToTInTupleTarget, targetNode.Elements[i])
 			}
 			c.storeSymbol(c.symbolTable.Define(identifier.Value))
 		}
 
 	default:
-		return fmt.Errorf("invalid assignment target: cannot assign to %T", target)
+		return fmt.Errorf(consts.VMErrInvalidAssignmentTargetCannotAssignToT, target)
 	}
 	return nil
 }
@@ -424,10 +426,10 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.emit(OpBitwiseNot)
 		case "!":
 			c.emit(OpBang) // Logical not
-		case "not":
+		case consts.NotKeyword:
 			c.emit(OpBang) // Treat 'not' keyword same as '!'
 		default:
-			return fmt.Errorf("unknown prefix operator: %s", node.Operator)
+			return fmt.Errorf(consts.EvalExpressionsUnknownPrefixOperator, node.Operator)
 		}
 
 	case *ast.TernaryExpression:
@@ -467,7 +469,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 				// Compile the object part first (e.g., compile 'self')
 				err := c.Compile(targetNode.Left)
 				if err != nil {
-					return fmt.Errorf("error compiling object for attribute assignment: %w", err)
+					return fmt.Errorf(consts.VMErrErrorCompilingObjectForAttributeAssignmentW, err)
 				}
 				debugf("    Compiled DotExpression Left part. SP should have [object].\n")
 				// Attribute name ('factor') is handled *after* the value
@@ -476,17 +478,17 @@ func (c *Compiler) Compile(node ast.Node) error {
 				isIndexAssignment = true
 				err := c.Compile(targetNode.Left)
 				if err != nil {
-					return fmt.Errorf("error compiling collection for index assignment: %w", err)
+					return fmt.Errorf(consts.VMErrErrorCompilingCollectionForIndexAssignmentW, err)
 				}
 				debugf("    Compiled IndexExpression Left part. SP should have [collection].\n")
 				err = c.Compile(targetNode.Index)
 				if err != nil {
-					return fmt.Errorf("error compiling index for index assignment: %w", err)
+					return fmt.Errorf(consts.VMErrErrorCompilingIndexForIndexAssignmentW, err)
 				}
 				debugf("    Compiled IndexExpression Index part. SP should have [collection, index].\n")
 			default:
 				// Invalid assignment target
-				return fmt.Errorf("invalid assignment target: cannot assign to %T", node.Left)
+				return fmt.Errorf(consts.VMErrInvalidAssignmentTargetCannotAssignToT, node.Left)
 			}
 
 			// 2. Compile the right-hand side value
@@ -499,7 +501,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 			if isAttributeAssignment {
 				// <<< --- THIS IS THE FIX for DotExpression --- >>>
 				if attributeTargetNode == nil { // Safety check
-					return fmt.Errorf("internal compiler error: attributeTargetNode is nil for attribute assignment")
+					return fmt.Errorf(consts.VMErrInternalCompilerErrorAttributeTargetNodeIsNilFor)
 				}
 				// Get the attribute name (e.g., "factor")
 				attrName := attributeTargetNode.Identifier.Value
@@ -532,7 +534,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		}
 		// --- END FIX ---
 
-		if node.Operator == "and" {
+		if node.Operator == consts.AndKeyword {
 			// Logic: x and y
 			// If x is Falsy, result is x.
 			// If x is Truthy, result is y.
@@ -573,7 +575,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 			return nil // Handled 'and'
 
-		} else if node.Operator == "or" {
+		} else if node.Operator == consts.OrKeyword {
 			// Logic: x or y
 			// If x is Truthy, result is x.
 			// If x is Falsy, result is y.
@@ -672,25 +674,25 @@ func (c *Compiler) Compile(node ast.Node) error {
 			c.emit(OpLesserThan)
 		case "<=":
 			c.emit(OpLesserThanEqual)
-		case "in":
+		case consts.InKeyword:
 			c.emit(OpIn)
-		case "not in":
+		case consts.NotInKeyword:
 			c.emit(OpIn)   // First, check if it's 'in'
 			c.emit(OpBang) // Then, negate the result
-		case "is":
+		case consts.IsKeyword:
 			c.emit(OpIs)
-		case "is not":
+		case consts.IsNotKeyword:
 			c.emit(OpIsNot)
 		default:
 			// Should not happen if '=' is handled above
-			return fmt.Errorf("unknown infix operator (post-assignment check): %s", node.Operator)
+			return fmt.Errorf(consts.VMErrUnknownInfixOperatorPostAssignmentCheckS, node.Operator)
 		}
 
 	// --- Variables ---
 	case *ast.Identifier:
 		symbol, ok := c.symbolTable.Resolve(node.Value)
 		if !ok {
-			return fmt.Errorf("undefined variable: %s", node.Value)
+			return fmt.Errorf(consts.VMErrUndefinedVariableS, node.Value)
 		}
 		c.loadSymbol(symbol) // Emits appropriate Get instruction
 
@@ -722,7 +724,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		case *ast.Identifier:
 			symbol, ok := c.symbolTable.Resolve(target.Value)
 			if !ok {
-				return fmt.Errorf("undefined variable: %s", target.Value)
+				return fmt.Errorf(consts.VMErrUndefinedVariableS, target.Value)
 			}
 			c.emit(OpNull)
 			c.storeSymbol(symbol)
@@ -735,7 +737,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 			}
 			c.emit(OpDelIndex)
 		default:
-			return fmt.Errorf("unsupported del target %T", node.Target)
+			return fmt.Errorf(consts.VMErrUnsupportedDelTargetT, node.Target)
 		}
 
 	case *ast.AssertStatement:
@@ -745,14 +747,14 @@ func (c *Compiler) Compile(node ast.Node) error {
 		skipPos := c.emit(OpJumpIfTruthy, 9999)
 		if node.Message != nil {
 			call := &ast.CallExpression{
-				Function:  &ast.Identifier{Value: "AssertionError"},
+				Function:  &ast.Identifier{Value: consts.AssertionError},
 				Arguments: []ast.Expression{node.Message},
 			}
 			if err := c.Compile(call); err != nil {
 				return err
 			}
 		} else {
-			c.emit(OpConstant, c.addConstant(object.NewError("AssertionError", "assertion failed")))
+			c.emit(OpConstant, c.addConstant(object.NewError(consts.AssertionError, consts.VMErrAssertionFailed)))
 		}
 		c.emit(OpRaise)
 		c.changeOperand(skipPos, 0, len(c.currentInstructions()))
@@ -1066,7 +1068,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 	case *ast.FromImportStatement:
 		moduleName, ok := modulePathName(node.ModulePath)
 		if !ok {
-			return fmt.Errorf("unsupported from-import module path %T", node.ModulePath)
+			return fmt.Errorf(consts.VMErrUnsupportedFromImportModulePathT, node.ModulePath)
 		}
 		nameIndex := c.addConstant(&object.String{Value: moduleName})
 		c.emit(OpImportName, nameIndex)
@@ -1095,7 +1097,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 			Parameters: node.Parameters,
 			Body:       body,
 		}
-		compiledFn, freeSymbols, err := c.compileFunction(literal, "<lambda>")
+		compiledFn, freeSymbols, err := c.compileFunction(literal, consts.Lambda)
 		if err != nil {
 			return err
 		}
@@ -1135,7 +1137,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 		for _, base := range node.Superclasses {
 			if err := c.Compile(base); err != nil {
-				return fmt.Errorf("error compiling base class %s: %w", base.String(), err)
+				return fmt.Errorf(consts.VMErrErrorCompilingBaseClassSW, base.String(), err)
 			}
 		}
 
@@ -1154,13 +1156,13 @@ func (c *Compiler) Compile(node ast.Node) error {
 						fnLit.Name = letStmt.Name
 					} // Ensure AST node has name
 					if fnLit.Name.Value != methodName {
-						return fmt.Errorf("internal compiler error: Mismatched AST names for method %s", methodName)
+						return fmt.Errorf(consts.VMErrInternalCompilerErrorMismatchedASTNamesFor, methodName)
 					}
 
 					// Compile the method function (gets core.CompiledFunction)
 					compiledFn, freeSymbols, err := c.compileFunction(fnLit, methodName)
 					if err != nil {
-						return fmt.Errorf("error compiling method %s: %w", methodName, err)
+						return fmt.Errorf(consts.VMErrErrorCompilingMethodSW, methodName, err)
 					}
 					fnConstIdx := c.addConstant(compiledFn) // Add core.CompiledFunction
 					debugf("    Compiled method %s -> core.CompiledFunction constIdx=%d\n", methodName, fnConstIdx)
@@ -1182,7 +1184,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 					for _, decorator := range fnLit.Decorators {
 						if err := c.Compile(decorator); err != nil {
-							return fmt.Errorf("error compiling decorator for method %s: %w", methodName, err)
+							return fmt.Errorf(consts.VMErrErrorCompilingDecoratorForMethodSW, methodName, err)
 						}
 					}
 
@@ -1197,7 +1199,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 					numMethods++
 				} else {
 					if err := c.Compile(letStmt.Value); err != nil {
-						return fmt.Errorf("error compiling class variable %s: %w", letStmt.Name.Value, err)
+						return fmt.Errorf(consts.VMErrErrorCompilingClassVariableSW, letStmt.Name.Value, err)
 					}
 					varNameIdx := c.addConstant(&object.String{Value: letStmt.Name.Value})
 					c.emit(OpConstant, varNameIdx)
@@ -1206,17 +1208,17 @@ func (c *Compiler) Compile(node ast.Node) error {
 			} else if assignStmt, ok := classBodyAssignment(stmt); ok {
 				if ident, ok := assignStmt.Target.(*ast.Identifier); ok && assignStmt.Operator == "=" {
 					if err := c.Compile(assignStmt.Value); err != nil {
-						return fmt.Errorf("error compiling class variable %s: %w", ident.Value, err)
+						return fmt.Errorf(consts.VMErrErrorCompilingClassVariableSW, ident.Value, err)
 					}
 					varNameIdx := c.addConstant(&object.String{Value: ident.Value})
 					c.emit(OpConstant, varNameIdx)
 					numClassVars++
 					continue
 				}
-				debugf("Warning: Compiler ignoring statement in class body: %T\n", stmt)
+				debugf(consts.VMErrWarningCompilerIgnoringStatementInClassBody, stmt)
 			} else if _, isPass := stmt.(*ast.PassStatement); !isPass {
 				// Handle other statements (like docstrings) if needed, or ignore/warn
-				debugf("Warning: Compiler ignoring non-assignment/non-def/non-pass statement in class body: %T\n", stmt)
+				debugf(consts.VMErrWarningCompilerIgnoringNonAssignmentNonDef, stmt)
 			}
 		} // end loop over body statements
 		debugf(">>> Compiler: Finished method compilation for class %s. Found %d methods.\n", className, numMethods)
@@ -1309,7 +1311,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 			// Stack: [..., iterator_object]
 		} else {
 			// Should not happen with a valid parser
-			return fmt.Errorf("internal compiler error: ForStatement has no loop variables")
+			return fmt.Errorf(consts.VMErrInternalCompilerErrorForStatementHasNoLoop)
 		}
 		// --- End Assignment ---
 
@@ -1529,7 +1531,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// Check if inside a loop
 		if c.loopCtx == nil {
 			// Use the break token for location info
-			return fmt.Errorf("line %d:%d: 'break' outside loop", node.Token.Line, node.Token.Column)
+			return fmt.Errorf(consts.VMErrLineDDBreakOutsideLoop, node.Token.Line, node.Token.Column)
 		}
 
 		// Emit OpJump with placeholder, store position for later patching
@@ -1540,7 +1542,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		// Check if inside a loop
 		if c.loopCtx == nil {
 			// Use the continue token for location info
-			return fmt.Errorf("line %d:%d: 'continue' outside loop", node.Token.Line, node.Token.Column)
+			return fmt.Errorf(consts.VMErrLineDDContinueOutsideLoop, node.Token.Line, node.Token.Column)
 		}
 
 		// Emit OpJump to the stored start position of the current loop
@@ -1551,7 +1553,7 @@ func (c *Compiler) Compile(node ast.Node) error {
 		c.emit(OpJump, c.loopCtx.StartPos)
 
 	default:
-		return fmt.Errorf("unsupported node type for compilation: %T", node)
+		return fmt.Errorf(consts.VMErrUnsupportedNodeTypeForCompilationT, node)
 	}
 	return nil
 }
@@ -1781,18 +1783,18 @@ func (c *Compiler) changeOperand(opPos int, operandIndex int, newValue int) {
 
 	// 1. Basic Bounds Check for opPos
 	if opPos < 0 || opPos >= len(instructions) {
-		panic(fmt.Sprintf("changeOperand: invalid opPos %d (instruction length %d)", opPos, len(instructions)))
+		panic(fmt.Sprintf(consts.VMErrChangeOperandInvalidOpPosDInstructionLengthD, opPos, len(instructions)))
 	}
 
 	op := Opcode(instructions[opPos])
 	def, err := Lookup(byte(op)) // Get Definition and error
 	if err != nil {
-		panic(fmt.Sprintf("changeOperand: error looking up opcode %d at pos %d: %v", op, opPos, err))
+		panic(fmt.Sprintf(consts.VMErrChangeOperandErrorLookingUpOpcodeDAt, op, opPos, err))
 	}
 
 	// 2. Check if the operandIndex is valid for this opcode
 	if operandIndex < 0 || operandIndex >= len(def.OperandWidths) {
-		panic(fmt.Sprintf("changeOperand: invalid operand index %d for opcode %s (has %d operands)",
+		panic(fmt.Sprintf(consts.VMErrChangeOperandInvalidOperandIndexDForOpcode,
 			operandIndex, def.Name, len(def.OperandWidths)))
 	}
 
@@ -1809,7 +1811,7 @@ func (c *Compiler) changeOperand(opPos int, operandIndex int, newValue int) {
 	writeStartPos := opPos + operandOffset
 	writeEndPos := writeStartPos + operandWidth
 	if writeEndPos > len(instructions) {
-		panic(fmt.Sprintf("changeOperand: calculated write position [%d:%d) is out of bounds for instruction %s at pos %d (total instruction length %d)",
+		panic(fmt.Sprintf(consts.VMErrChangeOperandCalculatedWritePositionDDIs,
 			writeStartPos, writeEndPos, def.Name, opPos, len(instructions)))
 	}
 
@@ -1817,18 +1819,18 @@ func (c *Compiler) changeOperand(opPos int, operandIndex int, newValue int) {
 	switch operandWidth {
 	case 1: // uint8
 		if newValue < 0 || newValue > 255 {
-			panic(fmt.Sprintf("changeOperand: new value %d out of range for uint8 operand %d in %s", newValue, operandIndex, def.Name))
+			panic(fmt.Sprintf(consts.VMErrChangeOperandNewValueDOutOfRange, newValue, operandIndex, def.Name))
 		}
 		instructions[writeStartPos] = byte(newValue)
 	case 2: // uint16
 		if newValue < 0 || newValue > 65535 {
-			panic(fmt.Sprintf("changeOperand: new value %d out of range for uint16 operand %d in %s", newValue, operandIndex, def.Name))
+			panic(fmt.Sprintf(consts.VMErrChangeOperandNewValueDOutOfRange2, newValue, operandIndex, def.Name))
 		}
 		binary.BigEndian.PutUint16(instructions[writeStartPos:writeEndPos], uint16(newValue))
 	// Add case 4 for uint32 etc. if needed later
 	default:
 		// Panic if an unsupported operand width is defined
-		panic(fmt.Sprintf("changeOperand: unsupported operand width %d defined for %s", operandWidth, def.Name))
+		panic(fmt.Sprintf(consts.VMErrChangeOperandUnsupportedOperandWidthDDefinedFor, operandWidth, def.Name))
 	}
 }
 
@@ -1849,7 +1851,7 @@ func (c *Compiler) replaceInstruction(pos int, newInstruction []byte) {
 			ins[pos+i] = newInstruction[i]
 		} else {
 			// This case should ideally not happen if replacing same-length opcodes
-			panic("replaceInstruction resulted in out-of-bounds write")
+			panic(consts.VMErrReplaceInstructionResultedInOutOfBoundsWrite)
 		}
 	}
 }
@@ -1871,7 +1873,7 @@ func (c *Compiler) loadSymbol(s Symbol) {
 		c.emit(OpGetParentLocal, s.Index)
 	default:
 		// Should not happen if symbol table is correct
-		panic(fmt.Sprintf("Unknown symbol scope: %s for %s", s.Scope, s.Name))
+		panic(fmt.Sprintf(consts.VMErrUnknownSymbolScopeSForS, s.Scope, s.Name))
 	}
 }
 
@@ -1886,7 +1888,7 @@ func (c *Compiler) storeSymbol(s Symbol) {
 		c.emit(OpSetFree, s.Index)
 	default:
 		// Cannot store to Builtin or Function scopes
-		panic(fmt.Sprintf("Cannot store symbol with scope %s for %s", s.Scope, s.Name))
+		panic(fmt.Sprintf(consts.VMErrCannotStoreSymbolWithScopeSFor, s.Scope, s.Name))
 	}
 }
 

@@ -57,7 +57,7 @@ func GetNativeMethod(self Object, name string) (Object, bool) {
 	// Create a new Builtin object that acts as a bound method.
 	// The closure captures the `self` instance.
 	boundMethod := &Builtin{
-		Name: fmt.Sprintf("%s.%s", objType, name),
+		Name: fmt.Sprintf(constants.OBJECT_QUALIFIED_NAME_FORMAT, objType, name),
 		Fn: func(ctx ExecutionContext, scriptArgs ...Object) Object {
 			// Prepend `self` to the arguments passed from the script.
 			finalArgs := make([]Object, 1+len(scriptArgs))
@@ -139,7 +139,7 @@ func NewError(errorClassName string, format string, args ...interface{}) *Error 
 		}
 	}
 	message := fmt.Sprintf(format, args...)
-	prefix := errorClassName + ": "
+	prefix := errorClassName + constants.ColonWithSpace
 	if strings.HasPrefix(message, prefix) {
 		message = message[len(prefix):]
 	}

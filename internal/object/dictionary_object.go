@@ -392,16 +392,16 @@ func (d *Dict) GetObjectAttribute(ctx ExecutionContext, name string) (Object, bo
 		return makeMethod(constants.DictItemsMethodName, pyDictItemsFn), true
 	case constants.DictUpdateMethodName:
 		return makeMethod(constants.DictUpdateMethodName, pyDictUpdateFn), true
-	case "setdefault":
-		return makeMethod("setdefault", pyDictSetDefaultFn), true
-	case "pop":
-		return makeMethod("pop", pyDictPopFn), true
-	case "popitem":
-		return makeMethod("popitem", pyDictPopItemFn), true
-	case "clear":
-		return makeMethod("clear", pyDictClearFn), true
-	case "copy":
-		return makeMethod("copy", pyDictCopyFn), true
+	case constants.DICT_SETDEFAULT_METHOD_NAME:
+		return makeMethod(constants.DICT_SETDEFAULT_METHOD_NAME, pyDictSetDefaultFn), true
+	case constants.DICT_POP_METHOD_NAME:
+		return makeMethod(constants.DICT_POP_METHOD_NAME, pyDictPopFn), true
+	case constants.DICT_POPITEM_METHOD_NAME:
+		return makeMethod(constants.DICT_POPITEM_METHOD_NAME, pyDictPopItemFn), true
+	case constants.DICT_CLEAR_METHOD_NAME:
+		return makeMethod(constants.DICT_CLEAR_METHOD_NAME, pyDictClearFn), true
+	case constants.DICT_COPY_METHOD_NAME:
+		return makeMethod(constants.DICT_COPY_METHOD_NAME, pyDictCopyFn), true
 	case constants.DunderLen:
 		return makeMethod(constants.DunderLen, pyDictLenFn), true
 	case constants.DunderContains:

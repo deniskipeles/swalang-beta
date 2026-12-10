@@ -101,7 +101,7 @@ func evalPrefixExpression(node *ast.PrefixExpression, ctx *InterpreterContext) o
 		default:
 			return object.NewErrorWithLocation(token, constants.TypeError, constants.EvalExpressionsBadOperandTypeUnaryPlus, right.Type())
 		}
-	case "~":
+	case constants.BitwiseNotOperator:
 		switch r := right.(type) {
 		case *object.Integer:
 			return &object.Integer{Value: ^r.Value}
@@ -488,7 +488,7 @@ func evalIntegerInfixExpression(op string, left, right object.Object, token lexe
 			return object.NewErrorWithToken(constants.EmptyString, token, constants.ZeroDivisionError, constants.EvalExpressionsDivisionByZero)
 		}
 		return &object.Float{Value: float64(lVal) / float64(rVal)}
-	case "//":
+	case constants.FloorDivOperator:
 		if rVal == 0 {
 			return object.NewErrorWithToken(constants.EmptyString, token, constants.ZeroDivisionError, constants.EvalExpressionsIntegerModuloByZero)
 		}
@@ -500,9 +500,9 @@ func evalIntegerInfixExpression(op string, left, right object.Object, token lexe
 			return object.NewErrorWithToken(constants.EmptyString, token, constants.ZeroDivisionError, constants.EvalExpressionsIntegerModuloByZero)
 		}
 		return &object.Integer{Value: lVal % rVal}
-	case "<<":
+	case constants.LShiftOperator:
 		return &object.Integer{Value: lVal << rVal}
-	case ">>":
+	case constants.RShiftOperator:
 		return &object.Integer{Value: lVal >> rVal}
 	case constants.LessThanOp:
 		return object.NativeBoolToBooleanObject(lVal < rVal)
@@ -512,11 +512,11 @@ func evalIntegerInfixExpression(op string, left, right object.Object, token lexe
 		return object.NativeBoolToBooleanObject(lVal > rVal)
 	case constants.GreaterThanOrEqualToOp:
 		return object.NativeBoolToBooleanObject(lVal >= rVal)
-	case "&":
+	case constants.BitwiseAndOperator:
 		return &object.Integer{Value: lVal & rVal}
-	case "|":
+	case constants.BitwiseOrOperator:
 		return &object.Integer{Value: lVal | rVal}
-	case "^":
+	case constants.BitwiseXorOperator:
 		return &object.Integer{Value: lVal ^ rVal}
 	default:
 		return object.NewErrorWithToken(constants.EmptyString, token, constants.TypeError, constants.EvalExpressionsTypeErrorUnsupportedOperandType, op, left.Type(), right.Type())

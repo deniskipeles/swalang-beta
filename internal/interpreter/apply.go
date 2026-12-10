@@ -276,7 +276,7 @@ func applyFunctionOrClass(
 
 			// Validate the provided keywords against the builtin's accepted list.
 			for key := range callsiteKeywordArgs {
-				if !fn.AcceptsKeywords[key] && !fn.AcceptsKeywords["*"] {
+				if !fn.AcceptsKeywords[key] && !fn.AcceptsKeywords[constants.BuiltinsObjectKeywordAllMarker] {
 					return object.NewError(constants.TypeError, constants.InterpreterApplyFunctionUnexpectedKwargInBuiltin, fn.Name, key)
 				}
 			}

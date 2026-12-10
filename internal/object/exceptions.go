@@ -147,10 +147,10 @@ func CreateExceptionClass(name string, base *Class) *Class {
 				}
 			}
 			if isOSError && len(args) >= 3 {
-				self.Env.Set("errno", args[1])
-				self.Env.Set("strerror", args[2])
+				self.Env.Set(constants.OSERROR_ERRNO_ATTR, args[1])
+				self.Env.Set(constants.OSERROR_STRERROR_ATTR, args[2])
 				if len(args) >= 4 {
-					self.Env.Set("filename", args[3])
+					self.Env.Set(constants.OSERROR_FILENAME_ATTR, args[3])
 				}
 			}
 			return NULL
@@ -180,20 +180,20 @@ func CreateExceptionClass(name string, base *Class) *Class {
 			return NewError(constants.TypeError, constants.STR_MUST_BE_CALLED_ON_AN_EXCEPTION_INSTANCE_NOT_OTHER, args[0].Type())
 		}
 		if self, ok := args[0].(*Instance); ok && self.Env != nil {
-			if errnoObj, found := self.Env.Get("errno"); found {
-				msg := "[Errno " + errnoObj.Inspect() + "]"
-				if strerrorObj, found := self.Env.Get("strerror"); found {
+			if errnoObj, found := self.Env.Get(constants.OSERROR_ERRNO_ATTR); found {
+				msg := constants.OSERROR_ERRNO_PREFIX + errnoObj.Inspect() + constants.OSERROR_ERRNO_SUFFIX
+				if strerrorObj, found := self.Env.Get(constants.OSERROR_STRERROR_ATTR); found {
 					if s, ok := strerrorObj.(*String); ok {
-						msg += " " + s.Value
+						msg += constants.OSERROR_SPACE + s.Value
 					} else {
-						msg += " " + strerrorObj.Inspect()
+						msg += constants.OSERROR_SPACE + strerrorObj.Inspect()
 					}
 				}
-				if filenameObj, found := self.Env.Get("filename"); found && filenameObj != NULL {
+				if filenameObj, found := self.Env.Get(constants.OSERROR_FILENAME_ATTR); found && filenameObj != NULL {
 					if s, ok := filenameObj.(*String); ok {
-						msg += ": '" + s.Value + "'"
+						msg += constants.OSERROR_FILENAME_SEP + s.Value + constants.OSERROR_SINGLE_QUOTE
 					} else {
-						msg += ": '" + filenameObj.Inspect() + "'"
+						msg += constants.OSERROR_FILENAME_SEP + filenameObj.Inspect() + constants.OSERROR_SINGLE_QUOTE
 					}
 				}
 				return NewString(msg)

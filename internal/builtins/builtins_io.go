@@ -51,7 +51,7 @@ func pyPrintFn(ctx object.ExecutionContext, args ...object.Object) object.Object
 // --- input ---
 // Accepts ExecutionContext
 func pyInputFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	prompt := ""
+	prompt := constants.EmptyString
 	if len(args) > 1 {
 		// Use object.NewError
 		return object.NewError(constants.TypeError, constants.BuiltinsIOInputArgCountError, len(args))
@@ -112,7 +112,7 @@ func pyOpenFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 		return object.NewError(constants.TypeError, constants.BuiltinsIOOpenFileArgTypeError, args[0].Type())
 	}
 
-	modeStr := "r" // Python's default mode is 'r' (which implies 'rt')
+	modeStr := constants.BuiltinsIOOpenReadMode // Python's default mode is 'r' (which implies 'rt')
 	if len(args) == 2 {
 		modeObj, ok := args[1].(*object.String)
 		if !ok {
@@ -141,15 +141,15 @@ func pyOpenFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 		otherChars = modeStr[1:]
 	}
 
-	if strings.Contains(otherChars, "b") {
+	if strings.Contains(otherChars, constants.BuiltinsIOBinaryModeChar) {
 		isBinary = true
 	}
-	if strings.Contains(otherChars, "t") {
+	if strings.Contains(otherChars, constants.BuiltinsIOTextModeChar) {
 		if isBinary { // 'bt' or 'tb' is invalid
 			return object.NewError(constants.ValueError, constants.BuiltinsIOOpenTextAndBinaryModeError)
 		}
 	}
-	if strings.Contains(otherChars, "+") {
+	if strings.Contains(otherChars, constants.PlusOperator) {
 		hasPlus = true
 	}
 

@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/builtins"
 	"github.com/deniskipeles/pylearn/internal/lexer"
 	"github.com/deniskipeles/pylearn/internal/object"
@@ -18,135 +20,135 @@ type memberInfo struct {
 }
 
 var genericObjectMembers = []memberInfo{
-	{"__init__", CompletionMethod, "initialize object"},
-	{"__str__", CompletionMethod, "return string representation"},
-	{"__repr__", CompletionMethod, "return developer representation"},
-	{"__len__", CompletionMethod, "return length"},
-	{"__getitem__", CompletionMethod, "index object"},
-	{"__setitem__", CompletionMethod, "assign item"},
-	{"__delitem__", CompletionMethod, "delete item"},
-	{"__iter__", CompletionMethod, "return iterator"},
-	{"__next__", CompletionMethod, "return next item"},
-	{"__contains__", CompletionMethod, "membership test"},
-	{"__call__", CompletionMethod, "call object"},
-	{"__eq__", CompletionMethod, "equality comparison"},
-	{"__hash__", CompletionMethod, "hash value"},
-	{"__enter__", CompletionMethod, "enter context manager"},
-	{"__exit__", CompletionMethod, "exit context manager"},
+	{"__init__", CompletionMethod, constants.LSPTextInitializeObject},
+	{"__str__", CompletionMethod, constants.LSPTextReturnStringRepresentation},
+	{"__repr__", CompletionMethod, constants.LSPTextReturnDeveloperRepresentation},
+	{"__len__", CompletionMethod, constants.LSPTextReturnLength},
+	{"__getitem__", CompletionMethod, constants.LSPTextIndexObject},
+	{"__setitem__", CompletionMethod, constants.LSPTextAssignItem},
+	{"__delitem__", CompletionMethod, constants.LSPTextDeleteItem},
+	{"__iter__", CompletionMethod, constants.LSPTextReturnIterator},
+	{"__next__", CompletionMethod, constants.LSPTextReturnNextItem},
+	{"__contains__", CompletionMethod, constants.LSPTextMembershipTest},
+	{"__call__", CompletionMethod, constants.LSPTextCallObject},
+	{"__eq__", CompletionMethod, constants.LSPTextEqualityComparison},
+	{"__hash__", CompletionMethod, constants.LSPTextHashValue},
+	{"__enter__", CompletionMethod, constants.LSPTextEnterContextManager},
+	{"__exit__", CompletionMethod, constants.LSPTextExitContextManager},
 }
 
 var builtinTypeMembers = map[string][]memberInfo{
 	"str": {
-		{"capitalize", CompletionMethod, "str.capitalize() -> str"},
-		{"casefold", CompletionMethod, "str.casefold() -> str"},
-		{"center", CompletionMethod, "str.center(width[, fillchar]) -> str"},
-		{"count", CompletionMethod, "str.count(sub[, start[, end]]) -> int"},
-		{"encode", CompletionMethod, "str.encode([encoding[, errors]]) -> bytes"},
-		{"endswith", CompletionMethod, "str.endswith(suffix[, start[, end]]) -> bool"},
-		{"find", CompletionMethod, "str.find(sub[, start[, end]]) -> int"},
-		{"format", CompletionMethod, "str.format(*args, **kwargs) -> str"},
-		{"index", CompletionMethod, "str.index(sub[, start[, end]]) -> int"},
-		{"isalnum", CompletionMethod, "str.isalnum() -> bool"},
-		{"isalpha", CompletionMethod, "str.isalpha() -> bool"},
-		{"isdigit", CompletionMethod, "str.isdigit() -> bool"},
-		{"islower", CompletionMethod, "str.islower() -> bool"},
-		{"isspace", CompletionMethod, "str.isspace() -> bool"},
-		{"isupper", CompletionMethod, "str.isupper() -> bool"},
-		{"join", CompletionMethod, "str.join(iterable) -> str"},
-		{"ljust", CompletionMethod, "str.ljust(width[, fillchar]) -> str"},
-		{"lower", CompletionMethod, "str.lower() -> str"},
-		{"lstrip", CompletionMethod, "str.lstrip([chars]) -> str"},
-		{"partition", CompletionMethod, "str.partition(sep) -> tuple"},
-		{"removeprefix", CompletionMethod, "str.removeprefix(prefix) -> str"},
-		{"removesuffix", CompletionMethod, "str.removesuffix(suffix) -> str"},
-		{"replace", CompletionMethod, "str.replace(old, new[, count]) -> str"},
-		{"rfind", CompletionMethod, "str.rfind(sub[, start[, end]]) -> int"},
-		{"rindex", CompletionMethod, "str.rindex(sub[, start[, end]]) -> int"},
-		{"rjust", CompletionMethod, "str.rjust(width[, fillchar]) -> str"},
-		{"rpartition", CompletionMethod, "str.rpartition(sep) -> tuple"},
-		{"rsplit", CompletionMethod, "str.rsplit([sep[, maxsplit]]) -> list"},
-		{"rstrip", CompletionMethod, "str.rstrip([chars]) -> str"},
-		{"split", CompletionMethod, "str.split([sep[, maxsplit]]) -> list"},
-		{"splitlines", CompletionMethod, "str.splitlines([keepends]) -> list"},
-		{"startswith", CompletionMethod, "str.startswith(prefix[, start[, end]]) -> bool"},
-		{"strip", CompletionMethod, "str.strip([chars]) -> str"},
-		{"swapcase", CompletionMethod, "str.swapcase() -> str"},
-		{"title", CompletionMethod, "str.title() -> str"},
-		{"upper", CompletionMethod, "str.upper() -> str"},
-		{"zfill", CompletionMethod, "str.zfill(width) -> str"},
+		{"capitalize", CompletionMethod, constants.LSPTextStrCapitalizeStr},
+		{"casefold", CompletionMethod, constants.LSPTextStrCasefoldStr},
+		{"center", CompletionMethod, constants.LSPTextStrCenterWidthFillcharStr},
+		{"count", CompletionMethod, constants.LSPTextStrCountSubStartEndInt},
+		{"encode", CompletionMethod, constants.LSPTextStrEncodeEncodingErrorsBytes},
+		{"endswith", CompletionMethod, constants.LSPTextStrEndswithSuffixStartEndBool},
+		{"find", CompletionMethod, constants.LSPTextStrFindSubStartEndInt},
+		{"format", CompletionMethod, constants.LSPTextStrFormatArgsKwargsStr},
+		{"index", CompletionMethod, constants.LSPTextStrIndexSubStartEndInt},
+		{"isalnum", CompletionMethod, constants.LSPTextStrIsalnumBool},
+		{"isalpha", CompletionMethod, constants.LSPTextStrIsalphaBool},
+		{"isdigit", CompletionMethod, constants.LSPTextStrIsdigitBool},
+		{"islower", CompletionMethod, constants.LSPTextStrIslowerBool},
+		{"isspace", CompletionMethod, constants.LSPTextStrIsspaceBool},
+		{"isupper", CompletionMethod, constants.LSPTextStrIsupperBool},
+		{"join", CompletionMethod, constants.LSPTextStrJoinIterableStr},
+		{"ljust", CompletionMethod, constants.LSPTextStrLjustWidthFillcharStr},
+		{"lower", CompletionMethod, constants.LSPTextStrLowerStr},
+		{"lstrip", CompletionMethod, constants.LSPTextStrLstripCharsStr},
+		{"partition", CompletionMethod, constants.LSPTextStrPartitionSepTuple},
+		{"removeprefix", CompletionMethod, constants.LSPTextStrRemoveprefixPrefixStr},
+		{"removesuffix", CompletionMethod, constants.LSPTextStrRemovesuffixSuffixStr},
+		{"replace", CompletionMethod, constants.LSPTextStrReplaceOldNewCountStr},
+		{"rfind", CompletionMethod, constants.LSPTextStrRfindSubStartEndInt},
+		{"rindex", CompletionMethod, constants.LSPTextStrRindexSubStartEndInt},
+		{"rjust", CompletionMethod, constants.LSPTextStrRjustWidthFillcharStr},
+		{"rpartition", CompletionMethod, constants.LSPTextStrRpartitionSepTuple},
+		{"rsplit", CompletionMethod, constants.LSPTextStrRsplitSepMaxsplitList},
+		{"rstrip", CompletionMethod, constants.LSPTextStrRstripCharsStr},
+		{"split", CompletionMethod, constants.LSPTextStrSplitSepMaxsplitList},
+		{"splitlines", CompletionMethod, constants.LSPTextStrSplitlinesKeependsList},
+		{"startswith", CompletionMethod, constants.LSPTextStrStartswithPrefixStartEndBool},
+		{"strip", CompletionMethod, constants.LSPTextStrStripCharsStr},
+		{"swapcase", CompletionMethod, constants.LSPTextStrSwapcaseStr},
+		{"title", CompletionMethod, constants.LSPTextStrTitleStr},
+		{"upper", CompletionMethod, constants.LSPTextStrUpperStr},
+		{"zfill", CompletionMethod, constants.LSPTextStrZfillWidthStr},
 	},
 	"list": {
-		{"append", CompletionMethod, "list.append(value) -> None"},
-		{"clear", CompletionMethod, "list.clear() -> None"},
-		{"copy", CompletionMethod, "list.copy() -> list"},
-		{"count", CompletionMethod, "list.count(value) -> int"},
-		{"extend", CompletionMethod, "list.extend(iterable) -> None"},
-		{"index", CompletionMethod, "list.index(value[, start[, stop]]) -> int"},
-		{"insert", CompletionMethod, "list.insert(index, value) -> None"},
-		{"pop", CompletionMethod, "list.pop([index]) -> value"},
-		{"remove", CompletionMethod, "list.remove(value) -> None"},
-		{"reverse", CompletionMethod, "list.reverse() -> None"},
-		{"sort", CompletionMethod, "list.sort(*, key=None, reverse=False) -> None"},
+		{"append", CompletionMethod, constants.LSPTextListAppendValueNone},
+		{"clear", CompletionMethod, constants.LSPTextListClearNone},
+		{"copy", CompletionMethod, constants.LSPTextListCopyList},
+		{"count", CompletionMethod, constants.LSPTextListCountValueInt},
+		{"extend", CompletionMethod, constants.LSPTextListExtendIterableNone},
+		{"index", CompletionMethod, constants.LSPTextListIndexValueStartStopInt},
+		{"insert", CompletionMethod, constants.LSPTextListInsertIndexValueNone},
+		{"pop", CompletionMethod, constants.LSPTextListPopIndexValue},
+		{"remove", CompletionMethod, constants.LSPTextListRemoveValueNone},
+		{"reverse", CompletionMethod, constants.LSPTextListReverseNone},
+		{"sort", CompletionMethod, constants.LSPTextListSortKeyNoneReverseFalseNone},
 	},
 	"tuple": {
-		{"count", CompletionMethod, "tuple.count(value) -> int"},
-		{"index", CompletionMethod, "tuple.index(value[, start[, stop]]) -> int"},
+		{"count", CompletionMethod, constants.LSPTextTupleCountValueInt},
+		{"index", CompletionMethod, constants.LSPTextTupleIndexValueStartStopInt},
 	},
 	"dict": {
-		{"clear", CompletionMethod, "dict.clear() -> None"},
-		{"copy", CompletionMethod, "dict.copy() -> dict"},
-		{"fromkeys", CompletionMethod, "dict.fromkeys(iterable[, value]) -> dict"},
-		{"get", CompletionMethod, "dict.get(key[, default]) -> value"},
-		{"items", CompletionMethod, "dict.items() -> view"},
-		{"keys", CompletionMethod, "dict.keys() -> view"},
-		{"pop", CompletionMethod, "dict.pop(key[, default]) -> value"},
-		{"popitem", CompletionMethod, "dict.popitem() -> tuple"},
-		{"setdefault", CompletionMethod, "dict.setdefault(key[, default]) -> value"},
-		{"update", CompletionMethod, "dict.update([other]) -> None"},
-		{"values", CompletionMethod, "dict.values() -> view"},
+		{"clear", CompletionMethod, constants.LSPTextDictClearNone},
+		{"copy", CompletionMethod, constants.LSPTextDictCopyDict},
+		{"fromkeys", CompletionMethod, constants.LSPTextDictFromkeysIterableValueDict},
+		{"get", CompletionMethod, constants.LSPTextDictGetKeyDefaultValue},
+		{"items", CompletionMethod, constants.LSPTextDictItemsView},
+		{"keys", CompletionMethod, constants.LSPTextDictKeysView},
+		{"pop", CompletionMethod, constants.LSPTextDictPopKeyDefaultValue},
+		{"popitem", CompletionMethod, constants.LSPTextDictPopitemTuple},
+		{"setdefault", CompletionMethod, constants.LSPTextDictSetdefaultKeyDefaultValue},
+		{"update", CompletionMethod, constants.LSPTextDictUpdateOtherNone},
+		{"values", CompletionMethod, constants.LSPTextDictValuesView},
 	},
 	"set": {
-		{"add", CompletionMethod, "set.add(value) -> None"},
-		{"clear", CompletionMethod, "set.clear() -> None"},
-		{"copy", CompletionMethod, "set.copy() -> set"},
-		{"difference", CompletionMethod, "set.difference(*others) -> set"},
-		{"discard", CompletionMethod, "set.discard(value) -> None"},
-		{"intersection", CompletionMethod, "set.intersection(*others) -> set"},
-		{"isdisjoint", CompletionMethod, "set.isdisjoint(other) -> bool"},
-		{"issubset", CompletionMethod, "set.issubset(other) -> bool"},
-		{"issuperset", CompletionMethod, "set.issuperset(other) -> bool"},
-		{"pop", CompletionMethod, "set.pop() -> value"},
-		{"remove", CompletionMethod, "set.remove(value) -> None"},
-		{"symmetric_difference", CompletionMethod, "set.symmetric_difference(other) -> set"},
-		{"union", CompletionMethod, "set.union(*others) -> set"},
-		{"update", CompletionMethod, "set.update(*others) -> None"},
+		{"add", CompletionMethod, constants.LSPTextSetAddValueNone},
+		{"clear", CompletionMethod, constants.LSPTextSetClearNone},
+		{"copy", CompletionMethod, constants.LSPTextSetCopySet},
+		{"difference", CompletionMethod, constants.LSPTextSetDifferenceOthersSet},
+		{"discard", CompletionMethod, constants.LSPTextSetDiscardValueNone},
+		{"intersection", CompletionMethod, constants.LSPTextSetIntersectionOthersSet},
+		{"isdisjoint", CompletionMethod, constants.LSPTextSetIsdisjointOtherBool},
+		{"issubset", CompletionMethod, constants.LSPTextSetIssubsetOtherBool},
+		{"issuperset", CompletionMethod, constants.LSPTextSetIssupersetOtherBool},
+		{"pop", CompletionMethod, constants.LSPTextSetPopValue},
+		{"remove", CompletionMethod, constants.LSPTextSetRemoveValueNone},
+		{"symmetric_difference", CompletionMethod, constants.LSPTextSetSymmetricDifferenceOtherSet},
+		{"union", CompletionMethod, constants.LSPTextSetUnionOthersSet},
+		{"update", CompletionMethod, constants.LSPTextSetUpdateOthersNone},
 	},
 	"int": {
-		{"bit_length", CompletionMethod, "int.bit_length() -> int"},
-		{"conjugate", CompletionMethod, "int.conjugate() -> int"},
-		{"to_bytes", CompletionMethod, "int.to_bytes(length, byteorder[, signed]) -> bytes"},
+		{"bit_length", CompletionMethod, constants.LSPTextIntBitLengthInt},
+		{"conjugate", CompletionMethod, constants.LSPTextIntConjugateInt},
+		{"to_bytes", CompletionMethod, constants.LSPTextIntToBytesLengthByteorderSignedBytes},
 	},
 	"float": {
-		{"as_integer_ratio", CompletionMethod, "float.as_integer_ratio() -> tuple"},
-		{"conjugate", CompletionMethod, "float.conjugate() -> float"},
-		{"is_integer", CompletionMethod, "float.is_integer() -> bool"},
+		{"as_integer_ratio", CompletionMethod, constants.LSPTextFloatAsIntegerRatioTuple},
+		{"conjugate", CompletionMethod, constants.LSPTextFloatConjugateFloat},
+		{"is_integer", CompletionMethod, constants.LSPTextFloatIsIntegerBool},
 	},
 	"bytes": {
-		{"decode", CompletionMethod, "bytes.decode([encoding[, errors]]) -> str"},
-		{"hex", CompletionMethod, "bytes.hex() -> str"},
-		{"split", CompletionMethod, "bytes.split([sep[, maxsplit]]) -> list"},
-		{"strip", CompletionMethod, "bytes.strip([chars]) -> bytes"},
+		{"decode", CompletionMethod, constants.LSPTextBytesDecodeEncodingErrorsStr},
+		{"hex", CompletionMethod, constants.LSPTextBytesHexStr},
+		{"split", CompletionMethod, constants.LSPTextBytesSplitSepMaxsplitList},
+		{"strip", CompletionMethod, constants.LSPTextBytesStripCharsBytes},
 	},
 	"file": {
-		{"close", CompletionMethod, "file.close() -> None"},
-		{"flush", CompletionMethod, "file.flush() -> None"},
-		{"read", CompletionMethod, "file.read([size]) -> str"},
-		{"readline", CompletionMethod, "file.readline([size]) -> str"},
-		{"readlines", CompletionMethod, "file.readlines([hint]) -> list"},
-		{"seek", CompletionMethod, "file.seek(offset[, whence]) -> int"},
-		{"tell", CompletionMethod, "file.tell() -> int"},
-		{"write", CompletionMethod, "file.write(text) -> int"},
-		{"writelines", CompletionMethod, "file.writelines(lines) -> None"},
+		{"close", CompletionMethod, constants.LSPTextFileCloseNone},
+		{"flush", CompletionMethod, constants.LSPTextFileFlushNone},
+		{"read", CompletionMethod, constants.LSPTextFileReadSizeStr},
+		{"readline", CompletionMethod, constants.LSPTextFileReadlineSizeStr},
+		{"readlines", CompletionMethod, constants.LSPTextFileReadlinesHintList},
+		{"seek", CompletionMethod, constants.LSPTextFileSeekOffsetWhenceInt},
+		{"tell", CompletionMethod, constants.LSPTextFileTellInt},
+		{"write", CompletionMethod, constants.LSPTextFileWriteTextInt},
+		{"writelines", CompletionMethod, constants.LSPTextFileWritelinesLinesNone},
 	},
 }
 
@@ -200,10 +202,10 @@ func (s *Server) completion(doc *Document, pos Position) CompletionList {
 			})
 		}
 		for name := range builtins.Builtins {
-			add(CompletionItem{Label: name, Kind: CompletionFunction, Detail: "built-in function", SortText: "1" + name})
+			add(CompletionItem{Label: name, Kind: CompletionFunction, Detail: constants.LSPTextBuiltInFunction, SortText: "1" + name})
 		}
 		for name := range object.BuiltinExceptionClasses {
-			add(CompletionItem{Label: name, Kind: CompletionClass, Detail: "built-in exception", SortText: "1" + name})
+			add(CompletionItem{Label: name, Kind: CompletionClass, Detail: constants.LSPTextBuiltInException, SortText: "1" + name})
 		}
 		for keyword := range lexer.GetKeywords() {
 			add(CompletionItem{Label: keyword, Kind: CompletionKeyword, Detail: "keyword", SortText: "2" + keyword})
@@ -372,9 +374,9 @@ func (s *Server) hover(doc *Document, pos Position) *Hover {
 			return &Hover{Contents: MarkupContent{Kind: "markdown", Value: hoverForSymbol(target)}, Range: &occurrence.Range}
 		}
 		if occurrence.Attribute {
-			detail := "attribute `" + occurrence.Name + "`"
+			detail := constants.LSPTextAttribute + occurrence.Name + "`"
 			if occurrence.ReceiverType != "" {
-				detail += " of `" + occurrence.ReceiverType + "`"
+				detail += constants.LSPTextOf + occurrence.ReceiverType + "`"
 			}
 			return &Hover{Contents: MarkupContent{Kind: "markdown", Value: detail}, Range: &occurrence.Range}
 		}
@@ -385,11 +387,11 @@ func (s *Server) hover(doc *Document, pos Position) *Hover {
 	}
 	if _, ok := lexer.GetKeywords()[token.Literal]; ok {
 		r := tokenRange(*token)
-		return &Hover{Contents: MarkupContent{Kind: "markdown", Value: "Swalang keyword `" + token.Literal + "`"}, Range: &r}
+		return &Hover{Contents: MarkupContent{Kind: "markdown", Value: constants.LSPTextSwalangKeyword + token.Literal + "`"}, Range: &r}
 	}
 	if _, ok := builtins.Builtins[token.Literal]; ok {
 		r := tokenRange(*token)
-		return &Hover{Contents: MarkupContent{Kind: "markdown", Value: "Built-in function `" + token.Literal + "`"}, Range: &r}
+		return &Hover{Contents: MarkupContent{Kind: "markdown", Value: constants.LSPTextBuiltInFunction2 + token.Literal + "`"}, Range: &r}
 	}
 	return nil
 }
@@ -406,7 +408,7 @@ func hoverForSymbol(sym *Symbol) string {
 	b.WriteString("\n```\n\n")
 	b.WriteString(kind)
 	if sym.InferredClass != nil {
-		b.WriteString(" · instance of `")
+		b.WriteString(constants.LSPTextInstanceOf2)
 		b.WriteString(sym.InferredClass.Name)
 		b.WriteString("`")
 	} else if sym.InferredType != "" {

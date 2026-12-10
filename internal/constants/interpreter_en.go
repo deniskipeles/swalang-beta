@@ -202,3 +202,12 @@ const (
 	STDLIB_LIB_FALLBACK_PATH      = "lib/stdlib"
 	STDLIB_INTERNAL_FALLBACK_PATH = "internal/stdlib"
 )
+
+// internal/interpreter/run_module.go
+const (
+	InterpreterRunModuleResolvePathError = "swalang: could not resolve module path %s: %v\n"
+	InterpreterRunModuleReadError        = "swalang: could not read module %s: %v\n"
+	InterpreterRunModuleSlashBackslash   = "/\\"
+	GoModFileName                        = "go.mod"
+	PluginFileExtension                  = ".so"
+)

@@ -3,6 +3,8 @@ package vm
 import (
 	"fmt"
 
+	consts "github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/object"
 )
 
@@ -11,7 +13,7 @@ import (
 // and frame so execution can be suspended and resumed.
 func (vm *VM) newGeneratorVM(cl *Closure, bound []object.Object) (*VM, error) {
 	if len(bound) > cl.Fn.NumLocals {
-		return nil, fmt.Errorf("internal compiler error: %d bound arguments exceed %d locals", len(bound), cl.Fn.NumLocals)
+		return nil, fmt.Errorf(consts.VMErrInternalCompilerErrorDBoundArgumentsExceed, len(bound), cl.Fn.NumLocals)
 	}
 
 	frames := make([]*Frame, MaxFrames)
@@ -75,7 +77,7 @@ func (vm *VM) newGenerator(cl *Closure, bound []object.Object) (*object.Generato
 				return sentErr, true
 			}
 			if err := child.push(value); err != nil {
-				return object.NewError("RuntimeError", "generator resume failed: %v", err), true
+				return object.NewError(consts.RuntimeError, consts.VMErrGeneratorResumeFailedV, err), true
 			}
 		}
 		started = true
@@ -88,16 +90,16 @@ func (vm *VM) newGenerator(cl *Closure, bound []object.Object) (*object.Generato
 			if pyErr, ok := runErr.(object.Object); ok {
 				return pyErr, true
 			}
-			return object.NewError("RuntimeError", "%v", runErr), true
+			return object.NewError(consts.RuntimeError, consts.WEBSOCKET_WRITE_ERROR_MESSAGE, runErr), true
 		}
 
 		var result object.Object = object.NULL
 		if child.sp > 0 {
 			result = child.stack[0]
 		}
-		stop := object.NewError("StopIteration", "generator returned")
+		stop := object.NewError(consts.StopIteration, consts.VMErrGeneratorReturned)
 		stop.Instance = &object.Instance{Class: stop.ErrorClass, Env: object.NewEnvironment()}
-		stop.Instance.Env.Set("value", result)
+		stop.Instance.Env.Set(consts.InterpreterApplyFunctionOrClassStopIterInstanceEnvSetValue, result)
 		return stop, true
 	}
 	return gen, nil

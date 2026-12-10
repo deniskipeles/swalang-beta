@@ -7,6 +7,8 @@ import (
 	"io"
 	"strconv"
 	"strings"
+
+	"github.com/deniskipeles/pylearn/internal/constants"
 )
 
 type Server struct {
@@ -39,7 +41,7 @@ func Run(in io.Reader, out io.Writer) error {
 		}
 		var message Message
 		if err := json.Unmarshal(body, &message); err != nil {
-			server.sendError(json.RawMessage("null"), ParseError, "invalid JSON: "+err.Error())
+			server.sendError(json.RawMessage("null"), ParseError, constants.LSPTextInvalidJSON+err.Error())
 			continue
 		}
 		server.handleMessage(&message)
@@ -71,7 +73,7 @@ func readFrame(reader *bufio.Reader) ([]byte, error) {
 			if name == "content-length" {
 				n, err := strconv.Atoi(value)
 				if err != nil || n < 0 {
-					return nil, fmt.Errorf("invalid Content-Length: %q", value)
+					return nil, fmt.Errorf(constants.LSPTextInvalidContentLengthQ, value)
 				}
 				length = n
 			}
@@ -81,7 +83,7 @@ func readFrame(reader *bufio.Reader) ([]byte, error) {
 		}
 	}
 	if length < 0 {
-		return nil, fmt.Errorf("missing Content-Length header")
+		return nil, fmt.Errorf(constants.LSPTextMissingContentLengthHeader)
 	}
 	body := make([]byte, length)
 	if _, err := io.ReadFull(reader, body); err != nil {
@@ -95,7 +97,7 @@ func (s *Server) handleMessage(message *Message) {
 
 	if message.Method == "" {
 		if hasID {
-			s.sendError(message.ID, InvalidRequest, "missing method")
+			s.sendError(message.ID, InvalidRequest, constants.LSPTextMissingMethod)
 		}
 		return
 	}
@@ -107,7 +109,7 @@ func (s *Server) handleMessage(message *Message) {
 	if message.Method == "initialize" {
 		if s.initialized {
 			if hasID {
-				s.sendError(message.ID, InvalidRequest, "server is already initialized")
+				s.sendError(message.ID, InvalidRequest, constants.LSPTextServerIsAlreadyInitialized)
 			}
 			return
 		}
@@ -123,7 +125,7 @@ func (s *Server) handleMessage(message *Message) {
 	}
 	if !s.initialized {
 		if hasID {
-			s.sendError(message.ID, ServerNotInitialized, "server not initialized")
+			s.sendError(message.ID, ServerNotInitialized, constants.LSPTextServerNotInitialized)
 		}
 		return
 	}
@@ -134,7 +136,7 @@ func (s *Server) handleMessage(message *Message) {
 	}
 	if s.shutdown {
 		if hasID {
-			s.sendError(message.ID, InvalidRequest, "server is shutting down")
+			s.sendError(message.ID, InvalidRequest, constants.LSPTextServerIsShuttingDown)
 		}
 		return
 	}
@@ -214,12 +216,12 @@ func (s *Server) handleMessage(message *Message) {
 		}
 		doc := s.documents[params.TextDocument.URI]
 		if doc == nil {
-			s.sendError(message.ID, InvalidParams, "unknown document")
+			s.sendError(message.ID, InvalidParams, constants.LSPTextUnknownDocument)
 			return
 		}
 		edit := s.rename(doc, params.Position, params.NewName)
 		if edit == nil {
-			s.sendError(message.ID, InvalidParams, "cannot rename symbol to "+strconv.Quote(params.NewName))
+			s.sendError(message.ID, InvalidParams, constants.LSPTextCannotRenameSymbolTo+strconv.Quote(params.NewName))
 			return
 		}
 		s.sendResponse(message.ID, edit)
@@ -287,7 +289,7 @@ func (s *Server) handleMessage(message *Message) {
 		s.sendResponse(message.ID, s.formatRange(doc, params.Range, params.Options))
 	default:
 		if hasID {
-			s.sendError(message.ID, MethodNotFound, "method not found: "+message.Method)
+			s.sendError(message.ID, MethodNotFound, constants.LSPTextMethodNotFound+message.Method)
 		}
 	}
 }
@@ -398,7 +400,7 @@ func (s *Server) withDocumentPosition(message *Message, handler func(*Document, 
 	}
 	doc := s.documents[params.TextDocument.URI]
 	if doc == nil {
-		s.sendError(message.ID, InvalidParams, "unknown document: "+params.TextDocument.URI)
+		s.sendError(message.ID, InvalidParams, constants.LSPTextUnknownDocument2+params.TextDocument.URI)
 		return
 	}
 	s.sendResponse(message.ID, handler(doc, params.Position))
@@ -406,11 +408,11 @@ func (s *Server) withDocumentPosition(message *Message, handler func(*Document, 
 
 func (s *Server) decodeParams(message *Message, target any) bool {
 	if len(message.Params) == 0 {
-		s.sendError(message.ID, InvalidParams, "missing params")
+		s.sendError(message.ID, InvalidParams, constants.LSPTextMissingParams)
 		return false
 	}
 	if err := json.Unmarshal(message.Params, target); err != nil {
-		s.sendError(message.ID, InvalidParams, "invalid params: "+err.Error())
+		s.sendError(message.ID, InvalidParams, constants.LSPTextInvalidParams+err.Error())
 		return false
 	}
 	return true

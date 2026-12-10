@@ -3,7 +3,7 @@ package vm
 
 import (
 	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants"
+	consts "github.com/deniskipeles/pylearn/internal/constants"
 	"github.com/deniskipeles/pylearn/internal/object"
 )
 
@@ -72,7 +72,7 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 	} else if programNode, ok := node.(*ast.Program); ok {
 		programToCompile = programNode
 	} else {
-		return object.NewError(constants.InternalError, "VMContext.EvaluateASTNode expects an Expression or Program, got %T", node)
+		return object.NewError(consts.InternalError, consts.VMErrVMContextEvaluateASTNodeExpectsAnExpressionOrProgram, node)
 	}
 
 	comp := NewCompiler()
@@ -92,7 +92,7 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 		}
 	}
 	if err := comp.Compile(programToCompile); err != nil {
-		return object.NewError("CompilationError", "Failed to compile dynamic code snippet: %s", err)
+		return object.NewError(consts.VMErrClassCompilationError, consts.VMErrFailedToCompileDynamicCodeSnippetS, err)
 	}
 	bytecode := comp.Bytecode()
 	compiledFn := &CompiledFunction{
@@ -120,16 +120,16 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 	initialFrameIndex := vmInstance.frameIndex
 
 	if vmInstance.frameIndex < 0 {
-		return object.NewError("VMError", "VM is terminated; cannot execute callback")
+		return object.NewError(consts.VMErrClassVMError, consts.VMErrVMIsTerminatedCannotExecuteCallback)
 	}
 
 	if err := vmInstance.push(callable); err != nil {
-		return object.NewError("StackOverflow", "Error pushing callable: %v", err)
+		return object.NewError(consts.VMErrClassStackOverflow, consts.VMErrErrorPushingCallableV, err)
 	}
 	for _, arg := range args {
 		if err := vmInstance.push(arg); err != nil {
 			vmInstance.sp = initialSP
-			return object.NewError("StackOverflow", "Error pushing argument: %v", err)
+			return object.NewError(consts.VMErrClassStackOverflow, consts.VMErrErrorPushingArgumentV, err)
 		}
 	}
 
@@ -156,7 +156,7 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 				return vc.Execute(callMethod, args...)
 			}
 		}
-		callErr = object.NewError(constants.TypeError, "'%s' object is not callable", c.Type())
+		callErr = object.NewError(consts.TypeError, consts.InterpreterApplyFunctionObjectNotCallable, c.Type())
 	}
 
 	if callErr != nil {
@@ -164,7 +164,7 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 		if pyErr, ok := callErr.(object.Object); ok && object.IsError(pyErr) {
 			return pyErr
 		}
-		return object.NewError("VMError", "Error setting up call: %v", callErr)
+		return object.NewError(consts.VMErrClassVMError, consts.VMErrErrorSettingUpCallV, callErr)
 	}
 
 	// If it was a synchronous Go builtin, the work is done. The result is on the stack.
@@ -173,11 +173,11 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 		poppedResult, popErr := vmInstance.pop()
 		if popErr != nil {
 			vmInstance.sp = initialSP // Restore SP on error
-			return object.NewError("VMError", "Error popping result from synchronous builtin call: %v", popErr)
+			return object.NewError(consts.VMErrClassVMError, consts.VMErrErrorPoppingResultFromSynchronousBuiltinCall, popErr)
 		}
 		// Sanity check: stack should be back to its original state.
 		if vmInstance.sp != initialSP {
-			finalResult := object.NewError("VMError", "Stack pointer mismatch after sync builtin call (expected %d, got %d)", initialSP, vmInstance.sp)
+			finalResult := object.NewError(consts.VMErrClassVMError, consts.VMErrStackPointerMismatchAfterSyncBuiltinCall, initialSP, vmInstance.sp)
 			vmInstance.sp = initialSP // Force restore for safety
 			return finalResult
 		}
@@ -194,17 +194,17 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 		if pyErr, ok := runErr.(object.Object); ok && object.IsError(pyErr) {
 			finalResult = pyErr
 		} else {
-			finalResult = object.NewError("VMError", "Error during callback execution: %v", runErr)
+			finalResult = object.NewError(consts.VMErrClassVMError, consts.VMErrErrorDuringCallbackExecutionV, runErr)
 		}
 	} else {
 		poppedResult, popErr := vmInstance.pop()
 		if popErr != nil {
 			vmInstance.sp = initialSP
-			finalResult = object.NewError("VMError", "Error popping result from stack: %v", popErr)
+			finalResult = object.NewError(consts.VMErrClassVMError, consts.VMErrErrorPoppingResultFromStackV, popErr)
 		} else {
 			finalResult = poppedResult
 			if vmInstance.sp != initialSP {
-				finalResult = object.NewError("VMError", "Stack pointer mismatch after callback (expected %d, got %d)", initialSP, vmInstance.sp)
+				finalResult = object.NewError(consts.VMErrClassVMError, consts.VMErrStackPointerMismatchAfterCallbackExpectedD, initialSP, vmInstance.sp)
 				vmInstance.sp = initialSP
 			}
 		}

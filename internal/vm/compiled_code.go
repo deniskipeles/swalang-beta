@@ -4,6 +4,8 @@ package vm
 import (
 	"fmt"
 
+	consts "github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/object" // Import the base object package
 	// "github.com/deniskipeles/pylearn/internal/code" // VM objects might need code access
 )
@@ -39,7 +41,7 @@ func (cf *CompiledFunction) Inspect() string {
 	if name == "" {
 		name = "<script>"
 	} // Or <lambda>
-	return fmt.Sprintf("<CompiledFunction %s #locals=%d #params=%d at %p>",
+	return fmt.Sprintf(consts.VMErrCompiledFunctionSLocalsDParamsDAt,
 		name, cf.NumLocals, cf.NumParameters, cf)
 }
 
@@ -102,7 +104,7 @@ type CompiledMethodsHolder struct {
 
 func (cmh *CompiledMethodsHolder) Type() object.ObjectType { return VM_COMPILED_METHODS_OBJ }
 func (cmh *CompiledMethodsHolder) Inspect() string {
-	return fmt.Sprintf("<compiled_methods %d entries>", len(cmh.Methods))
+	return fmt.Sprintf(consts.VMErrCompiledMethodsDEntries, len(cmh.Methods))
 }
 
 var _ object.Object = (*CompiledMethodsHolder)(nil)

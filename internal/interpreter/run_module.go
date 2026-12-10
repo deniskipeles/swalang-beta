@@ -26,13 +26,13 @@ func RunModuleAsMain(moduleName string, args []string) int {
 
 	absPath, err := filepath.Abs(modulePath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "swalang: could not resolve module path %s: %v\n", modulePath, err)
+		fmt.Fprintf(os.Stderr, constants.InterpreterRunModuleResolvePathError, modulePath, err)
 		return 1
 	}
 
 	sourceBytes, err := ioutil.ReadFile(absPath)
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "swalang: could not read module %s: %v\n", absPath, err)
+		fmt.Fprintf(os.Stderr, constants.InterpreterRunModuleReadError, absPath, err)
 		return 1
 	}
 
@@ -54,10 +54,10 @@ func RunModuleAsMain(moduleName string, args []string) int {
 	// The English and Swahili keyword sets use different dunder spellings.
 	// Set both so a module runs correctly under either build tag.
 	env.Set(constants.DunderName, &object.String{Value: constants.DunderMain})
-	env.Set("__name__", &object.String{Value: "__main__"})
+	env.Set(constants.DunderNameEnglish, &object.String{Value: constants.DunderMainEnglish})
 	env.Set(constants.DunderFile, &object.String{Value: absPath})
-	env.Set("__file__", &object.String{Value: absPath})
-	env.Set("__package__", &object.String{Value: ""})
+	env.Set(constants.DunderFileEnglish, &object.String{Value: absPath})
+	env.Set(constants.DunderPackage, &object.String{Value: constants.EmptyString})
 
 	l := lexer.New(string(sourceBytes))
 	p := parser.New(l)
@@ -94,16 +94,16 @@ func RunModuleAsMain(moduleName string, args []string) int {
 }
 
 func resolveModuleForMain(moduleName string) (string, error) {
-	if moduleName == "" {
-		return "", fmt.Errorf("swalang: -m requires a module name")
+	if moduleName == constants.EmptyString {
+		return "", fmt.Errorf(constants.CmdInterpreterMainModuleNameRequiredError)
 	}
 
-	if strings.HasSuffix(moduleName, constants.DOT_Py) || strings.ContainsAny(moduleName, "/\\") {
+	if strings.HasSuffix(moduleName, constants.DOT_Py) || strings.ContainsAny(moduleName, constants.InterpreterRunModuleSlashBackslash) {
 		if info, err := os.Stat(moduleName); err == nil {
 			if !info.IsDir() {
 				return moduleName, nil
 			}
-			initPath := filepath.Join(moduleName, "__init__.py")
+			initPath := filepath.Join(moduleName, constants.Init_DOT_Py)
 			if _, initErr := os.Stat(initPath); initErr == nil {
 				return initPath, nil
 			}
@@ -111,7 +111,7 @@ func resolveModuleForMain(moduleName string) (string, error) {
 	}
 
 	foundPath, _ := findModuleInPaths(moduleName, getModuleSearchPaths())
-	if foundPath == "" {
+	if foundPath == constants.EmptyString {
 		return "", fmt.Errorf(constants.NoModuleNamed_STRINGFORMATER, moduleName)
 	}
 	return foundPath, nil

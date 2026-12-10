@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+
+	"github.com/deniskipeles/pylearn/internal/constants"
 )
 
 // Instructions is the compiled bytecode sequence
@@ -16,9 +18,9 @@ func (ins Instructions) String() string {
 	for i < len(ins) {
 		def, err := Lookup(ins[i]) // ins[i] is the opcode byte
 		if err != nil {
-			fmt.Fprintf(&out, "ERROR: %s\n", err)
+			fmt.Fprintf(&out, constants.VMErrERRORS, err)
 			// Attempt to recover/continue printing? Maybe just print the byte and move on.
-			fmt.Fprintf(&out, "%04d Error reading opcode %d\n", i, ins[i])
+			fmt.Fprintf(&out, constants.VMErr04dErrorReadingOpcodeD, i, ins[i])
 			i++ // Move past the problematic byte
 			continue
 		}
@@ -33,7 +35,7 @@ func (ins Instructions) String() string {
 func (ins Instructions) fmtInstruction(def *Definition, operands []int) string {
 	operandCount := len(def.OperandWidths)
 	if len(operands) != operandCount {
-		return fmt.Sprintf("ERROR: operand len %d does not match defined %d for %s\n",
+		return fmt.Sprintf(constants.VMErrERROROperandLenDDoesNotMatch,
 			len(operands), operandCount, def.Name)
 	}
 	switch operandCount {
@@ -45,7 +47,7 @@ func (ins Instructions) fmtInstruction(def *Definition, operands []int) string {
 		return fmt.Sprintf("%s %d %d", def.Name, operands[0], operands[1])
 		// Add case 3 etc. if needed for opcodes with more operands
 	}
-	return fmt.Sprintf("ERROR: unhandled operandCount %d for %s\n", operandCount, def.Name)
+	return fmt.Sprintf(constants.VMErrERRORUnhandledOperandCountDForS, operandCount, def.Name)
 }
 
 // Opcode is a single byte representing an operation
@@ -300,7 +302,7 @@ func init() {
 func Lookup(op byte) (*Definition, error) {
 	def := definitionsByOpcode[op]
 	if def == nil {
-		return nil, fmt.Errorf("opcode %d undefined", op)
+		return nil, fmt.Errorf(constants.VMErrOpcodeDUndefined, op)
 	}
 	return def, nil
 }
@@ -313,7 +315,7 @@ func Make(op Opcode, operands ...int) []byte {
 		// Return empty slice or potentially panic if definition is missing
 		// for a known Opcode constant. Returning empty might hide errors.
 		// Panic might be better during development.
-		panic(fmt.Sprintf("opcode %d definition not found", op))
+		panic(fmt.Sprintf(constants.VMErrOpcodeDDefinitionNotFound, op))
 		// return []byte{}
 	}
 
@@ -321,7 +323,7 @@ func Make(op Opcode, operands ...int) []byte {
 	instructionLen := 1 // Start with 1 byte for the opcode itself
 	if len(operands) != len(def.OperandWidths) {
 		// Panic if the number of provided operands doesn't match definition
-		panic(fmt.Sprintf("operand count mismatch for %s: expected %d, got %d",
+		panic(fmt.Sprintf(constants.VMErrOperandCountMismatchForSExpectedD,
 			def.Name, len(def.OperandWidths), len(operands)))
 	}
 	for _, w := range def.OperandWidths {
@@ -337,18 +339,18 @@ func Make(op Opcode, operands ...int) []byte {
 		switch width {
 		case 1: // uint8
 			if o < 0 || o > 255 {
-				panic(fmt.Sprintf("operand %d value %d out of range for uint8 width in %s", i, o, def.Name))
+				panic(fmt.Sprintf(constants.VMErrOperandDValueDOutOfRange, i, o, def.Name))
 			}
 			instruction[offset] = byte(o)
 		case 2: // uint16
 			if o < 0 || o > 65535 {
-				panic(fmt.Sprintf("operand %d value %d out of range for uint16 width in %s", i, o, def.Name))
+				panic(fmt.Sprintf(constants.VMErrOperandDValueDOutOfRange2, i, o, def.Name))
 			}
 			binary.BigEndian.PutUint16(instruction[offset:], uint16(o))
 		// Add case 4 for uint32 etc. if needed later
 		default:
 			// Panic if an unsupported operand width is defined
-			panic(fmt.Sprintf("unsupported operand width %d defined for %s", width, def.Name))
+			panic(fmt.Sprintf(constants.VMErrUnsupportedOperandWidthDDefinedForS, width, def.Name))
 		}
 		offset += width
 	}

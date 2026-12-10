@@ -670,7 +670,7 @@ func environmentNames(env *object.Environment) []string {
 
 func pyDirFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) > 1 {
-		return object.NewError(constants.TypeError, "dir() takes at most 1 argument (%d given)", len(args))
+		return object.NewError(constants.TypeError, constants.BuiltinsObjectDirArgCountError, len(args))
 	}
 	if len(args) == 0 {
 		return namesToObject(environmentNames(ctx.GetCurrentEnvironment()))
@@ -680,7 +680,7 @@ func pyDirFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 
 func pyVarsFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) > 1 {
-		return object.NewError(constants.TypeError, "vars() takes at most 1 argument (%d given)", len(args))
+		return object.NewError(constants.TypeError, constants.BuiltinsObjectVarsArgCountError, len(args))
 	}
 	if len(args) == 0 {
 		env := ctx.GetCurrentEnvironment()
@@ -706,7 +706,7 @@ func pyVarsFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 		}
 		return object.NewDict(value.Env.Items())
 	default:
-		return object.NewError(constants.TypeError, "vars() argument must have __dict__ attribute")
+		return object.NewError(constants.TypeError, constants.BuiltinsObjectVarsMissingDictError)
 	}
 }
 

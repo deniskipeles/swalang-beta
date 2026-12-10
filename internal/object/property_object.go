@@ -8,7 +8,7 @@ import (
 	"github.com/deniskipeles/pylearn/internal/constants"
 )
 
-const PROPERTY_OBJ ObjectType = "property"
+const PROPERTY_OBJ ObjectType = constants.OBJECT_TYPE_PROPERTY
 
 // Property implements the descriptor protocol for the @property decorator.
 type Property struct {

@@ -181,7 +181,7 @@ func (b *Bytes) GetObjectAttribute(ctx ExecutionContext, name string) (Object, b
 		return makeBytesMethod(constants.DunderContains, pyBytesContainsFn), true
 	case constants.OBJECT_BYTES_DECODE_METHOD_NAME:
 		m := makeBytesMethod(constants.OBJECT_BYTES_DECODE_METHOD_NAME, pyBytesDecodeFn)
-		m.AcceptsKeywords = map[string]bool{"encoding": true, "errors": true}
+		m.AcceptsKeywords = map[string]bool{constants.CODEC_ENCODING_ARG: true, constants.CODEC_ERRORS_ARG: true}
 		return m, true
 	case constants.OBJECT_BYTES_JOIN_METHOD_NAME:
 		return makeBytesMethod(constants.OBJECT_BYTES_JOIN_METHOD_NAME, pyBytesJoinFn), true

@@ -83,7 +83,7 @@ func (s *String) GetObjectAttribute(ctx ExecutionContext, name string) (Object, 
 		return makeStringMethod(constants.STRING_FIND_METHOD_NAME, pyStringFindFn), true
 	case constants.STRING_ENCODE_METHOD_NAME:
 		m := makeStringMethod(constants.STRING_ENCODE_METHOD_NAME, pyStringEncodeFn)
-		m.AcceptsKeywords = map[string]bool{"encoding": true, "errors": true}
+		m.AcceptsKeywords = map[string]bool{constants.CODEC_ENCODING_ARG: true, constants.CODEC_ERRORS_ARG: true}
 		return m, true
 	case constants.STRING_FORMAT_METHOD_NAME: // New method
 		return makeStringMethod(constants.STRING_FORMAT_METHOD_NAME, pyStringFormatFn), true

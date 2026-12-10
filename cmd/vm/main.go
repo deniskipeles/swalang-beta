@@ -8,6 +8,7 @@ import (
 	"path/filepath" // <<< Ensure this is imported
 
 	// VM specific execution path
+	"github.com/deniskipeles/pylearn/internal/constants"
 	"github.com/deniskipeles/pylearn/internal/lexer"
 	"github.com/deniskipeles/pylearn/internal/parser"
 	"github.com/deniskipeles/pylearn/internal/vm"
@@ -33,19 +34,19 @@ func main() {
 	if len(goArgs) >= 2 {
 		filename = goArgs[1]
 	} else {
-		fmt.Fprintf(os.Stderr, "Usage: %s <filename.py> [args...]\n", filepath.Base(goArgs[0]))
+		fmt.Fprintf(os.Stderr, constants.CmdVMUsageFormat, filepath.Base(goArgs[0]))
 		os.Exit(1)
 	}
 
 	// --- Determine Script Directory ---
-	scriptDir := "." // Default to current directory if absolute path fails
+	scriptDir := constants.CmdVMCurrentDir // Default to current directory if absolute path fails
 	absPath, err := filepath.Abs(filename)
 	if err == nil {
 		// We have an absolute path, get the directory containing the file
 		scriptDir = filepath.Dir(absPath)
 	} else {
 		// Couldn't get absolute path, try getting dir from original filename
-		fmt.Fprintf(os.Stderr, "Warning: could not determine absolute path for '%s': %v. Using directory of relative path.\n", filename, err)
+		fmt.Fprintf(os.Stderr, constants.CmdVMAbsolutePathWarning, filename, err)
 		scriptDir = filepath.Dir(filename)
 		// If filename was just "script.py", Dir returns ".", which is usually desired fallback.
 	}
@@ -57,7 +58,7 @@ func main() {
 	// --- File Reading ---
 	sourceBytes, err := ioutil.ReadFile(filename) // Use original filename here
 	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error reading file '%s': %v\n", filename, err)
+		fmt.Fprintf(os.Stderr, constants.CmdVMReadFileError, filename, err)
 		os.Exit(1)
 	}
 	source := string(sourceBytes)
@@ -77,7 +78,7 @@ func main() {
 	comp := vm.NewCompiler()
 	errComp := comp.Compile(program)
 	if errComp != nil {
-		fmt.Fprintf(os.Stderr, "Compilation failed:\n%s\n", errComp)
+		fmt.Fprintf(os.Stderr, constants.CmdVMCompilationFailed, errComp)
 		os.Exit(1)
 	}
 
@@ -107,9 +108,9 @@ func main() {
 	if errRun != nil {
 		// Print the actual Pylearn error if possible
 		if pyErr, ok := errRun.(object.Object); ok && object.IsError(pyErr) {
-			fmt.Fprintf(os.Stderr, "VM Runtime Error: %s\n", pyErr.Inspect())
+			fmt.Fprintf(os.Stderr, constants.CmdVMRuntimeError, pyErr.Inspect())
 		} else {
-			fmt.Fprintf(os.Stderr, "VM Execution Failed: %v\n", errRun)
+			fmt.Fprintf(os.Stderr, constants.CmdVMExecutionFailed, errRun)
 		}
 		os.Exit(1)
 	}
@@ -118,7 +119,7 @@ func main() {
 	result := machine.LastPoppedStackElem()
 	// Only print final element if it's not NULL (cleaner output)
 	if result != nil && result.Type() != object.NULL_OBJ {
-		fmt.Println("Final Stack Elem:", result.Inspect())
+		fmt.Println(constants.CmdVMFinalStackElementLabel, result.Inspect())
 	}
 
 	os.Exit(0)
@@ -126,8 +127,8 @@ func main() {
 
 // printParserErrors helper function
 func printParserErrors(out *os.File, errors []string) {
-	fmt.Fprintln(out, "Parser errors encountered:")
+	fmt.Fprintln(out, constants.CmdVMParserErrorsHeader)
 	for _, msg := range errors {
-		fmt.Fprintf(out, "\t%s\n", msg)
+		fmt.Fprintf(out, constants.CmdVMParserErrorFormat, msg)
 	}
 }

@@ -341,7 +341,7 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 					// Each item must be an iterable of length 2
 					pairIter, pairErr := object.GetObjectIterator(ctx, item, object.NoToken)
 					if pairErr != nil {
-						return object.NewError(constants.TypeError, "cannot convert dictionary update sequence element to a sequence")
+						return object.NewError(constants.TypeError, constants.BuiltinsTypesDictConvertElementError)
 					}
 
 					k, stop1 := pairIter.Next()
@@ -349,7 +349,7 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 					_, stop3 := pairIter.Next() // Patched here
 
 					if stop1 || stop2 || !stop3 {
-						return object.NewError(constants.ValueError, "dictionary update sequence element has incorrect length")
+						return object.NewError(constants.ValueError, constants.BuiltinsTypesDictElementLengthError)
 					}
 
 					hashableKey, ok := k.(object.Hashable)
@@ -363,7 +363,7 @@ func pyDictFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 					newDict.SetPairHash(hashed, k, v)
 				}
 			} else {
-				return object.NewError(constants.TypeError, "'%s' object is not iterable", positionalArg.Type())
+				return object.NewError(constants.TypeError, constants.ErrNotIterable, positionalArg.Type())
 			}
 		}
 	}
@@ -623,7 +623,7 @@ func init() {
 		// Explicitly map it to accept ANY keyword arguments, otherwise they are rejected.
 		// Since we don't know the keys in advance for `dict(a=1, b=2)`, we use a sentinel or skip strict validation.
 		// To signal the engine to bundle keywords, we just initialize the map.
-		AcceptsKeywords: map[string]bool{"*": true},
+		AcceptsKeywords: map[string]bool{constants.BuiltinsObjectKeywordAllMarker: true},
 	}
 	registerBuiltin(constants.BuiltinsDictFuncName, dictBuiltin)
 

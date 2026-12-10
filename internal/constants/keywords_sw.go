@@ -114,13 +114,17 @@ const (
 )
 
 const (
-	DunderName   = "__jina__"
-	DunderMain   = "__kuu__"
-	DunderFile   = "__faili__"
-	DunderDir    = "__orodha__"
-	DunderFormat = "__umbiza__"
-	DunderDoc    = "__maelezo__"
-	DunderHash   = "__heshi__"
+	DunderName        = "__jina__"
+	DunderMain        = "__kuu__"
+	DunderFile        = "__faili__"
+	DunderNameEnglish = "__name__"
+	DunderFileEnglish = "__file__"
+	DunderMainEnglish = "__main__"
+	DunderPackage     = "__package__"
+	DunderDir         = "__orodha__"
+	DunderFormat      = "__umbiza__"
+	DunderDoc         = "__maelezo__"
+	DunderHash        = "__heshi__"
 )
 
 // Dunder Method Mapping from Operators

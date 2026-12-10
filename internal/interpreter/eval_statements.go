@@ -295,7 +295,7 @@ loop:
 				ctx.Env.Set(ident.Value, tuple.Elements[i])
 			}
 		} else {
-			varName := ""
+			varName := constants.EmptyString
 			if fs.Variable != nil {
 				varName = fs.Variable.Value
 			} else if len(fs.Variables) == 1 {
@@ -665,7 +665,7 @@ func evalRaiseStatement(node *ast.RaiseStatement, ctx *InterpreterContext) objec
 
 	// <<< THIS IS THE FIX: Get the real message by calling __str__ >>>
 	// and store the original instance in our internal error wrapper.
-	message := ""
+	message := constants.EmptyString
 	strMethod, found := object.CallGetAttr(ctx, excInstance, constants.DunderStr, node.Token)
 	if found && !object.IsError(strMethod) {
 		strResult := ctx.Execute(strMethod)
@@ -673,7 +673,7 @@ func evalRaiseStatement(node *ast.RaiseStatement, ctx *InterpreterContext) objec
 			message = strResultStr.Value
 		}
 	}
-	if message == "" {
+	if message == constants.EmptyString {
 		message = excInstance.Inspect() // Fallback
 	}
 
@@ -860,12 +860,12 @@ func evalAssignStatement(node *ast.AssignStatement, ctx *InterpreterContext) obj
 	} else {
 		// Single assignment. The value might need to be calculated for in-place operators.
 		valToAssign := value
-		if node.Operator != "=" {
+		if node.Operator != constants.AssignOperator {
 			currentTarget := Eval(targets[0], ctx)
 			if object.IsError(currentTarget) {
 				return currentTarget
 			}
-			op := strings.TrimSuffix(node.Operator, "=")
+			op := strings.TrimSuffix(node.Operator, constants.AssignOperator)
 			result := applyInfixOperation(op, currentTarget, value, node.Token, ctx)
 			if object.IsError(result) {
 				return result

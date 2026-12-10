@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync" // Maybe needed if importer becomes concurrent later
 
+	consts "github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/lexer"  // Needs lexer
 	"github.com/deniskipeles/pylearn/internal/object" // Needs object types
 	"github.com/deniskipeles/pylearn/internal/parser" // Needs parser
@@ -55,7 +57,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	// --- 2. Find Module File ---
 	foundPath, isPackage, err := imp.findModule(moduleName)
 	if err != nil {
-		return nil, object.NewError("ImportError: no module named '%s'", moduleName)
+		return nil, object.NewError(consts.VMErrImportErrorNoModuleNamedS, moduleName)
 	}
 	if isPackage {
 		debugf("    Importer: Found package '%s' at '%s'\n", moduleName, foundPath)
@@ -77,7 +79,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 			return moduleObj, nil
 		} else if statErr != nil {
 			// Error statting __init__.py other than not exists
-			return nil, object.NewError("ImportError: error accessing package init file '%s': %v", foundPath, statErr)
+			return nil, object.NewError(consts.VMErrImportErrorErrorAccessingPackageInitFileS, foundPath, statErr)
 		}
 		// If __init__.py exists, proceed to load it below using its path.
 		debugf("    Importer: Found package init file: '%s'\n", foundPath)
@@ -104,7 +106,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 			// TODO: Python's behavior here is complex. It often returns the partially
 			// initialized module object. For simplicity, we error out.
 			// Returning the placeholder itself might work if attribute access can handle it.
-			return nil, object.NewError("ImportError: circular import detected for module '%s' (placeholder found)", moduleName)
+			return nil, object.NewError(consts.VMErrImportErrorCircularImportDetectedForModuleS, moduleName)
 		}
 		// Handle previous import error
 		if object.IsError(cachedModule) {
@@ -123,7 +125,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 		imp.cacheLock.Lock()
 		imp.moduleCache[absPath] = object.IMPORT_PLACEHOLDER
 		imp.cacheLock.Unlock()
-		return nil, object.NewError("ImportError: circular import detected during import of '%s'", moduleName)
+		return nil, object.NewError(consts.VMErrImportErrorCircularImportDetectedDuringImportOf, moduleName)
 	}
 	imp.currentlyImporting[absPath] = true
 	// Put placeholder in cache before starting compilation/execution
@@ -184,10 +186,10 @@ func (imp *Importer) findModule(moduleName string) (string, bool, error) {
 			return potentialFilePath, false, nil // Return file path, not a package
 		} else if !os.IsNotExist(err) {
 			// Report other errors (permissions etc.)?
-			debugf("Warning: Error checking import path '%s': %v\n", potentialFilePath, err)
+			debugf(consts.VMErrWarningErrorCheckingImportPathSV, potentialFilePath, err)
 		}
 	}
-	return "", false, fmt.Errorf("module/package not found")
+	return "", false, fmt.Errorf(consts.VMErrModulePackageNotFound)
 }
 
 // loadAndExecModule reads, compiles, and executes a module's code.
@@ -196,7 +198,7 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	// --- a. Read Source ---
 	sourceBytes, err := ioutil.ReadFile(absPath)
 	if err != nil {
-		return nil, fmt.Errorf("failed to read module '%s': %w", absPath, err)
+		return nil, fmt.Errorf(consts.VMErrFailedToReadModuleSW, absPath, err)
 	}
 	source := string(sourceBytes)
 
@@ -206,14 +208,14 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	p := parser.New(l)
 	program := p.ParseProgram()
 	if len(p.Errors()) != 0 {
-		return nil, fmt.Errorf("parse error in module '%s': %s", absPath, strings.Join(p.Errors(), "\n"))
+		return nil, fmt.Errorf(consts.VMErrParseErrorInModuleSS, absPath, strings.Join(p.Errors(), "\n"))
 	}
 
 	globalOffset := *imp.vm.nextGlobalIndex
 	comp := NewCompilerWithGlobalOffset(globalOffset)
 	errComp := comp.Compile(program)
 	if errComp != nil {
-		return nil, fmt.Errorf("compile error in module '%s': %w", absPath, errComp)
+		return nil, fmt.Errorf(consts.VMErrCompileErrorInModuleSW, absPath, errComp)
 	}
 	bytecode := comp.Bytecode()
 	moduleSymbols := comp.GetFinalSymbolTable()
@@ -271,7 +273,7 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 
 	errPush := imp.vm.pushFrame(moduleFrame)
 	if errPush != nil {
-		return nil, fmt.Errorf("failed to push frame for module '%s': %w", moduleName, errPush)
+		return nil, fmt.Errorf(consts.VMErrFailedToPushFrameForModuleS, moduleName, errPush)
 	}
 
 	// Execute just this frame. Use runSingleCallbackFrame to run until this specific frame pops.
@@ -282,20 +284,20 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	// After runSingleCallbackFrame, the module frame should have been popped.
 	// The result of the module execution (usually None) is on the stack.
 	if imp.vm.frameIndex != moduleFrameIndex-1 {
-		debugf("WARNING: Frame index mismatch after module execution (expected %d, got %d)\n", moduleFrameIndex-1, imp.vm.frameIndex)
+		debugf(consts.VMErrWARNINGFrameIndexMismatchAfterModuleExecution, moduleFrameIndex-1, imp.vm.frameIndex)
 		// Potentially reset frame index if needed? Risky.
 	}
 
 	// Pop the module's implicit return value (usually NULL)
 	_, popErr := imp.vm.pop()
 	if popErr != nil {
-		debugf("WARNING: Error popping module return value: %v\n", popErr)
+		debugf(consts.VMErrWARNINGErrorPoppingModuleReturnValueV, popErr)
 		// Continue, but state might be slightly off
 	}
 
 	if execModErr != nil {
 		// Error occurred during module execution
-		return nil, fmt.Errorf("runtime error during module '%s' execution: %w", moduleName, execModErr)
+		return nil, fmt.Errorf(consts.VMErrRuntimeErrorDuringModuleSExecutionW, moduleName, execModErr)
 	}
 
 	debugln("    Importer: Populating module environment from VM globals...")
@@ -343,7 +345,7 @@ func initializeSearchPaths(mainScriptPath string) []string {
 		if err == nil {
 			paths = append(paths, filepath.Dir(absScriptPath))
 		} else {
-			debugf("Warning: Could not get absolute path for script '%s': %v\n", mainScriptPath, err)
+			debugf(consts.VMErrWarningCouldNotGetAbsolutePathFor, mainScriptPath, err)
 			// Maybe add current working directory as fallback?
 			if cwd, errCwd := os.Getwd(); errCwd == nil {
 				paths = append(paths, cwd)

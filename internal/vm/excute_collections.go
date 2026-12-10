@@ -3,6 +3,8 @@ package vm
 import (
 	"strings"
 
+	consts "github.com/deniskipeles/pylearn/internal/constants"
+
 	"github.com/deniskipeles/pylearn/internal/object"
 )
 
@@ -34,7 +36,7 @@ func (vm *VM) executeInOperation() error {
 			if boolResult, isBool := result.(*object.Boolean); isBool {
 				return vm.push(boolResult)
 			}
-			return object.NewError("TypeError", "__contains__ returned non-bool (type %s)", result.Type())
+			return object.NewError(consts.TypeError, consts.EvalExpressionsStrReturnedNonBool, result.Type())
 		}
 	}
 
@@ -43,7 +45,7 @@ func (vm *VM) executeInOperation() error {
 	case *object.String:
 		itemStr, ok := item.(*object.String)
 		if !ok {
-			return object.NewError("TypeError", "'in <string>' requires string as left operand, not %s", item.Type())
+			return object.NewError(consts.TypeError, consts.EvalExpressionsInStringRequiresString, item.Type())
 		}
 		if strings.Contains(c.Value, itemStr.Value) {
 			return vm.push(object.TRUE)
@@ -90,6 +92,6 @@ func (vm *VM) executeInOperation() error {
 		return vm.push(object.FALSE)
 
 	default:
-		return object.NewError("TypeError", "'in' operator not supported for type '%s'", container.Type())
+		return object.NewError(consts.TypeError, consts.VMErrInOperatorNotSupportedForTypeS, container.Type())
 	}
 }

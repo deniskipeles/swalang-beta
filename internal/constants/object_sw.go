@@ -743,3 +743,72 @@ const (
 	OBJECT_PROPERTY_DELETER_ON_NON_PROPERTY_ERROR = "deleter must be called on a property object"
 	OBJECT_PROPERTY_DELETER_ARG_TYPE_ERROR        = "deleter argument must be a callable"
 )
+
+// internal/object/codec.go
+const (
+	CODEC_ENCODING_ARG        = "encoding"
+	CODEC_ERRORS_ARG          = "errors"
+	CODEC_UTF8                = "utf-8"
+	CODEC_UTF8_ALIAS          = "utf8"
+	CODEC_ASCII               = "ascii"
+	CODEC_ASCII_ALIAS         = "us-ascii"
+	CODEC_LATIN1              = "latin-1"
+	CODEC_LATIN1_ALIAS        = "latin1"
+	CODEC_LATIN1_ISO          = "iso-8859-1"
+	CODEC_UTF16               = "utf-16"
+	CODEC_UTF16_LE            = "utf-16-le"
+	CODEC_UTF16_BE            = "utf-16-be"
+	CODEC_ERROR_STRICT        = "strict"
+	CODEC_ERROR_IGNORE        = "ignore"
+	CODEC_ERROR_REPLACE       = "replace"
+	CODEC_ARG_COUNT_ERROR     = "codec accepts at most 2 arguments"
+	CODEC_ENCODING_TYPE_ERROR = "encoding must be a string"
+	CODEC_ERRORS_TYPE_ERROR   = "errors must be a string"
+	CODEC_UNKNOWN_HANDLER     = "unknown error handler name '"
+	CODEC_UNKNOWN_ENCODING    = "unknown encoding: "
+	CODEC_UTF8_DECODE_ERROR   = "'utf-8' codec can't decode bytes: invalid data"
+	CODEC_ASCII_DECODE_ERROR  = "'ascii' codec can't decode byte"
+	CODEC_UTF16_DECODE_ERROR  = "'utf-16' codec can't decode bytes: truncated data"
+	CODEC_ASCII_ENCODE_ERROR  = "'ascii' codec can't encode character"
+	CODEC_LATIN1_ENCODE_ERROR = "'latin-1' codec can't encode character"
+	CODEC_UNDERSCORE_DASH     = "_-"
+	CODEC_EMPTY_STRING        = ""
+	CODEC_SINGLE_QUOTE        = "'"
+)
+
+// internal/object/exceptions.go
+const (
+	OSERROR_ERRNO_ATTR    = "errno"
+	OSERROR_STRERROR_ATTR = "strerror"
+	OSERROR_FILENAME_ATTR = "filename"
+	OSERROR_ERRNO_PREFIX  = "[Errno "
+	OSERROR_ERRNO_SUFFIX  = "]"
+	OSERROR_FILENAME_SEP  = ": '"
+	OSERROR_SINGLE_QUOTE  = "'"
+	OSERROR_SPACE         = " "
+)
+
+// internal/object/float_format.go
+const (
+	FLOAT_NAN      = "nan"
+	FLOAT_INF      = "inf"
+	FLOAT_NEG_INF  = "-inf"
+	FLOAT_NEG_ZERO = "-0.0"
+	FLOAT_ZERO     = "0.0"
+	FLOAT_DOT      = "."
+	FLOAT_DOT_ZERO = ".0"
+)
+
+// internal/object/helpers.go
+const (
+	OBJECT_QUALIFIED_NAME_FORMAT = "%s.%s"
+)
+
+// internal/object/dictionary_object.go
+const (
+	DICT_SETDEFAULT_METHOD_NAME = "setdefault"
+	DICT_POP_METHOD_NAME        = "pop"
+	DICT_POPITEM_METHOD_NAME    = "popitem"
+	DICT_CLEAR_METHOD_NAME      = "clear"
+	DICT_COPY_METHOD_NAME       = "copy"
+)
