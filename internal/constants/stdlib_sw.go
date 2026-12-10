@@ -17,7 +17,7 @@ const (
 	SYS_EXIT_KEY             = "exit"
 	SYS_PLATFORM_KEY         = "platform"
 	SYS_EXIT_ARG_COUNT_ERROR = "sys.exit() takes at most 1 argument (%d given)"
-	SYS_EXIT_ARG_TYPE_ERROR  = "sys.exit() argument must be an integer or None, not %s"
+	SYS_EXIT_ARG_TYPE_ERROR  = "sys.exit() argument lazima iwe nambari kamili or None, not %s"
 )
 
 // ============================================================================
@@ -76,7 +76,7 @@ const (
 	FFI_LOAD_ELF_ERR_FORMAT            = "could not load library '%s': %v (ELF error: %v)"
 	FFI_LOAD_LIB_ERR_FORMAT            = "could not load library '%s': %v \n(Original path error: %v)"
 	FFI_WINDOWS_GET_LAST_ERR_PROC      = "GetLastError"
-	FFI_WINDOWS_GET_LAST_ERR_ARG_ERROR = "get_last_error() takes no arguments"
+	FFI_WINDOWS_GET_LAST_ERR_ARG_ERROR = "get_last_error() haichukui hoja yoyote"
 	FFI_WINDOWS_GET_LAST_ERR_METHOD    = "get_last_error"
 	FFI_WINDOWS_GET_LAST_ERR_BUILTIN   = "_ffi.get_last_error"
 	FFI_WINDOWS_WINDIR_ENV             = "WINDIR"
@@ -221,7 +221,7 @@ const (
 
 	// --- Basic Errors & Messages ---
 	FFI_ERR_PREFIX                      = "FFI Error: %s"
-	FFI_SIZE_TAKES_NO_ARGS              = "Size() takes no arguments"
+	FFI_SIZE_TAKES_NO_ARGS              = "Size() haichukui hoja yoyote"
 	FFI_EXPECTED_INT                    = "expected int, got %s"
 	FFI_EXPECTED_FLOAT                  = "expected float, got %s"
 	FFI_UNSUPPORTED_PRIMITIVE_MARSHAL   = "unsupported primitive type for marshalling: %s"
@@ -285,7 +285,7 @@ const (
 
 	// --- Builtin Function Errors ---
 	FFI_MALLOC_ARG_COUNT_ERR           = "malloc() takes 1 argument"
-	FFI_SIZE_INT_ERR                   = "size must be an integer"
+	FFI_SIZE_INT_ERR                   = "size lazima iwe nambari kamili"
 	FFI_MALLOC_FAIL_ERR                = "malloc failed"
 	FFI_FREE_ARG_COUNT_ERR             = "free() takes 1 argument"
 	FFI_ARG_MUST_BE_PTR_ERR            = "arg must be a Pointer"
@@ -358,7 +358,7 @@ const (
 	FFI_ARG_VALID_FFI_TYPE_ERR       = "argument must be a valid FFI type"
 	FFI_CREATE_PTR_ARG_COUNT_ERR     = "_create_pointer_type() takes 2 arguments (pointee_type, array_size)"
 	FFI_CREATE_PTR_ARG1_ERR          = "argument 1 (pointee_type) must be an FFI type or NULL"
-	FFI_CREATE_PTR_ARG2_ERR          = "argument 2 (array_size) must be an integer"
+	FFI_CREATE_PTR_ARG2_ERR          = "argument 2 (array_size) lazima iwe nambari kamili"
 	FFI_ARRAY_SIZE_NEG_ERR           = "array_size must be non-negative"
 	FFI_CREATE_UNION_ARG_ERR         = "create_union_type() takes 2 arguments (name, fields_list)"
 	FFI_ARG1_NAME_STR_ERR            = "argument 1 (name) must be a string"

@@ -119,7 +119,7 @@ const (
 	ParserModuleNameAfterImport                                = "module name after 'import'"
 	ParserAliasIdentifierAfter_AS                              = "alias identifier after 'as'"
 	ParserFormatString                                         = "format_str"
-	ParserSyntaxErrorOperatorCannotBeUsedWithMultipleTargets   = "SyntaxError: '%s' operator cannot be used with multiple targets"
+	ParserKosa la SintaksiaOperatorCannotBeUsedWithMultipleTargets   = "Kosa la Sintaksia: '%s' operator cannot be used with multiple targets"
 )
 
 // Lambda Parser (from parser/lambda_parser.go)

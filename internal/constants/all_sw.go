@@ -190,7 +190,7 @@ const (
 
 // error strings
 const (
-	AttributeErrorColon = "AttributeErrorColon:"
+	Kosa la SifaColon = "Kosa la SifaColon:"
 	ErrorKeyword        = "Error"
 	ExceptionKeyword    = "Exception"
 )

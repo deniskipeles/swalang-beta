@@ -6,9 +6,9 @@ package constants
 const (
 	CmdInterpreterMainStdin                   = "<stdin>"
 	CmdInterpreterMainErrorReadingFile        = "Error reading file '%s': %v\n"
-	CmdInterpreterMainParserErrorsEncountered = "Parser errors encountered:"
+	CmdInterpreterMainParserErrorsEncountered = "Makosa ya mchanganuzi yametokea:"
 	CmdInterpreterMainParserErrorFormat       = "\t%s\n"
-	CmdInterpreterMainTracebackHeader         = "Traceback (most recent call last):\n"
+	CmdInterpreterMainTracebackHeader         = "Njia ya kurudi nyuma (mwito wa mwisho uliopita):\n"
 	CmdInterpreterMainFileAndLineFormat       = "  File \"%s\", line %d\n"
 	CmdInterpreterMainErrorMessageFormat      = "%s\n"
 )
@@ -22,13 +22,13 @@ const (
 	CmdInterpreterMainBootCode                = "import asyncio\nasyncio.run(main_program())\n"
 	CmdInterpreterMainAsyncCrashErr           = "Asyncio Crash: %s\n"
 	CmdInterpreterMainMainProgramNotAsyncWarn = "Found 'main_program' but it's not async. Script will exit."
-	CmdInterpreterReplWelcome                 = "Welcome to Swalang REPL!"
-	CmdInterpreterReplExitInfo                = "Enter code to evaluate, or press Ctrl+D to exit."
+	CmdInterpreterReplWelcome                 = "Karibu kwenye Swalang REPL!"
+	CmdInterpreterReplExitInfo                = "Weka msimbo wa kutathmini, au bonyeza Ctrl+D ili kutoka."
 	CmdInterpreterReplPrompt                  = "swalang>>> "
 	CmdInterpreterReplContinuationPrompt      = "swalang... "
-	CmdInterpreterReplReadErr                 = "Error reading input: %v\n"
-	CmdInterpreterReplRuntimeErr              = "Runtime Error: %s\n"
-	CmdInterpreterReplGoodbye                 = "\nGoodbye!"
+	CmdInterpreterReplReadErr                 = "Kosa kusoma ingizo: %v\n"
+	CmdInterpreterReplRuntimeErr              = "Kosa la Wakati wa Uendeshaji: %s\n"
+	CmdInterpreterReplGoodbye                 = "\nKwaheri!"
 )
 
 // cmd/vm/main.go
@@ -38,17 +38,17 @@ const (
 	CmdVMAbsolutePathWarning    = "Warning: could not determine absolute path for '%s': %v. Using directory of relative path.\n"
 	CmdVMReadFileError          = "Error reading file '%s': %v\n"
 	CmdVMCompilationFailed      = "Compilation failed:\n%s\n"
-	CmdVMRuntimeError           = "VM Runtime Error: %s\n"
+	CmdVMKosa la Wakati wa Uendeshaji           = "VM Kosa la Wakati wa Uendeshaji: %s\n"
 	CmdVMExecutionFailed        = "VM Execution Failed: %v\n"
 	CmdVMFinalStackElementLabel = "Final Stack Elem:"
-	CmdVMParserErrorsHeader     = "Parser errors encountered:"
+	CmdVMParserErrorsHeader     = "Makosa ya mchanganuzi yametokea:"
 	CmdVMParserErrorFormat      = "\t%s\n"
 )
 
 // cmd/wasm/main.go
 const (
-	CmdWasmSyntaxErrorPrefix  = "SyntaxError: "
-	CmdWasmRuntimeErrorPrefix = "RuntimeError: "
+	CmdWasmKosa la SintaksiaPrefix  = "Kosa la Sintaksia: "
+	CmdWasmKosa la Wakati wa UendeshajiPrefix = "Kosa la Wakati wa Uendeshaji: "
 	CmdWasmNewline            = "\n"
 	CmdWasmRunFunctionName    = "runSwalang"
 )
