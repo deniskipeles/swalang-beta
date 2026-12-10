@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings" // For String.join, used in error messages sometimes
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // List (Mutable Sequence, Not Hashable)

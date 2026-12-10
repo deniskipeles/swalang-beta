@@ -3,7 +3,7 @@ package object
 import (
 	"fmt"
 
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
 )
 
 const (

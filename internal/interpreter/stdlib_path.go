@@ -4,7 +4,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // GetStandardLibraryPath returns the path to the standard library

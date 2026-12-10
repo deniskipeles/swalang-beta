@@ -1,9 +1,9 @@
 package interpreter
 
 import (
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 func evalSliceExpression(node *ast.SliceExpression, ctx *InterpreterContext) object.Object {

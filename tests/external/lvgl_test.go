@@ -6,7 +6,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 func TestLVGLInputLayoutAndEvents(t *testing.T) {

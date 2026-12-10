@@ -5,9 +5,9 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/parser"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/parser"
 )
 
 type Document struct {

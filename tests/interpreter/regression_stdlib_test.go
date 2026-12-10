@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 func useRepositoryStdlib(t *testing.T) {

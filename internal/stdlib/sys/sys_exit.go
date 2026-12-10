@@ -1,10 +1,10 @@
-package pysys
+package sys
 
 import (
 	"os"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // pyExitFn implements the sys.exit([code]) function
@@ -21,7 +21,7 @@ func pyExitFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 		// Try to interpret the argument as an integer status code
 		codeArg := args[0]
 		if codeInt, ok := codeArg.(*object.Integer); ok {
-			exitCode = int(codeInt.Value) // Convert PyLearn int to Go int
+			exitCode = int(codeInt.Value) // Convert Swalang int to Go int
 		} else if codeArg != object.NULL { // Allow sys.exit(None) -> sys.exit(0)
 			// Python prints the argument to stderr and exits with 1 if it's not None or int
 			// For simplicity, let's just raise a TypeError
@@ -38,6 +38,6 @@ func pyExitFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	return object.NULL
 }
 
-// Exit is the Pylearn Builtin object for sys.exit
+// Exit is the Swalang Builtin object for sys.exit
 // Signature now matches object.BuiltinFunction
 var Exit = &object.Builtin{Fn: pyExitFn}

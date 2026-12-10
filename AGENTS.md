@@ -63,7 +63,7 @@ Commit and push all completed changes.
 - `modules/orm/` is a pure-Swalang ORM backed by `sqlite` (models, typed
   fields, foreign keys, query sets, filters, transactions).
 - Module tests live in `tests/external/{bliss,orm}_module_test.go` and
-  `tests/vm/modules_test.go`. The VM tests set `PYLEARNPATH` to the project
+  `tests/vm/modules_test.go`. The VM tests set `SWALANGPATH` to the project
   `modules/` directory.
 - Keep these modules compatible with both the interpreter and the VM:
   - Do not use scientific-notation literals (`1e-9`); the lexer does not

@@ -5,12 +5,12 @@ package vm_test
 import (
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/interpreter"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/vm"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/interpreter"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/vm"
 )
 
 const factorialBenchmarkSource = `def factorial(n):

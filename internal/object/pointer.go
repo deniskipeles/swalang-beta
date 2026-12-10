@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 type Pointer struct {

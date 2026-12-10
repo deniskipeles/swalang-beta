@@ -1,8 +1,8 @@
 package vm
 
 import (
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 type defaultExprValue struct {

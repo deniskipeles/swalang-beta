@@ -1,8 +1,8 @@
-// pylearn/internal/object/generator_object.go
+// swalang/internal/object/generator_object.go
 package object
 
 import (
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 const GENERATOR_OBJ ObjectType = constants.OBJECT_GENERATOR_TYPE

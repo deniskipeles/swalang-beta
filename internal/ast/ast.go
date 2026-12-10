@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
-	"github.com/deniskipeles/pylearn/internal/lexer"     // Import the lexer package to use token definitions
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/lexer"     // Import the lexer package to use token definitions
 )
 
 // --- Interfaces ---

@@ -6,11 +6,11 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 type memberInfo struct {

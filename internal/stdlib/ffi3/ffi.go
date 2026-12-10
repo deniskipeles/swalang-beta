@@ -17,9 +17,9 @@ import (
 	"unicode/utf16"
 	"unsafe"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/stdlib/platform"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/stdlib/platform"
 )
 
 // =============================================================================
@@ -55,7 +55,7 @@ type FFIType interface {
 	GetFFIType() *C.ffi_type
 	Size() uintptr
 	Alignment() uintptr
-	ToC(pylearnValue object.Object, dest unsafe.Pointer) (func(), error)
+	ToC(swalangValue object.Object, dest unsafe.Pointer) (func(), error)
 	FromC(src unsafe.Pointer) (object.Object, error)
 }
 
@@ -1099,16 +1099,16 @@ func (l *Library) DefineFunction(name string, retType FFIType, argTypes []FFITyp
 	return fn, nil
 }
 
-func (f *Function) Call(pylearnArgs ...object.Object) (object.Object, error) {
+func (f *Function) Call(swalangArgs ...object.Object) (object.Object, error) {
 	if f.IsVariadic {
-		return f.callVariadic(pylearnArgs...)
+		return f.callVariadic(swalangArgs...)
 	}
-	return f.callFixed(pylearnArgs...)
+	return f.callFixed(swalangArgs...)
 }
 
-func (f *Function) callFixed(pylearnArgs ...object.Object) (object.Object, error) {
-	if len(pylearnArgs) != len(f.ArgTypes) {
-		return nil, &FFIError{Code: ErrArgCount, Message: fmt.Sprintf(constants.FFI_ARITY_MISMATCH_ERR, f.Name, len(f.ArgTypes), len(pylearnArgs))}
+func (f *Function) callFixed(swalangArgs ...object.Object) (object.Object, error) {
+	if len(swalangArgs) != len(f.ArgTypes) {
+		return nil, &FFIError{Code: ErrArgCount, Message: fmt.Sprintf(constants.FFI_ARITY_MISMATCH_ERR, f.Name, len(f.ArgTypes), len(swalangArgs))}
 	}
 
 	numArgs := len(f.ArgTypes)
@@ -1146,7 +1146,7 @@ func (f *Function) callFixed(pylearnArgs ...object.Object) (object.Object, error
 			}
 			cArgsValues[i] = argMemory
 
-			cleanup, err := argType.ToC(pylearnArgs[i], argMemory)
+			cleanup, err := argType.ToC(swalangArgs[i], argMemory)
 			if err != nil {
 				return nil, &FFIError{Code: ErrArgMarshal, Message: fmt.Sprintf(constants.FFI_CONVERT_ARG_ERR, i, err)}
 			}
@@ -1170,25 +1170,25 @@ func (f *Function) callFixed(pylearnArgs ...object.Object) (object.Object, error
 	defer C.free(cRetValPtr)
 
 	cFuncPtr := (C.void_fn)(unsafe.Pointer(f.ptr))
-	C.pylearn_ffi_call_shim(&f.cif, cFuncPtr, cRetValPtr, cArgsPtrsStart)
+	C.swalang_ffi_call_shim(&f.cif, cFuncPtr, cRetValPtr, cArgsPtrsStart)
 
 	if f.ReturnType == nil {
 		return object.NULL, nil
 	}
-	pylearnResult, err := f.ReturnType.FromC(cRetValPtr)
+	swalangResult, err := f.ReturnType.FromC(cRetValPtr)
 	if err != nil {
 		return nil, &FFIError{Code: ErrRetUnmarshal, Message: fmt.Sprintf(constants.FFI_CONVERT_RET_ERR, err)}
 	}
 
-	return pylearnResult, nil
+	return swalangResult, nil
 }
 
-func (f *Function) callVariadic(pylearnArgs ...object.Object) (object.Object, error) {
-	if len(pylearnArgs) < f.FixedArgCount {
-		return nil, &FFIError{Code: ErrArgCount, Message: fmt.Sprintf(constants.FFI_VARIADIC_ARITY_ERR, f.Name, f.FixedArgCount, len(pylearnArgs))}
+func (f *Function) callVariadic(swalangArgs ...object.Object) (object.Object, error) {
+	if len(swalangArgs) < f.FixedArgCount {
+		return nil, &FFIError{Code: ErrArgCount, Message: fmt.Sprintf(constants.FFI_VARIADIC_ARITY_ERR, f.Name, f.FixedArgCount, len(swalangArgs))}
 	}
 
-	totalArgs := len(pylearnArgs)
+	totalArgs := len(swalangArgs)
 	var localCif C.ffi_cif
 
 	var cRetType *C.ffi_type
@@ -1201,7 +1201,7 @@ func (f *Function) callVariadic(pylearnArgs ...object.Object) (object.Object, er
 	allArgTypes := make([]FFIType, totalArgs)
 	copy(allArgTypes, f.ArgTypes)
 	for i := f.FixedArgCount; i < totalArgs; i++ {
-		switch arg := pylearnArgs[i].(type) {
+		switch arg := swalangArgs[i].(type) {
 		case *object.Integer:
 			allArgTypes[i] = C_INT64
 		case *object.Float:
@@ -1272,7 +1272,7 @@ func (f *Function) callVariadic(pylearnArgs ...object.Object) (object.Object, er
 			}
 			cArgsValues[i] = argMemory
 
-			cleanup, err := argType.ToC(pylearnArgs[i], argMemory)
+			cleanup, err := argType.ToC(swalangArgs[i], argMemory)
 			if err != nil {
 				return nil, &FFIError{Code: ErrArgMarshal, Message: fmt.Sprintf(constants.FFI_CONVERT_ARG_ERR, i, err)}
 			}
@@ -1296,17 +1296,17 @@ func (f *Function) callVariadic(pylearnArgs ...object.Object) (object.Object, er
 	defer C.free(cRetValPtr)
 
 	cFuncPtr := (C.void_fn)(unsafe.Pointer(f.ptr))
-	C.pylearn_ffi_call_shim(&localCif, cFuncPtr, cRetValPtr, cArgsPtrsStart)
+	C.swalang_ffi_call_shim(&localCif, cFuncPtr, cRetValPtr, cArgsPtrsStart)
 
 	if f.ReturnType == nil {
 		return object.NULL, nil
 	}
-	pylearnResult, err := f.ReturnType.FromC(cRetValPtr)
+	swalangResult, err := f.ReturnType.FromC(cRetValPtr)
 	if err != nil {
 		return nil, &FFIError{Code: ErrRetUnmarshal, Message: fmt.Sprintf(constants.FFI_CONVERT_RET_ERR, err)}
 	}
 
-	return pylearnResult, nil
+	return swalangResult, nil
 }
 
 type Pointer struct {
@@ -1552,7 +1552,7 @@ func SetGlobalExecutionContext(ctx object.ExecutionContext) {
 
 type Callback struct {
 	object.Object
-	pylearnFunc  object.Object
+	swalangFunc  object.Object
 	execCtx      object.ExecutionContext
 	cif          C.ffi_cif
 	cArgTypesPtr **C.ffi_type
@@ -1572,7 +1572,7 @@ func (cb *Callback) GetObjectAttribute(ctx object.ExecutionContext, name string)
 
 func (cb *Callback) Type() object.ObjectType { return constants.FFI_CALLBACK_TYPE_NAME }
 func (cb *Callback) Inspect() string {
-	return fmt.Sprintf(constants.FFI_CALLBACK_INSPECT, cb.pylearnFunc.Inspect())
+	return fmt.Sprintf(constants.FFI_CALLBACK_INSPECT, cb.swalangFunc.Inspect())
 }
 func (cb *Callback) GetPointer() *Pointer    { return &Pointer{Address: cb.codePtr, PtrType: C_VOID_P} }
 func (cb *Callback) GetFFIType() *C.ffi_type { return &C.ffi_type_pointer }
@@ -1587,12 +1587,12 @@ func (cb *Callback) FromC(src unsafe.Pointer) (object.Object, error) {
 	return nil, fmt.Errorf(constants.FFI_CONVERT_C_PTR_TO_CB_ERR)
 }
 
-func NewCallback(pylearnFunc object.Object, retType FFIType, argTypes []FFIType, ctx object.ExecutionContext) (*Callback, error) {
+func NewCallback(swalangFunc object.Object, retType FFIType, argTypes []FFIType, ctx object.ExecutionContext) (*Callback, error) {
 	if ctx == nil {
 		return nil, fmt.Errorf(constants.FFI_EXEC_CTX_NIL_CB_ERR)
 	}
 	cb := &Callback{
-		pylearnFunc: pylearnFunc,
+		swalangFunc: swalangFunc,
 		argTypes:    argTypes,
 		retType:     retType,
 		execCtx:     ctx,
@@ -1673,26 +1673,26 @@ func goCallbackHandler(cif *C.ffi_cif, ret unsafe.Pointer, args unsafe.Pointer, 
 	}
 
 	numArgs := int(cif.nargs)
-	pylearnArgs := make([]object.Object, numArgs)
+	swalangArgs := make([]object.Object, numArgs)
 	cArgsArray := (*[1 << 30]unsafe.Pointer)(args)
 	for i := 0; i < numArgs; i++ {
-		pylearnObj, err := cb.argTypes[i].FromC(cArgsArray[i])
+		swalangObj, err := cb.argTypes[i].FromC(cArgsArray[i])
 		if err != nil {
 			fmt.Fprintf(os.Stderr, constants.FFI_UNMARSHAL_CB_ARG_ERR, i, err)
-			pylearnArgs[i] = object.NULL
+			swalangArgs[i] = object.NULL
 		} else {
-			pylearnArgs[i] = pylearnObj
+			swalangArgs[i] = swalangObj
 		}
 	}
 
-	resultObj := cb.execCtx.Execute(cb.pylearnFunc, pylearnArgs...)
+	resultObj := cb.execCtx.Execute(cb.swalangFunc, swalangArgs...)
 
 	if object.IsError(resultObj) {
 		fmt.Fprintln(os.Stderr, constants.FFI_UNHANDLED_EXC_CB_HEADER)
 		if err, ok := resultObj.(*object.Error); ok {
 			funcName := constants.FFI_UNKNOWN_FUNC_NAME
-			if cb.pylearnFunc != nil {
-				funcName = cb.pylearnFunc.Inspect()
+			if cb.swalangFunc != nil {
+				funcName = cb.swalangFunc.Inspect()
 			}
 			fmt.Fprintf(os.Stderr, constants.FFI_CB_TRACEBACK_FILE_FMT, funcName)
 			fmt.Fprintf(os.Stderr, constants.FFI_CB_EXC_FMT, err.ErrorClass.Name, err.Message)
@@ -1801,8 +1801,8 @@ func pyCreateCallback(ctx object.ExecutionContext, args ...object.Object) object
 	if len(args) != 3 {
 		return object.NewError(constants.TypeError, constants.FFI_CALLBACK_ARG_COUNT_ERR)
 	}
-	pylearnFunc := args[0]
-	if !object.IsCallable(pylearnFunc) {
+	swalangFunc := args[0]
+	if !object.IsCallable(swalangFunc) {
 		return object.NewError(constants.TypeError, constants.FFI_CB_ARG1_NOT_CALLABLE_ERR)
 	}
 	var retType FFIType
@@ -1825,7 +1825,7 @@ func pyCreateCallback(ctx object.ExecutionContext, args ...object.Object) object
 			return object.NewError(constants.TypeError, constants.FFI_CB_ARGTYPE_INVALID_ERR)
 		}
 	}
-	cb, err := NewCallback(pylearnFunc, retType, argTypes, ctx)
+	cb, err := NewCallback(swalangFunc, retType, argTypes, ctx)
 	if err != nil {
 		return object.NewError(constants.FFI_ERROR_CLASS_NAME, err.Error())
 	}

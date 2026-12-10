@@ -3,19 +3,19 @@ package interpreter
 import (
 	"time"
 
-	"github.com/deniskipeles/pylearn/internal/asyncruntime"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/asyncruntime"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
-var PylearnAsyncRuntime *asyncruntime.Runtime
+var SwalangAsyncRuntime *asyncruntime.Runtime
 
 func InitAsyncRuntime() { // Call this from your main_interpreter.go or similar setup spot
-	if PylearnAsyncRuntime == nil {
-		PylearnAsyncRuntime = asyncruntime.NewRuntime()
+	if SwalangAsyncRuntime == nil {
+		SwalangAsyncRuntime = asyncruntime.NewRuntime()
 
-		// Example: Register a Pylearn built-in that uses the async runtime
-		// This would allow Pylearn code to do: result = await async_builtins.sleep(1)
+		// Example: Register a Swalang built-in that uses the async runtime
+		// This would allow Swalang code to do: result = await async_builtins.sleep(1)
 		asyncBuiltinsEnv := object.NewEnvironment()
 		asyncBuiltinsEnv.Set(constants.BuiltinsSleepFuncName, &object.Builtin{
 			Name: constants.BuiltinsAsyncBuiltinsSleepFuncName,
@@ -28,7 +28,7 @@ func InitAsyncRuntime() { // Call this from your main_interpreter.go or similar 
 					return object.NewError(constants.TypeError, constants.InterpreterAsyncSetupSleepDurationTypeError)
 				}
 				seconds := time.Duration(durationObj.Value) * time.Second
-				goAsyncResult := PylearnAsyncRuntime.Sleep(seconds) // Uses your Go runtime's Sleep
+				goAsyncResult := SwalangAsyncRuntime.Sleep(seconds) // Uses your Go runtime's Sleep
 				return &object.AsyncResultWrapper{GoAsyncResult: goAsyncResult}
 			},
 		})

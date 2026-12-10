@@ -8,7 +8,7 @@ zip archive::
     swalang -m install https://github.com/user/my_module
     swalang -m install my_module
 
-Installed modules live in ``modules/`` and are recorded in ``pylearn.lock``.
+Installed modules live in ``modules/`` and are recorded in ``swalang.lock``.
 ``swalang get URL`` is kept as a compatibility alias for
 ``swalang -m install URL``.
 """
@@ -19,7 +19,7 @@ import json
 import time
 
 MODULES_DIR = "modules"
-LOCKFILE = "pylearn.lock"
+LOCKFILE = "swalang.lock"
 
 
 class InstallError(Exception):
@@ -483,7 +483,7 @@ def _stage_url(url, name):
 
 
 def _registry_setting():
-    for key in ["SWALANG_MODULE_REGISTRY", "PYLEARN_MODULE_REGISTRY", "SWALANG_PACKAGE_REGISTRY", "PYLEARN_PACKAGE_REGISTRY"]:
+    for key in ["SWALANG_MODULE_REGISTRY", "SWALANG_PACKAGE_REGISTRY"]:
         value = os.getenv(key, "")
         if value != "":
             return _strip_trailing_slash(value)
@@ -598,7 +598,7 @@ def uninstall(name):
 
 
 def installed_packages():
-    """Return the package entries recorded in ``pylearn.lock``."""
+    """Return the package entries recorded in ``swalang.lock``."""
     return _load_lock().get("packages", [])
 
 

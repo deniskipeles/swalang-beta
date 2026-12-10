@@ -9,9 +9,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/stdlib/platform"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/stdlib/platform"
 )
 
 var libManager = platform.GetManager()

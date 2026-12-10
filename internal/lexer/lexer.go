@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
 )
 
 // Lexer struct - No changes needed here

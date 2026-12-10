@@ -5,10 +5,10 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // All functions now correctly receive and pass the *InterpreterContext.
@@ -997,7 +997,7 @@ func evalDotExpression(node *ast.DotExpression, ctx *InterpreterContext) object.
 		}
 	}
 
-	// --- Fallback to __getattr__ for Pylearn instances ---
+	// --- Fallback to __getattr__ for Swalang instances ---
 	// In Python, __getattr__ is only called if the attribute is not found through normal mechanisms.
 	if inst, isInst := left.(*object.Instance); isInst && inst.Class != nil {
 		var getattrDunderObj object.Object

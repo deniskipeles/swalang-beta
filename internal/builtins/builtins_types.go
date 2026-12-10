@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer" // For token info
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer" // For token info
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- type ---

@@ -4,10 +4,10 @@ package vm
 import (
 	"fmt"
 
-	consts "github.com/deniskipeles/pylearn/internal/constants"
+	consts "github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/object" // Import the base object package
-	// "github.com/deniskipeles/pylearn/internal/code" // VM objects might need code access
+	"github.com/deniskipeles/swalang/internal/object" // Import the base object package
+	// "github.com/deniskipeles/swalang/internal/code" // VM objects might need code access
 )
 
 // Define VM-specific object types (can reuse names if distinct package)

@@ -3,7 +3,7 @@ package lexer
 import (
 	"fmt"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // TokenType remains the same...
@@ -74,7 +74,7 @@ const (
 	NOT_EQ      TokenType = "!="
 	LT_EQ       TokenType = "<="
 	GT_EQ       TokenType = ">="
-	IS          TokenType = constants.LexerTokenTypeIs // is operator 
+	IS          TokenType = constants.LexerTokenTypeIs    // is operator
 	IS_NOT      TokenType = constants.LexerTokenTypeIsNot // is not operator
 	NOT_IN      TokenType = constants.LexerTokenTypeNotIn // not in operator
 	BITWISE_AND TokenType = "&"
@@ -115,9 +115,9 @@ const (
 	NIL      TokenType = constants.LexerTokenTypeNil      // None
 	BREAK    TokenType = constants.LexerTokenTypeBreak    // break
 	CONTINUE TokenType = constants.LexerTokenTypeContinue // continue
-	CLASS    TokenType = constants.LexerTokenTypeClass // class
-	PASS     TokenType = constants.LexerTokenTypePass // pass
-	IMPORT   TokenType = constants.LexerTokenTypeImport // import
+	CLASS    TokenType = constants.LexerTokenTypeClass    // class
+	PASS     TokenType = constants.LexerTokenTypePass     // pass
+	IMPORT   TokenType = constants.LexerTokenTypeImport   // import
 	FROM     TokenType = constants.LexerTokenTypeFrom
 	AS       TokenType = constants.LexerTokenTypeAs
 	TRY      TokenType = constants.LexerTokenTypeTry
@@ -128,9 +128,9 @@ const (
 	GLOBAL   TokenType = constants.LexerTokenTypeGlobal
 	// NONLOCAL TokenType = "NONLOCAL"
 
-	COMMENT TokenType =  constants.LexerTokenTypeComment
-	ASYNC   TokenType =  constants.LexerTokenTypeAsync
-	AWAIT   TokenType =  constants.LexerTokenTypeAwait
+	COMMENT TokenType = constants.LexerTokenTypeComment
+	ASYNC   TokenType = constants.LexerTokenTypeAsync
+	AWAIT   TokenType = constants.LexerTokenTypeAwait
 	YIELD   TokenType = constants.LexerTokenTypeYield
 	WITH    TokenType = constants.LexerTokenTypeWith
 	ASSERT  TokenType = constants.LexerTokenTypeAssert

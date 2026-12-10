@@ -180,4 +180,4 @@ Here is the reference table mapping the remaining standard Python built-in funct
 | `super` | `bora` | Returns a proxy object delegating method calls to parent or sibling classes in the MRO. |
 | `staticmethod` | `mbinu_tuli` | Class decorator that converts a method into a static method (no implicit first argument). |
 | `classmethod` | `mbinu_aina` | Class decorator that converts a method into a class method (passes class as implicit first argument). |
-| `object` | `kitu` | The fundamental base class from which all Swalang/Pylearn classes inherit. |
+| `object` | `kitu` | The fundamental base class from which all Swalang classes inherit. |

@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 func main() {

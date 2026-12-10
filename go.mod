@@ -1,4 +1,4 @@
-module github.com/deniskipeles/pylearn
+module github.com/deniskipeles/swalang
 
 go 1.23.0
 

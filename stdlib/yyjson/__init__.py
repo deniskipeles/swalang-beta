@@ -1,5 +1,5 @@
 """
-A blazing fast Pylearn wrapper for the yyjson library using the FFI.
+A blazing fast Swalang wrapper for the yyjson library using the FFI.
 Reads JSON structs directly from memory offsets for maximum performance.
 """
 

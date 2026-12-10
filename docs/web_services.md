@@ -12,7 +12,7 @@ For consuming external APIs, the `http` module provides a simple, high-level int
 import http
 
 try:
-    response = http.get("https://api.github.com/repos/deniskipeles/pylearn")
+    response = http.get("https://api.github.com/repos/deniskipeles/swalang")
     print(format_str("Status: {response.status_code}"))
 
     # Parse JSON automatically

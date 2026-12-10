@@ -19,7 +19,7 @@ ffi_closure* new_closure(void** code_loc) {
 }
 
 // Definition for our ffi_call wrapper. It now accepts a void* and casts it internally.
-void pylearn_ffi_call_shim(ffi_cif* cif, void (*fn)(void), void* rvalue, void* avalue) {
+void swalang_ffi_call_shim(ffi_cif* cif, void (*fn)(void), void* rvalue, void* avalue) {
     ffi_call(cif, fn, rvalue, (void**)avalue);
 }
 */

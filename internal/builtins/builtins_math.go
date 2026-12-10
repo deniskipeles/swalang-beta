@@ -5,8 +5,8 @@ import (
 	"math/big" // For potentially large pow results
 	"strconv"  // For bin/oct/hex
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- abs() ---
@@ -617,7 +617,7 @@ func pyHashFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 		return object.NewError(constants.TypeError, constants.BuiltinsMathFailedToHashObject, err)
 	}
 
-	// Return the hash value as a Pylearn Integer
+	// Return the hash value as a Swalang Integer
 	// Python's hash() can return negative; HashKey uses uint64. Cast carefully.
 	return &object.Integer{Value: int64(hashKeyVal.Value)}
 }

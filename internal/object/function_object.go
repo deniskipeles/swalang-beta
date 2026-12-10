@@ -6,9 +6,9 @@ import (
 	"reflect" // Needed for hashing functions/classes by identity
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/asyncruntime"
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/asyncruntime"
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
 )
 
 // FunctionParameter holds the name and *evaluated* default value for a function parameter.

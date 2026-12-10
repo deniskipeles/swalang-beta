@@ -11,7 +11,7 @@ Swalang is a simplified, Python-like programming language designed for both educ
 
 ## Project History
 
-Originally conceived as "Pylearn," the project evolved into Swalang to better reflect its identity as a versatile scripting language. While it borrows heavily from Python's design, it is an independent implementation optimized for its specific goals of FFI and UI development.
+The project evolved from an earlier prototype into Swalang to better reflect its identity as a versatile scripting language. While it borrows heavily from Python's design, it is an independent implementation optimized for its specific goals of FFI and UI development.
 
 ## Core Components
 

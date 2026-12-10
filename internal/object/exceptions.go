@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // Error (Base Error Type)
@@ -18,7 +18,7 @@ type ExceptionArgsAccessor interface {
 type Error struct {
 	Message      string
 	Line, Column int
-	ErrorClass   *Class // The Pylearn class of the error (e.g., TypeError, ValueError)
+	ErrorClass   *Class // The Swalang class of the error (e.g., TypeError, ValueError)
 	Instance     *Instance
 }
 

@@ -1,5 +1,5 @@
 """
-Full LVGL v9 wrapper for Pylearn/Swalang.
+Full LVGL v9 wrapper for Swalang.
 Covers: Core, Display, Input, Style, Animation, Timer, Layout,
         and all major widgets.
 """

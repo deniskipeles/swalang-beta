@@ -1,5 +1,5 @@
 """
-Full SDL2 wrapper for Swalang/Pylearn.
+Full SDL2 wrapper for Swalang.
 
 Subsystems covered:
   Core · Window · Renderer · Surface · Texture · Events · Keyboard ·

@@ -3,9 +3,9 @@ package vm
 import (
 	"fmt"
 
-	consts "github.com/deniskipeles/pylearn/internal/constants"
+	consts "github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // newGeneratorVM creates an isolated execution context for a generator. It

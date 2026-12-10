@@ -1,5 +1,5 @@
-// pylearn/internal/interpreter/modules.go
-// pylearn/internal/interpreter/modules.go
+// swalang/internal/interpreter/modules.go
+// swalang/internal/interpreter/modules.go
 
 package interpreter
 
@@ -12,12 +12,12 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
 )
 
 // --- NEW HELPER: findProjectRoot ---
@@ -62,7 +62,7 @@ func getPluginSearchPaths() []string {
 		paths = append(paths, filepath.Join(projectRoot, constants.PluginsDirectory))
 	}
 
-	// 3. A user-specific directory (e.g., ~/.pylearn/plugins)
+	// 3. A user-specific directory (e.g., ~/.swalang/plugins)
 	if home, err := os.UserHomeDir(); err == nil {
 		paths = append(paths, filepath.Join(home, constants.DOT_OurLanguageDirectory, constants.PluginsDirectory))
 	}
@@ -300,7 +300,7 @@ func loadModuleByName(moduleName string, tokenForError lexer.Token, ctx *Interpr
 		return nativeMod
 	}
 
-	// Step 4: If still not found, proceed with searching for a Pylearn (.py) file.
+	// Step 4: If still not found, proceed with searching for a Swalang (.py) file.
 	// This logic remains the same as before.
 	searchPaths := getModuleSearchPaths()
 	// // First check for native modules
@@ -309,7 +309,7 @@ func loadModuleByName(moduleName string, tokenForError lexer.Token, ctx *Interpr
 	// 	return nativeMod
 	// }
 
-	// // Define search paths for Pylearn modules
+	// // Define search paths for Swalang modules
 	// searchPaths := getModuleSearchPaths()
 
 	// Search for the module file in the defined paths

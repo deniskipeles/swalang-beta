@@ -1,5 +1,5 @@
 """
-Full Nuklear immediate-mode GUI wrapper for Swalang/Pylearn.
+Full Nuklear immediate-mode GUI wrapper for Swalang.
 
 Build requirements — nuklear_impl.c must define before including nuklear.h:
     #define NK_INCLUDE_DEFAULT_ALLOCATOR

@@ -1,9 +1,9 @@
 package parser
 
 import (
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
-	"github.com/deniskipeles/pylearn/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/lexer"
 )
 
 // parseLambdaLiteral parses a lambda expression: lambda <params>: <expression>

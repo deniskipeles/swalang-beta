@@ -1,9 +1,9 @@
-package pysys
+package sys
 
 import (
 	"runtime" // Go package to get OS info
 
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // Platform holds the OS identifier string (e.g., "linux", "darwin", "windows")

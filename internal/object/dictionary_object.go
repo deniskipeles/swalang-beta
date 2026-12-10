@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // Dict (Mutable Mapping, Not Hashable)
@@ -72,7 +72,7 @@ func (d *Dict) Inspect() string {
 }
 
 // Get is a Go helper method to retrieve a value from the dictionary using a Go string key.
-// It returns the Pylearn object and a boolean indicating if the key was found.
+// It returns the Swalang object and a boolean indicating if the key was found.
 func (d *Dict) Get(key string) (Object, bool) {
 	hashKey, err := (&String{Value: key}).HashKey()
 	if err != nil {
@@ -133,7 +133,7 @@ func pyDictGetFn(ctx ExecutionContext, args ...Object) Object {
 
 	keyToGet := args[1]
 	// Declare defaultValue as object.Object
-	var defaultValue Object = NULL // Initialize with Pylearn's NULL
+	var defaultValue Object = NULL // Initialize with Swalang's NULL
 	if numScriptArgs == 2 {        // Check using numScriptArgs
 		defaultValue = args[2] // This is now a valid assignment
 	}

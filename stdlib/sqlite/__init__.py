@@ -1,7 +1,7 @@
-# pylearn/stdlib/sqlite.py
+# swalang/stdlib/sqlite.py
 
 """
-A Pylearn wrapper for the SQLite3 C library, built using the Pylearn FFI.
+A Swalang wrapper for the SQLite3 C library, built using the Swalang FFI.
 This provides a Python-compatible DB-API 2.0 interface.
 """
 

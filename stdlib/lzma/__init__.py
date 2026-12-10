@@ -1,8 +1,8 @@
-# pylearn/stdlib/lzma.py
+# swalang/stdlib/lzma.py
 
 """
-A Pylearn wrapper for the liblzma compression library (XZ Utils),
-built using the Pylearn FFI. This module provides functions to compress
+A Swalang wrapper for the liblzma compression library (XZ Utils),
+built using the Swalang FFI. This module provides functions to compress
 and decompress data using the LZMA and XZ formats.
 """
 
@@ -123,7 +123,7 @@ if LZMA_AVAILABLE:
     )
 
 # ==============================================================================
-#  High-Level Pylearn API
+#  High-Level Swalang API
 # ==============================================================================
 
 def compress(data, preset=PRESET_DEFAULT, check=CHECK_CRC64):

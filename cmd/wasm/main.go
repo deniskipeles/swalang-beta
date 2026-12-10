@@ -7,13 +7,13 @@ import (
 	"strings"
 	"syscall/js"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/interpreter"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/interpreter"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 
 func run(this js.Value, args []js.Value) any {
@@ -24,7 +24,7 @@ func run(this js.Value, args []js.Value) any {
 	argvList := &object.List{Elements: []object.Object{
 		&object.String{Value: filename},
 	}}
-	pysys.InitializeSysModule(argvList)
+	sys.InitializeSysModule(argvList)
 	interpreter.SetCurrentScriptDir(filename)
 
 	l := lexer.New(source)

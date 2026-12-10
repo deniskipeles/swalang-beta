@@ -1,4 +1,4 @@
-// pylearn/internal/interpreter/dynamic_loader.go
+// swalang/internal/interpreter/dynamic_loader.go
 
 package interpreter
 
@@ -8,15 +8,15 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
 )
 
-// pyLoadModuleFromPathFn implements pylearn_importlib.load_module_from_path(path_string)
-// It will be called from Pylearn code.
+// pyLoadModuleFromPathFn implements swalang_importlib.load_module_from_path(path_string)
+// It will be called from Swalang code.
 func pyLoadModuleFromPathFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) != 1 {
 		return object.NewError(constants.TypeError, constants.InterpreterDynamicLoaderLoadModulePathArgCountError, len(args))

@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/lexer"
 )
 
 var parserErrorPosition = regexp.MustCompile(`line[ =](\d+)[:,](\d+)`)

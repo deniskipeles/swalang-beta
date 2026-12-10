@@ -9,11 +9,11 @@ import (
 	"strings"
 	"sync" // Maybe needed if importer becomes concurrent later
 
-	consts "github.com/deniskipeles/pylearn/internal/constants"
+	consts "github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/lexer"  // Needs lexer
-	"github.com/deniskipeles/pylearn/internal/object" // Needs object types
-	"github.com/deniskipeles/pylearn/internal/parser" // Needs parser
+	"github.com/deniskipeles/swalang/internal/lexer"  // Needs lexer
+	"github.com/deniskipeles/swalang/internal/object" // Needs object types
+	"github.com/deniskipeles/swalang/internal/parser" // Needs parser
 )
 
 // Define the placeholder object within the vm package if not already global in object
@@ -149,10 +149,10 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	imp.cacheLock.Lock()
 	if execErr != nil {
 		debugf("    Importer: Error executing module '%s': %v\n", moduleName, execErr)
-		pylearnErr := object.NewErrorFromGoErr(execErr) // Convert Go error to Pylearn Error
-		imp.moduleCache[absPath] = pylearnErr           // Cache the error
+		swalangErr := object.NewErrorFromGoErr(execErr) // Convert Go error to Swalang Error
+		imp.moduleCache[absPath] = swalangErr           // Cache the error
 		imp.cacheLock.Unlock()
-		return nil, pylearnErr // Propagate the Pylearn error
+		return nil, swalangErr // Propagate the Swalang error
 	}
 
 	debugf("    Importer: Successfully imported and executed '%s'. Caching.\n", moduleName)
@@ -360,10 +360,10 @@ func initializeSearchPaths(mainScriptPath string) []string {
 
 	// 2. Standard library path (relative to executable or fixed?)
 	// TODO: Determine where your standard library modules will live
-	// paths = append(paths, "/path/to/pylearn/stdlib") // Example
+	// paths = append(paths, "/path/to/swalang/stdlib") // Example
 
 	// 3. PYTHONPATH environment variable
-	pythonPath := os.Getenv("PYLEARNPATH") // Use a custom name
+	pythonPath := os.Getenv("SWALANGPATH") // Use a custom name
 	if pythonPath != "" {
 		pathEntries := filepath.SplitList(pythonPath) // Handles OS-specific separators
 		paths = append(paths, pathEntries...)

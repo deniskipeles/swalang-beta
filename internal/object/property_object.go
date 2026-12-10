@@ -5,7 +5,7 @@ package object
 import (
 	"fmt"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 const PROPERTY_OBJ ObjectType = constants.OBJECT_TYPE_PROPERTY
@@ -50,7 +50,7 @@ func (p *Property) GetObjectAttribute(ctx ExecutionContext, name string) (Object
 
 // --- Go functions for property methods (.setter, .deleter) ---
 
-// Pylearn: prop.setter(fset)
+// Swalang: prop.setter(fset)
 func pyPropertySetter(ctx ExecutionContext, args ...Object) Object {
 	if len(args) != 2 {
 		return NewError(constants.TypeError, constants.OBJECT_PROPERTY_SETTER_ARG_COUNT_ERROR)
@@ -74,7 +74,7 @@ func pyPropertySetter(ctx ExecutionContext, args ...Object) Object {
 	return newProp
 }
 
-// Pylearn: prop.deleter(fdel)
+// Swalang: prop.deleter(fdel)
 func pyPropertyDeleter(ctx ExecutionContext, args ...Object) Object {
 	if len(args) != 2 {
 		return NewError(constants.TypeError, constants.OBJECT_PROPERTY_DELETER_ARG_COUNT_ERROR)

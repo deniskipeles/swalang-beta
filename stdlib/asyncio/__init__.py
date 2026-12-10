@@ -64,7 +64,7 @@ class Task(Future):
                 self._step(result)
                 
         except StopIteration as e:
-            # FIX: In Pylearn, the return value of a generator 
+            # FIX: In Swalang, the return value of a generator 
             # is stored in the 'value' attribute of the StopIteration error instance.
             val = None
             try:

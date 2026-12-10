@@ -3,16 +3,16 @@ package object
 import (
 	"fmt"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer" // For token info
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer" // For token info
 )
 
-// GetObjectIterator tries to get an iterator object for a given Pylearn object.
+// GetObjectIterator tries to get an iterator object for a given Swalang object.
 // Follows Python's protocol: Check __iter__, then sequence types.
 // Returns the Iterator object and nil error on success.
 // Returns nil Iterator and an Error object on failure (e.g., TypeError).
 // Requires ExecutionContext to potentially call __iter__.
-func GetObjectIterator(ctx ExecutionContext, obj Object, tokenOnError lexer.Token) (Iterator, Object) { // Returns Iterator, Pylearn Error Object
+func GetObjectIterator(ctx ExecutionContext, obj Object, tokenOnError lexer.Token) (Iterator, Object) { // Returns Iterator, Swalang Error Object
 
 	// 1. Check for __iter__ method on object.Instance
 	if inst, ok := obj.(*Instance); ok && inst.Class != nil {

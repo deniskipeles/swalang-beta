@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8" // For String.__len__ if implemented explicitly, and already used in builtins.pyLenFn
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // String

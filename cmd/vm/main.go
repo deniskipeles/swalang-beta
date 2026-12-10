@@ -8,26 +8,26 @@ import (
 	"path/filepath" // <<< Ensure this is imported
 
 	// VM specific execution path
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/vm"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/vm"
 
 	// Shared object model and stdlib init side effects
-	"github.com/deniskipeles/pylearn/internal/object"
-	_ "github.com/deniskipeles/pylearn/internal/stdlib/ffi3"
-	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
+	"github.com/deniskipeles/swalang/internal/object"
+	_ "github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 
 func main() {
 	// --- Capture Command Line Arguments & Initialize Sys ---
 	goArgs := os.Args
-	pylearnArgv := make([]object.Object, len(goArgs))
+	swalangArgv := make([]object.Object, len(goArgs))
 	for i, arg := range goArgs {
-		pylearnArgv[i] = &object.String{Value: arg}
+		swalangArgv[i] = &object.String{Value: arg}
 	}
-	argvList := &object.List{Elements: pylearnArgv}
-	pysys.InitializeSysModule(argvList)
+	argvList := &object.List{Elements: swalangArgv}
+	sys.InitializeSysModule(argvList)
 
 	// --- Argument Handling ---
 	filename := ""
@@ -106,7 +106,7 @@ func main() {
 	// 4. Run VM
 	errRun := machine.Run()
 	if errRun != nil {
-		// Print the actual Pylearn error if possible
+		// Print the actual Swalang error if possible
 		if pyErr, ok := errRun.(object.Object); ok && object.IsError(pyErr) {
 			fmt.Fprintf(os.Stderr, constants.CmdVMRuntimeError, pyErr.Inspect())
 		} else {

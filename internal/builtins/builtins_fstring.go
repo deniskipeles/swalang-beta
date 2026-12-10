@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
 )
 
 func pyFormatStringFunction(ctx object.ExecutionContext, args ...object.Object) object.Object {
@@ -183,7 +183,7 @@ func pyFormatStringFunction(ctx object.ExecutionContext, args ...object.Object) 
 	return &object.String{Value: result.String()}
 }
 
-// applyFormatSpec applies a Python-style format specifier to a Pylearn object.
+// applyFormatSpec applies a Python-style format specifier to a Swalang object.
 // This is a simplified implementation supporting standard format letters.
 func applyFormatSpec(obj object.Object, spec string) (string, error) {
 	if spec == constants.EmptyString {

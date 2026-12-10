@@ -5,7 +5,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // Set (Mutable Collection, Not Hashable itself)

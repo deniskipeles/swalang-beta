@@ -8,8 +8,8 @@ import (
 	"strings"
 	"syscall" // Needed for input()
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- print ---

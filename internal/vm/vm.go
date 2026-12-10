@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	consts "github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	consts "github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // ... (Keep consts, VM Types, Frame, ExceptionHandler, VM struct) ...
@@ -1510,13 +1510,13 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		moduleObject, importErr := vm.importer.ImportModule(moduleName) // <<< Delegate
 
 		if importErr != nil {
-			// ImportModule returns Pylearn error or Go error wrapped
+			// ImportModule returns Swalang error or Go error wrapped
 			// Convert Go error if necessary
 			if _, isPyErr := importErr.(*object.Error); !isPyErr {
-				// If it's not already a Pylearn Error, wrap it
+				// If it's not already a Swalang Error, wrap it
 				execErr = object.NewErrorFromGoErr(importErr) // Use helper to wrap
 			} else {
-				execErr = importErr // It was already a Pylearn error
+				execErr = importErr // It was already a Swalang error
 			}
 		} else {
 			execErr = vm.push(moduleObject) // Push the successfully imported module
@@ -2007,7 +2007,7 @@ func (vm *VM) Run() (runErr error) {
 	// Defer panic recovery for the main run loop
 	defer func() {
 		if r := recover(); r != nil {
-			// Create a Pylearn error object from the panic
+			// Create a Swalang error object from the panic
 			runErr = object.NewError(consts.VMErrClassVMError, consts.VMErrPanicRecoveredInVMV, r)
 			vm.frameIndex = -1 // Ensure termination
 		}

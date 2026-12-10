@@ -3,7 +3,7 @@
 package constants
 
 // ============================================================================
-// Sys Module Constants (from stdlib/pysys)
+// Sys Module Constants (from stdlib/sys)
 // ============================================================================
 // These constants define the metadata, lookup keys, and error messages for the
 // built-in 'sys' module.
@@ -44,7 +44,7 @@ const (
 )
 
 // ============================================================================
-// Importlib Module Constants (from stdlib/pyimportlib)
+// Importlib Module Constants (from stdlib/importlib)
 // ============================================================================
 // Supports the dynamic import mechanism (swalang_importlib) for loading modules.
 // Translation Note: Do not alter names or paths like "swalang_importlib", as the

@@ -3,8 +3,9 @@
 package interpreter_test
 
 import (
-	"github.com/deniskipeles/pylearn/tests/helpers"
 	"testing"
+
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 func TestEvalIntegerExpression(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
-	"github.com/deniskipeles/pylearn/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/lexer"
 )
 
 // Precedence levels for operators
@@ -1701,7 +1701,7 @@ func (p *Parser) isIfStatement() bool {
 	return false
 }
 
-// in pylearn/internal/parser/parser.go
+// in swalang/internal/parser/parser.go
 
 func (p *Parser) parseFunctionParameters() ([]*ast.Parameter, *ast.Identifier, *ast.Identifier) {
 	if !p.curTokenIs(lexer.LPAREN) {
@@ -2499,7 +2499,7 @@ func (p *Parser) parseListComprehension(startToken lexer.Token, element ast.Expr
 	return lc
 }
 
-// pylearn/internal/parser/parser.go
+// swalang/internal/parser/parser.go
 
 // ============================================================================
 // CORRECTED LIST PARSING LOGIC

@@ -3,11 +3,11 @@ package interpreter
 import (
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // All functions now correctly receive and pass the *InterpreterContext.
@@ -741,7 +741,7 @@ func evalTryStatement(ts *ast.TryStatement, ctx *InterpreterContext) object.Obje
 			if matches {
 				wasHandled = true
 				if handler.Var != nil {
-					// Bind the correct Pylearn-level exception object to the variable.
+					// Bind the correct Swalang-level exception object to the variable.
 					var exceptionToBind object.Object = tryResult
 					if errWrapper, isWrapper := tryResult.(*object.Error); isWrapper {
 						exceptionToBind = object.AsExceptionInstance(errWrapper)

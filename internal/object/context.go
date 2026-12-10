@@ -5,8 +5,8 @@ import (
 	"context" // For AsyncRuntimeAPI (Go context)
 	"time"    // For AsyncRuntimeAPI
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/asyncruntime"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/asyncruntime"
 )
 
 type AsyncRuntimeAPI interface {

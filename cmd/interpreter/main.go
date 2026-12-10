@@ -7,22 +7,22 @@ import (
 	"io/ioutil"
 	"os"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/interpreter"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/stdlib/pyimportlib"
-	pysys_init "github.com/deniskipeles/pylearn/internal/stdlib/pysys"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/interpreter"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/stdlib/importlib"
+	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 
-	"github.com/deniskipeles/pylearn/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/ffi3"
 )
 
 func main() {
 	goArgs := os.Args
 
-	pyimportlib.SetLoadModuleFunc(interpreter.GetPyLoadModuleFromPathFn())
+	importlib.SetLoadModuleFunc(interpreter.GetPyLoadModuleFromPathFn())
 
 	if len(goArgs) > 1 && goArgs[1] == constants.CmdInterpreterMainGetCommand {
 		os.Exit(interpreter.RunModuleAsMain(constants.CmdInterpreterMainInstallModule, goArgs[2:]))
@@ -36,12 +36,12 @@ func main() {
 		os.Exit(interpreter.RunModuleAsMain(goArgs[2], goArgs[3:]))
 	}
 
-	pylearnArgv := make([]object.Object, len(goArgs))
+	swalangArgv := make([]object.Object, len(goArgs))
 	for i, arg := range goArgs {
-		pylearnArgv[i] = &object.String{Value: arg}
+		swalangArgv[i] = &object.String{Value: arg}
 	}
-	argvList := &object.List{Elements: pylearnArgv}
-	pysys_init.InitializeSysModule(argvList)
+	argvList := &object.List{Elements: swalangArgv}
+	sys.InitializeSysModule(argvList)
 
 	env := object.NewEnvironment()
 	for name, builtin := range builtins.Builtins {

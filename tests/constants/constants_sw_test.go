@@ -5,7 +5,7 @@ package constants_test
 import (
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 func TestSwahiliLexerKeywords(t *testing.T) {

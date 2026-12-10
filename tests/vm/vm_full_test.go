@@ -9,14 +9,14 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
-	"github.com/deniskipeles/pylearn/internal/vm"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/stdlib/sys"
+	"github.com/deniskipeles/swalang/internal/vm"
 
-	_ "github.com/deniskipeles/pylearn/internal/stdlib/ffi3"
-	_ "github.com/deniskipeles/pylearn/internal/stdlib/pyimportlib"
+	_ "github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	_ "github.com/deniskipeles/swalang/internal/stdlib/importlib"
 )
 
 func TestMain(m *testing.M) {
@@ -26,7 +26,7 @@ func TestMain(m *testing.M) {
 		os.Exit(1)
 	}
 	os.Setenv("SWALANG_STDLIB_PATH", stdlib)
-	pysys.InitializeSysModule(&object.List{Elements: []object.Object{&object.String{Value: "vm_test.py"}}})
+	sys.InitializeSysModule(&object.List{Elements: []object.Object{&object.String{Value: "vm_test.py"}}})
 	os.Exit(m.Run())
 }
 

@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"sort" // For sorting dict keys before compilation
 
-	consts "github.com/deniskipeles/pylearn/internal/constants"
+	consts "github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/builtins" // Need access to the builtins map/slice
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/builtins" // Need access to the builtins map/slice
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // CompilationScope holds the instructions and symbol information for a single scope (e.g., function body).

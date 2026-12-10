@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"reflect"
 
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
 )
 
 // Object types
@@ -92,7 +92,7 @@ func (s *Super) GetObjectAttribute(ctx ExecutionContext, name string) (Object, b
 				}
 				return desc.Function, true
 			default:
-				// If the found attribute is a regular Pylearn function, bind it to the
+				// If the found attribute is a regular Swalang function, bind it to the
 				// instance from the super() call to create a BoundMethod.
 				if regularFunc, isFunc := attrValue.(*Function); isFunc {
 					if _, isInst := s.SelfInstance.(*Instance); isInst {
@@ -273,7 +273,7 @@ func (i *Instance) GetObjectAttribute(ctx ExecutionContext, name string) (Object
 				return boundBuiltin, true
 
 			default:
-				// If it's a regular Pylearn function from the class's methods dict, bind it.
+				// If it's a regular Swalang function from the class's methods dict, bind it.
 				if regularFunc, isFunc := attrValue.(*Function); isFunc {
 					return &BoundMethod{Instance: i, Method: regularFunc}, true
 				}

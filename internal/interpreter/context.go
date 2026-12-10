@@ -1,9 +1,9 @@
 package interpreter
 
 import (
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // InterpreterContext holds the environment and other contextual information needed to evaluate code.
@@ -129,8 +129,8 @@ func (ic *InterpreterContext) GetCurrentEnvironment() *object.Environment {
 
 // GetAsyncRuntime provides access to the global async runtime.
 func (ic *InterpreterContext) GetAsyncRuntime() object.AsyncRuntimeAPI {
-	if PylearnAsyncRuntime == nil {
+	if SwalangAsyncRuntime == nil {
 		return nil
 	}
-	return PylearnAsyncRuntime
+	return SwalangAsyncRuntime
 }

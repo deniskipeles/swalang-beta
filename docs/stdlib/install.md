@@ -1,7 +1,7 @@
 # `install` — module installer
 
 The `install` module installs Swalang packages into the project's `modules/`
-directory and records them in `pylearn.lock`. It is written in plain Swalang
+directory and records them in `swalang.lock`. It is written in plain Swalang
 and is runnable as a module:
 
 ```sh

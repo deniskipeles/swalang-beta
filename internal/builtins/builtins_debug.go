@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- help() ---
@@ -36,7 +36,7 @@ func pyHelpFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 	if okGetAttr {
 		// Create a temporary String object for "__doc__" as the attribute name
 		docNameObj := object.NewString(constants.DunderDoc)
-		
+
 		docAttr := ctx.Execute(getattrBuiltin, obj, docNameObj) // Pass docNameObj
 
 		if object.IsError(docAttr) {
@@ -50,7 +50,7 @@ func pyHelpFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 				if !object.IsError(docStr) {
 					// Assuming str returns String and doc is plain string content
 					if s, isString := docStr.(*object.String); isString {
-						fmt.Println(constants.BuiltinsDebugHelpDocumentationTitle, s.Value) 
+						fmt.Println(constants.BuiltinsDebugHelpDocumentationTitle, s.Value)
 					}
 				}
 			}

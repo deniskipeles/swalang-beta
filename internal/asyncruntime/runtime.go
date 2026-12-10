@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/deniskipeles/pylearn/internal/constants" // Import the constants package
+	"github.com/deniskipeles/swalang/internal/constants" // Import the constants package
 )
 
 // AsyncResult represents the result of an async operation
@@ -94,7 +94,7 @@ func NewEventLoop() *EventLoop {
 }
 
 // CreateCoroutine creates a new coroutine and schedules it to run
-// fn is the Go function that represents the body of the Pylearn async task.
+// fn is the Go function that represents the body of the Swalang async task.
 func (el *EventLoop) CreateCoroutine(fn func(ctx context.Context) (interface{}, error)) *AsyncResult {
 	el.mu.Lock()
 
@@ -160,8 +160,8 @@ type AsyncFunction struct {
 // Runtime provides the async/await runtime services
 type Runtime struct {
 	EventLoop *EventLoop
-	// This map is for Go functions registered to be callable from Pylearn as "async functions"
-	// The key is the Pylearn name.
+	// This map is for Go functions registered to be callable from Swalang as "async functions"
+	// The key is the Swalang name.
 	GoAsyncFunctions map[string]*AsyncFunction
 }
 
@@ -173,7 +173,7 @@ func NewRuntime() *Runtime {
 	}
 }
 
-// RegisterGoAsyncFunction registers a Go function that can be called from Pylearn
+// RegisterGoAsyncFunction registers a Go function that can be called from Swalang
 // as if it were an async function.
 func (r *Runtime) RegisterGoAsyncFunction(name string, fn func(ctx context.Context, args ...interface{}) (interface{}, error)) {
 	r.GoAsyncFunctions[name] = &AsyncFunction{
@@ -182,18 +182,18 @@ func (r *Runtime) RegisterGoAsyncFunction(name string, fn func(ctx context.Conte
 	}
 }
 
-// CallGoAsyncFunction is used by Pylearn when it encounters a call to a registered Go async function.
+// CallGoAsyncFunction is used by Swalang when it encounters a call to a registered Go async function.
 // It schedules the Go function on the event loop.
-// `pylearnArgs` would be `[]object.Object` that need conversion to `[]interface{}`.
-func (r *Runtime) CallGoAsyncFunction(name string, pylearnArgs ...interface{}) *AsyncResult {
-	// In a real integration, pylearnArgs would be []object.Object
+// `swalangArgs` would be `[]object.Object` that need conversion to `[]interface{}`.
+func (r *Runtime) CallGoAsyncFunction(name string, swalangArgs ...interface{}) *AsyncResult {
+	// In a real integration, swalangArgs would be []object.Object
 	// and you'd convert them to []interface{} here before passing to fn.Function.
 	// This is a simplified signature.
 
 	if goAsyncFn, exists := r.GoAsyncFunctions[name]; exists {
 		return r.EventLoop.CreateCoroutine(func(ctx context.Context) (interface{}, error) {
 			// When calling the registered Go function, pass its specific context and converted args.
-			return goAsyncFn.Function(ctx, pylearnArgs...)
+			return goAsyncFn.Function(ctx, swalangArgs...)
 		})
 	}
 
@@ -202,26 +202,26 @@ func (r *Runtime) CallGoAsyncFunction(name string, pylearnArgs ...interface{}) *
 	return result
 }
 
-// Await waits for an async result (Pylearn 'await' keyword calls this through the interpreter)
+// Await waits for an async result (Swalang 'await' keyword calls this through the interpreter)
 func (r *Runtime) Await(result *AsyncResult) (interface{}, error) {
 	// This directly uses the Go AsyncResult's GetResult, which blocks the current goroutine.
 	// This is the "Model 2 (Blocking within Go Coroutine)" approach discussed earlier.
 	return result.GetResult()
 }
 
-// Sleep provides an async sleep functionality callable from Pylearn (via a wrapper)
+// Sleep provides an async sleep functionality callable from Swalang (via a wrapper)
 func (r *Runtime) Sleep(duration time.Duration) *AsyncResult {
 	return r.EventLoop.CreateCoroutine(func(ctx context.Context) (interface{}, error) {
 		select {
 		case <-time.After(duration):
-			return nil, nil // Pylearn None equivalent
+			return nil, nil // Swalang None equivalent
 		case <-ctx.Done(): // Handle cancellation
 			return nil, ctx.Err()
 		}
 	})
 }
 
-// GatherAll waits for multiple async results (Pylearn `async_gather` or similar)
+// GatherAll waits for multiple async results (Swalang `async_gather` or similar)
 func (r *Runtime) GatherAll(results ...*AsyncResult) ([]interface{}, error) {
 	if len(results) == 0 {
 		return []interface{}{}, nil

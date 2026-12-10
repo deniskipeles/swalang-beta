@@ -1,5 +1,5 @@
 """
-A Pylearn/Swalang wrapper for the Zstandard compression library.
+A Swalang wrapper for the Zstandard compression library.
 
 The wrapper exposes the one-shot ZSTD API:
 

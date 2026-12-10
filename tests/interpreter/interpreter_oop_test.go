@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	// Use centralized helpers
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/tests/helpers"
 	// Import object only if directly manipulating/checking instance internals
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/object"
 	// Ensure necessary stdlib/builtins are available via interpreter/builtins packages
-	// _ "github.com/deniskipeles/pylearn/internal/builtins"
-	// _ "github.com/deniskipeles/pylearn/internal/stdlib/..."
+	// _ "github.com/deniskipeles/swalang/internal/builtins"
+	// _ "github.com/deniskipeles/swalang/internal/stdlib/..."
 )
 
 // No need for duplicated testEvalOop or assertion helpers anymore

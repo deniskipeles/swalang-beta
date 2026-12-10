@@ -1,7 +1,7 @@
 package object
 
 import (
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // ItemDeleter allows deleting items using square brackets (del obj[key])

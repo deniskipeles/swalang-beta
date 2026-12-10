@@ -5,8 +5,8 @@ package parser_test
 import (
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/parser"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/parser"
 )
 
 func TestSwahiliParserAcceptsCoreSyntax(t *testing.T) {

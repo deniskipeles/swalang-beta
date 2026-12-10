@@ -86,7 +86,7 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // calculateLayout is the Go wrapper around the C helper function. It bridges the

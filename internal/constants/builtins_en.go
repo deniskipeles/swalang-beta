@@ -20,7 +20,7 @@ const (
 // internal/builtins/builtins_debug.go
 const (
 	BuiltinsDebugHelpArgCountError      = "Expected 0 or 1 arguments for help()"
-	BuiltinsDebugHelpWelcomeMessage     = "Welcome to Pylearn help utility!"
+	BuiltinsDebugHelpWelcomeMessage     = "Welcome to Swalang help utility!"
 	BuiltinsDebugHelpNotImplemented     = "Interactive help is not implemented. Pass an object to help()."
 	BuiltinsDebugHelpOnObjectFormat     = "Help on %s object:\n"
 	BuiltinsDebugHelpDocumentationTitle = "\nDocumentation:\n"
@@ -41,7 +41,7 @@ const (
 	BuiltinsFstringContentMustBeExpression        = "f-string: content of {} ('%s') must be an expression"
 	BuiltinsFstringStrBuiltinNotFound             = "'str' built-in not found for f-string formatting"
 	BuiltinsFstringErrorConvertingResult          = "Error converting f-string expression result for '%s' to string: %s"
-	BuiltinsFstringStrDidNotReturnString          = "Pylearn str() on f-string expression result did not return a string (got %s)"
+	BuiltinsFstringStrDidNotReturnString          = "Swalang str() on f-string expression result did not return a string (got %s)"
 	BuiltinsFstringSingleBraceNotAllowed          = "f-string: single '}' is not allowed outside of an expression"
 	BuiltinsFormatStringFuncName                  = "format_str"
 	BuiltinsFormatStrFuncName                     = "f"

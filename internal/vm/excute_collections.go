@@ -3,9 +3,9 @@ package vm
 import (
 	"strings"
 
-	consts "github.com/deniskipeles/pylearn/internal/constants"
+	consts "github.com/deniskipeles/swalang/internal/constants"
 
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- executeInOperation (NEW HELPER FUNCTION) ---

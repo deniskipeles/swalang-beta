@@ -1,8 +1,8 @@
-package pyimportlib
+package importlib
 
 import (
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 var loadModuleFunc object.BuiltinFunction
@@ -29,7 +29,7 @@ func init() {
 	env.Set(constants.IMPORTLIB_LOAD_MODULE_METHOD_NAME, loadBuiltin)
 
 	module := &object.Module{
-		Name: constants.IMPORTLIB_MODULE_NAME, // Pylearn module name
+		Name: constants.IMPORTLIB_MODULE_NAME, // Swalang module name
 		Path: constants.SYS_MODULE_BUILTIN_PATH,
 		Env:  env,
 	}

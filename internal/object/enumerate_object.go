@@ -4,7 +4,7 @@ package object
 import (
 	"fmt"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 const ENUMERATE_ITERATOR_OBJ ObjectType = constants.ENUMERATE_ITERATOR_OBJ_TYPE
@@ -42,7 +42,7 @@ func (ei *EnumerateIterator) Next() (Object, bool) {
 		return value, true // Signal stop and pass the error
 	}
 
-	// Create the (count, value) pair as a Pylearn Tuple
+	// Create the (count, value) pair as a Swalang Tuple
 	countObj := &Integer{Value: ei.CurrentIndex}
 	pairTuple := &Tuple{Elements: []Object{countObj, value}}
 

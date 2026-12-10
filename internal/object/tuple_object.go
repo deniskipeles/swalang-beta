@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // Tuple (Immutable Sequence, Hashable if elements are)
@@ -73,7 +73,7 @@ func (t *Tuple) GetObjectItem(key Object) Object { // obj[key]
 		return NewError(constants.IndexError, constants.TUPLE_ITEM_INDEX_OUT_OF_RANGE)
 	}
 	elem := t.Elements[idx]
-	if elem == nil { // Should not happen with valid Pylearn objects
+	if elem == nil { // Should not happen with valid Swalang objects
 		return NULL
 	}
 	return elem

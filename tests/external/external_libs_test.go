@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 func getLibPath(target, lib, baseName string) string {

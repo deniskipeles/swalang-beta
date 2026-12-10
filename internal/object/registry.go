@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"sync"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 var (

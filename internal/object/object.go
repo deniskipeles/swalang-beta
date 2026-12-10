@@ -2,9 +2,10 @@ package object
 
 import (
 	"fmt"
-	"github.com/deniskipeles/pylearn/internal/constants"
 	"math"
 	"strings"
+
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // ObjectType represents the type of an object in our runtime.
@@ -66,7 +67,7 @@ type HashKey struct {
 
 // Iterator is an internal Go interface used by the runtime for iteration protocols.
 type Iterator interface {
-	Object                // Iterators are Pylearn objects
+	Object                // Iterators are Swalang objects
 	Next() (Object, bool) // Returns next object and bool indicating if finished (true=finished)
 }
 
@@ -161,7 +162,7 @@ var _ Hashable = (*Null)(nil)
 // StopIterationError
 type StopIterationError struct {
 	Message    string
-	ErrorClass *Class // The Pylearn class of the error
+	ErrorClass *Class // The Swalang class of the error
 }
 
 func (e *StopIterationError) Type() ObjectType { return STOP_ITER_OBJ }

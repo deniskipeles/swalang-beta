@@ -1,4 +1,4 @@
-// pylearn/internal/object/helpers.go
+// swalang/internal/object/helpers.go
 package object
 
 import (
@@ -8,15 +8,15 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
 )
 
 // =============================================================================
 //  NEW: Native Method Registry
 // =============================================================================
 
-// nativeMethodRegistry stores Go functions registered as methods for native Pylearn types.
+// nativeMethodRegistry stores Go functions registered as methods for native Swalang types.
 // Key: ObjectType (e.g., "net.Connection")
 // Value: Map of method names to the Go function implementation.
 var (
@@ -24,7 +24,7 @@ var (
 	nativeMethodRegistryMutex sync.RWMutex
 )
 
-// SetNativeMethod registers a Go function as a native method for a given Pylearn object type.
+// SetNativeMethod registers a Go function as a native method for a given Swalang object type.
 // This is called during the init() phase of a native module.
 func SetNativeMethod(objType ObjectType, name string, method BuiltinFunction) {
 	nativeMethodRegistryMutex.Lock()
@@ -128,7 +128,7 @@ func NativeBoolToBooleanObject(input bool) *Boolean { // <<< RENAMED
 
 // --- NEW: Error Constructor Functions (Moved from interpreter) ---
 
-// NewError creates a new Pylearn Error object of a given class.
+// NewError creates a new Swalang Error object of a given class.
 func NewError(errorClassName string, format string, args ...interface{}) *Error {
 	errCls, ok := BuiltinExceptionClasses[errorClassName]
 	if !ok {
@@ -445,7 +445,7 @@ func IsSubclass(ctx ExecutionContext, class1 Object, class2 Object) (bool, Objec
 	return false, NewError(constants.NotImplementedError, constants.HELPER_IS_SUBCLASS_NOT_IMPLEMENTED)
 }
 
-// CompareObjects implements comparison logic for various Pylearn objects.
+// CompareObjects implements comparison logic for various Swalang objects.
 // It prioritizes dunder methods (__eq__, __ne__, __lt__, etc.) if available.
 // `op` should be one of: "==", "!=", "<", "<=", ">", ">=".
 // `ctx` is the ExecutionContext required to call dunder methods.
@@ -493,7 +493,7 @@ func CompareObjects(op string, left, right Object, ctx ExecutionContext) Object 
 				result = methodBuiltin.Fn(ctx, left, right)
 			} else if boundMeth, isBound := methodObj.(*BoundMethod); isBound {
 				// This typically happens if 'left' is an Instance and dunderName is a method
-				// defined in its Pylearn class.
+				// defined in its Swalang class.
 				result = ApplyBoundMethod(ctx, boundMeth, []Object{right}, NoToken)
 			} else {
 				// The attribute was found but isn't a callable method as expected.
@@ -842,7 +842,7 @@ func CallGetAttr(ctx ExecutionContext, obj Object, attrName string, tokenForErro
 	return attrObj, found
 }
 
-// IsCallable checks if a Pylearn object can be called.
+// IsCallable checks if a Swalang object can be called.
 type CallableObject interface {
 	IsCallable() bool
 }
@@ -874,13 +874,13 @@ func IsCallable(obj Object) bool {
 	}
 }
 
-// NewErrorFromGoErr attempts to convert a standard Go error into a Pylearn Error.
-// It preserves existing Pylearn Errors and wraps others.
+// NewErrorFromGoErr attempts to convert a standard Go error into a Swalang Error.
+// It preserves existing Swalang Errors and wraps others.
 func NewErrorFromGoErr(err error) *Error {
 	if err == nil {
 		return nil
 	}
-	// Check if it's already a Pylearn Error type
+	// Check if it's already a Swalang Error type
 	if pyErr, ok := err.(*Error); ok {
 		return pyErr
 	}

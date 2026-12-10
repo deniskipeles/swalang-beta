@@ -2,14 +2,14 @@
 package vm
 
 import (
-	"github.com/deniskipeles/pylearn/internal/ast"
-	consts "github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	consts "github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // VMContext implements object.ExecutionContext for the VM.
 // It provides a way for built-ins and other native Go code to interact
-// with the VM's execution state, such as calling back into Pylearn code.
+// with the VM's execution state, such as calling back into Swalang code.
 // This context is designed for re-entrant, synchronous calls into the VM.
 type VMContext struct {
 	vm  *VM
@@ -59,7 +59,7 @@ func (vc *VMContext) GetAsyncRuntime() object.AsyncRuntimeAPI {
 	return nil
 }
 
-// EvaluateASTNode compiles and executes a Pylearn AST node within the VM.
+// EvaluateASTNode compiles and executes a Swalang AST node within the VM.
 // This is a synchronous, re-entrant operation used for features like f-strings.
 func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) object.Object {
 	var programToCompile *ast.Program
@@ -112,7 +112,7 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 }
 
 // Execute performs a synchronous, re-entrant call into the VM.
-// It is used by built-in functions to call Pylearn callables.
+// It is used by built-in functions to call Swalang callables.
 func (vc *VMContext) Execute(callable object.Object, args ...object.Object) object.Object {
 	vmInstance := vc.vm
 
@@ -152,7 +152,7 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 			callMethod, found := getter.GetObjectAttribute(vc, "__call__")
 			if found && callMethod != nil && !object.IsError(callMethod) {
 				vmInstance.sp = initialSP
-				// Recursive call will handle its own logic (builtin vs pylearn func)
+				// Recursive call will handle its own logic (builtin vs swalang func)
 				return vc.Execute(callMethod, args...)
 			}
 		}
@@ -184,7 +184,7 @@ func (vc *VMContext) Execute(callable object.Object, args ...object.Object) obje
 		return poppedResult
 	}
 
-	// For Pylearn functions/closures that push a new frame, we must run the VM.
+	// For Swalang functions/closures that push a new frame, we must run the VM.
 	callbackTargetFrameIndex := initialFrameIndex + 1
 	runErr := vmInstance.runSingleCallbackFrame(callbackTargetFrameIndex)
 

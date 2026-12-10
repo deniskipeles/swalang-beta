@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 func wrapperRoot(t *testing.T) string {

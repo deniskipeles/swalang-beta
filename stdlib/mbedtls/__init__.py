@@ -1,5 +1,5 @@
 """
-MbedTLS wrapper for Pylearn/Swalang.
+MbedTLS wrapper for Swalang.
 Covers: Hashing, HMAC, AES-CBC, AES-GCM, Base64, CSPRNG, TLS, X.509
 """
 

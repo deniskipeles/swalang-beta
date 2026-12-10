@@ -1,5 +1,5 @@
 """
-A high-performance Pylearn wrapper for the cJSON library, built using the Pylearn FFI.
+A high-performance Swalang wrapper for the cJSON library, built using the Swalang FFI.
 This module provides fast JSON encoding and decoding.
 """
 
@@ -88,7 +88,7 @@ if CJSON_AVAILABLE:
 #  Internal Helper Functions for Conversion
 # ==============================================================================
 
-def _cjson_to_pylearn(item_ptr):
+def _cjson_to_swalang(item_ptr):
     if not item_ptr or getattr(item_ptr, "Address", 0) == 0:
         return None
 
@@ -119,7 +119,7 @@ def _cjson_to_pylearn(item_ptr):
         i = 0
         while i < size:
             elem_ptr = _cJSON_GetArrayItem(item_ptr, i)
-            arr.append(_cjson_to_pylearn(elem_ptr))
+            arr.append(_cjson_to_swalang(elem_ptr))
             i = i + 1
         return arr
     elif item_type == cJSON_Object:
@@ -130,13 +130,13 @@ def _cjson_to_pylearn(item_ptr):
             key_val = ffi.read_memory_with_offset(child_ptr, 56, ffi.c_char_p)
             key = key_val if isinstance(key_val, str) else ""
             
-            obj[key] = _cjson_to_pylearn(child_ptr)
+            obj[key] = _cjson_to_swalang(child_ptr)
             child_ptr = ffi.read_memory_with_offset(child_ptr, 0, ffi.c_void_p)
         return obj
 
     return None
 
-def _pylearn_to_cjson(item):
+def _swalang_to_cjson(item):
     if item is None:
         return _cJSON_CreateNull()
     elif isinstance(item, bool):
@@ -148,7 +148,7 @@ def _pylearn_to_cjson(item):
     elif isinstance(item, list):
         c_array = _cJSON_CreateArray()
         for elem in item:
-            c_elem = _pylearn_to_cjson(elem)
+            c_elem = _swalang_to_cjson(elem)
             _cJSON_AddItemToArray(c_array, c_elem)
         return c_array
     elif isinstance(item, dict):
@@ -158,14 +158,14 @@ def _pylearn_to_cjson(item):
             value = pair[1]
             if not isinstance(key, str):
                 key = str(key)
-            c_value = _pylearn_to_cjson(value)
+            c_value = _swalang_to_cjson(value)
             _cJSON_AddItemToObject(c_obj, key.encode('utf-8'), c_value)
         return c_obj
     else:
         raise CJSONError(format_str("Object of type '{type(item)}' is not JSON serializable"))
 
 # ==============================================================================
-#  High-Level Pylearn API
+#  High-Level Swalang API
 # ==============================================================================
 
 def loads(json_string):
@@ -179,8 +179,8 @@ def loads(json_string):
         raise CJSONError("Failed to parse JSON string.")
     
     try:
-        pylearn_obj = _cjson_to_pylearn(root_ptr)
-        return pylearn_obj
+        swalang_obj = _cjson_to_swalang(root_ptr)
+        return swalang_obj
     finally:
         _cJSON_Delete(root_ptr)
 
@@ -188,9 +188,9 @@ def dumps(obj, indent=False):
     if not CJSON_AVAILABLE:
         raise CJSONError("cJSON library not available")
 
-    cjson_obj_ptr = _pylearn_to_cjson(obj)
+    cjson_obj_ptr = _swalang_to_cjson(obj)
     if not cjson_obj_ptr or getattr(cjson_obj_ptr, "Address", 0) == 0:
-        raise CJSONError("Failed to convert Pylearn object to cJSON structure.")
+        raise CJSONError("Failed to convert Swalang object to cJSON structure.")
 
     try:
         if indent:

@@ -1,7 +1,7 @@
-# pylearn/stdlib/zlib.py
+# swalang/stdlib/zlib.py
 
 """
-A Pylearn wrapper for the zlib compression library, built using the Pylearn FFI.
+A Swalang wrapper for the zlib compression library, built using the Swalang FFI.
 This module provides functions to compress and decompress data, as well as
 calculate CRC32 checksums, similar to Python's standard zlib library.
 """
@@ -127,7 +127,7 @@ if ZLIB_AVAILABLE:
     _inflateEnd = _zlib.inflateEnd([ffi.c_void_p], ffi.c_int32)
 
 # ==============================================================================
-#  High-Level Pylearn API
+#  High-Level Swalang API
 # ==============================================================================
 
 def compress(data, level=Z_DEFAULT_COMPRESSION):

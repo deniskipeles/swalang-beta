@@ -5,7 +5,7 @@ package lexer_test
 import (
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/lexer"
 )
 
 func TestSwahiliKeywords(t *testing.T) {

@@ -3,8 +3,9 @@
 package lexer_test
 
 import (
-	"github.com/deniskipeles/pylearn/internal/lexer"
 	"testing"
+
+	"github.com/deniskipeles/swalang/internal/lexer"
 )
 
 func TestNextTokenSimple(t *testing.T) {

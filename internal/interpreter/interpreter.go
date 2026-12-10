@@ -1,12 +1,12 @@
-// pylearn/internal/interpreter/interpreter.go
+// swalang/internal/interpreter/interpreter.go
 package interpreter
 
 import (
 	"fmt"
 
-	"github.com/deniskipeles/pylearn/internal/ast"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/ast"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // Eval is the main function that recursively evaluates AST nodes.

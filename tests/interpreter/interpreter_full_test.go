@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 // --- Local helpers ---------------------------------------------------------

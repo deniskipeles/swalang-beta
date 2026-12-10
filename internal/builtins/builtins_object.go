@@ -5,8 +5,8 @@ import (
 	"sort"    // For deterministic dir() output
 	"strings" // For getattr error message
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- isinstance() ---
@@ -75,7 +75,7 @@ func isInstanceCheckHelper(ctx object.ExecutionContext, obj, classinfo object.Ob
 // Helper function to check if obj is an instance of a built-in type
 // (No changes needed in this helper function)
 func checkBuiltinInstanceOf(obj object.Object, builtinType *object.Builtin) object.Object {
-	// In Pylearn, we use the constructor functions (like `int`, `str`) as the type objects.
+	// In Swalang, we use the constructor functions (like `int`, `str`) as the type objects.
 	// The `Name` field of the Builtin struct helps us identify them.
 	switch builtinType.Name {
 	// Standard Types
@@ -159,7 +159,7 @@ func pyIsSubclassFn(ctx object.ExecutionContext, args ...object.Object) object.O
 }
 
 // --- id() ---
-// Returns memory address of the Go object backing the Pylearn object
+// Returns memory address of the Go object backing the Swalang object
 // Accepts ExecutionContext (unused but required by signature)
 func pyIdFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) != 1 {
@@ -470,7 +470,7 @@ func pyCallableFn(ctx object.ExecutionContext, args ...object.Object) object.Obj
 	return object.FALSE
 }
 
-// Pylearn: property(fget=None, fset=None, fdel=None, doc=None)
+// Swalang: property(fget=None, fset=None, fdel=None, doc=None)
 func pyPropertyFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 	if len(args) > 4 {
 		return object.NewError(constants.TypeError, constants.BuiltinsPropertyTakesAtMost4Arguments)
@@ -785,7 +785,7 @@ func pyStaticMethodFn(ctx object.ExecutionContext, args ...object.Object) object
 	if len(args) != 1 {
 		return object.NewError(constants.TypeError, constants.BuiltinsObjectStaticMethodArgCountError, len(args))
 	}
-	// The argument must be a callable, typically a Pylearn function.
+	// The argument must be a callable, typically a Swalang function.
 	// For simplicity, we'll expect an object.Function for now.
 	// Python's staticmethod can wrap other callables too.
 	return &object.StaticMethod{Function: args[0]}

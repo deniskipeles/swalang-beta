@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"unicode/utf8" // For RuneError
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 // --- chr() ---

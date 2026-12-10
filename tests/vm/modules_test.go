@@ -14,7 +14,7 @@ func useProjectModules(t *testing.T) {
 	if err != nil {
 		t.Fatalf("resolve project root: %v", err)
 	}
-	t.Setenv("PYLEARNPATH", filepath.Join(root, "modules"))
+	t.Setenv("SWALANGPATH", filepath.Join(root, "modules"))
 }
 
 func TestVMBlissModule(t *testing.T) {

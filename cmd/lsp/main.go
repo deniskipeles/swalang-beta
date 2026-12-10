@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lsp"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lsp"
 )
 
 func main() {

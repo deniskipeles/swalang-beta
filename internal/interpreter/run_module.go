@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/stdlib/ffi3"
-	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 
 // RunModuleAsMain implements `swalang -m MODULE [ARGS...]`.
@@ -41,7 +41,7 @@ func RunModuleAsMain(moduleName string, args []string) int {
 	for _, arg := range args {
 		argv = append(argv, &object.String{Value: arg})
 	}
-	pysys.InitializeSysModule(&object.List{Elements: argv})
+	sys.InitializeSysModule(&object.List{Elements: argv})
 
 	env := object.NewEnvironment()
 	for name, builtin := range builtins.Builtins {

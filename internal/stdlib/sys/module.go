@@ -1,8 +1,8 @@
-package pysys
+package sys
 
 import (
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object" // Keep object import
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object" // Keep object import
 )
 
 // InitializeSysModule creates the 'sys' module object and registers it.

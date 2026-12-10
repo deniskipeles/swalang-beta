@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"unicode/utf8" // For len(string)
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 var Builtins = make(map[string]*object.Builtin)
@@ -45,7 +45,7 @@ func pyLenFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
 				// So, call it with no explicit script arguments.
 				result = methodBuiltin.Fn(ctx /*, no script args */)
 			} else if boundInstanceMethod, isBound := lenMethodObj.(*object.BoundMethod); isBound {
-				// This case is for object.Instance having a Pylearn-defined __len__
+				// This case is for object.Instance having a Swalang-defined __len__
 				result = object.ApplyBoundMethod(ctx, boundInstanceMethod, []object.Object{}, object.NoToken)
 			} else {
 				result = ctx.Execute(lenMethodObj)

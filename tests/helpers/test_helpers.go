@@ -7,13 +7,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/internal/builtins"
-	"github.com/deniskipeles/pylearn/internal/interpreter"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
-	"github.com/deniskipeles/pylearn/internal/parser"
-	"github.com/deniskipeles/pylearn/internal/stdlib/ffi3"
-	"github.com/deniskipeles/pylearn/internal/stdlib/pysys"
+	"github.com/deniskipeles/swalang/internal/builtins"
+	"github.com/deniskipeles/swalang/internal/interpreter"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
+	"github.com/deniskipeles/swalang/internal/parser"
+	"github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 
 // --- Central Evaluation Helper ---
@@ -68,17 +68,17 @@ func Eval(t *testing.T, input string, opts ...EvalOptions) object.Object {
 		}
 	}
 
-	var pylearnArgv *object.List
+	var swalangArgv *object.List
 	if options.Args != nil {
-		pylearnArgObjs := make([]object.Object, len(options.Args))
+		swalangArgObjs := make([]object.Object, len(options.Args))
 		for i, arg := range options.Args {
-			pylearnArgObjs[i] = &object.String{Value: arg}
+			swalangArgObjs[i] = &object.String{Value: arg}
 		}
-		pylearnArgv = &object.List{Elements: pylearnArgObjs}
+		swalangArgv = &object.List{Elements: swalangArgObjs}
 	} else {
-		pylearnArgv = &object.List{Elements: []object.Object{&object.String{Value: "test_script.py"}}}
+		swalangArgv = &object.List{Elements: []object.Object{&object.String{Value: "test_script.py"}}}
 	}
-	pysys.InitializeSysModule(pylearnArgv)
+	sys.InitializeSysModule(swalangArgv)
 
 	if !options.NoScriptDirContext {
 		if options.ScriptDir != "" {
@@ -284,7 +284,7 @@ func TestSetObject(t *testing.T, obj object.Object, expectedElements []interface
 	expectedValues := make(map[object.HashKey]interface{})
 
 	for _, expElem := range expectedElements {
-		tempObj := goLiteralToPylearnObject(t, expElem)
+		tempObj := goLiteralToSwalangObject(t, expElem)
 		if tempObj == nil {
 			return false
 		}
@@ -346,7 +346,7 @@ func TestObjectLiteral(t *testing.T, obj object.Object, expected interface{}) bo
 	}
 }
 
-func goLiteralToPylearnObject(t *testing.T, literal interface{}) object.Object {
+func goLiteralToSwalangObject(t *testing.T, literal interface{}) object.Object {
 	t.Helper()
 	switch v := literal.(type) {
 	case int:
@@ -364,7 +364,7 @@ func goLiteralToPylearnObject(t *testing.T, literal interface{}) object.Object {
 	case []byte:
 		return &object.Bytes{Value: v}
 	default:
-		t.Errorf("Cannot convert Go literal type %T to Pylearn object", literal)
+		t.Errorf("Cannot convert Go literal type %T to Swalang object", literal)
 		return nil
 	}
 }

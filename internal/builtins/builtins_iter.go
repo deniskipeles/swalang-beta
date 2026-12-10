@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
-	"github.com/deniskipeles/pylearn/internal/lexer"
-	"github.com/deniskipeles/pylearn/internal/object"
+	"github.com/deniskipeles/swalang/internal/constants"
+	"github.com/deniskipeles/swalang/internal/lexer"
+	"github.com/deniskipeles/swalang/internal/object"
 )
 
 func pyIterFn(ctx object.ExecutionContext, args ...object.Object) object.Object {

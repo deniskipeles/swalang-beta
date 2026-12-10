@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/deniskipeles/pylearn/tests/helpers"
+	"github.com/deniskipeles/swalang/tests/helpers"
 )
 
 // nuklearTestRoot prepares a process working directory and environment that

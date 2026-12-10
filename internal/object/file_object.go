@@ -1,4 +1,4 @@
-// pylearn/internal/object/file_object.go
+// swalang/internal/object/file_object.go
 
 package object
 
@@ -10,7 +10,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/deniskipeles/pylearn/internal/constants"
+	"github.com/deniskipeles/swalang/internal/constants"
 )
 
 // File (Enhanced)
@@ -329,9 +329,9 @@ func pyFileExitFn(ctx ExecutionContext, args ...Object) Object {
 		return NewError(constants.TypeError, constants.FILE_OBJECT_EXIT_ON_FILE_ERROR)
 	}
 
-	// excType := args[1] // Pylearn object (e.g., ErrorClass or NULL)
-	// excVal  := args[2] // Pylearn object (e.g., Error instance or NULL)
-	// excTb   := args[3] // Pylearn object (e.g., Traceback object or NULL) - Traceback object not implemented yet
+	// excType := args[1] // Swalang object (e.g., ErrorClass or NULL)
+	// excVal  := args[2] // Swalang object (e.g., Error instance or NULL)
+	// excTb   := args[3] // Swalang object (e.g., Traceback object or NULL) - Traceback object not implemented yet
 
 	// Ensure the file is closed, even if errors occurred.
 	// The pyFileCloseFn already handles already-closed files gracefully.
@@ -451,7 +451,7 @@ func (f *File) Next() (Object, bool) {
 		return nil, true // True EOF, no more data
 	}
 	if err != nil {
-		// Propagate other errors as Pylearn errors
+		// Propagate other errors as Swalang errors
 		return NewError(constants.OSError, constants.FILE_OBJECT_ITER_ERROR_MESSAGE, err), true
 	}
 	return line, false
