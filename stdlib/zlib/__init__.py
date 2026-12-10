@@ -67,8 +67,26 @@ Z_MEM_ERROR = -4
 Z_BUF_ERROR = -5
 Z_VERSION_ERROR = -6
 
+# Flush values
+Z_NO_FLUSH = 0
+Z_FINISH = 4
+
 # Default compression level
 Z_DEFAULT_COMPRESSION = -1
+
+# z_stream layout.  The offsets differ between LP64 (uLong is 8 bytes) and
+# LLP64/Windows (uLong is 4 bytes).
+_ULONG_SIZE = ffi.c_ulong.Size()
+if _ULONG_SIZE == 8:
+    _ZSTREAM_SIZE = 112
+    _ZSTREAM_NEXT_OUT = 24
+    _ZSTREAM_AVAIL_OUT = 32
+    _ZSTREAM_TOTAL_OUT = 40
+else:
+    _ZSTREAM_SIZE = 88
+    _ZSTREAM_NEXT_OUT = 16
+    _ZSTREAM_AVAIL_OUT = 24
+    _ZSTREAM_TOTAL_OUT = 28
 
 # ==============================================================================
 #  Define C Function Signatures
@@ -92,6 +110,21 @@ if ZLIB_AVAILABLE:
         [ffi.c_ulong, ffi.c_void_p, ffi.c_uint32],
         ffi.c_ulong
     )
+
+    # const char *zlibVersion(void);
+    _zlibVersion = _zlib.zlibVersion([], ffi.c_char_p)
+
+    # int inflateInit2_(z_streamp strm, int windowBits, const char *version, int stream_size);
+    _inflateInit2 = _zlib.inflateInit2_(
+        [ffi.c_void_p, ffi.c_int32, ffi.c_char_p, ffi.c_int32],
+        ffi.c_int32
+    )
+
+    # int inflate(z_streamp strm, int flush);
+    _inflate = _zlib.inflate([ffi.c_void_p, ffi.c_int32], ffi.c_int32)
+
+    # int inflateEnd(z_streamp strm);
+    _inflateEnd = _zlib.inflateEnd([ffi.c_void_p], ffi.c_int32)
 
 # ==============================================================================
 #  High-Level Pylearn API
@@ -196,6 +229,64 @@ def decompress(data):
         if dest_buf:
             ffi.free(dest_buf)
         ffi.free(dest_len_ptr)
+
+def inflate_raw(data, output_size=0):
+    """
+    Decompress a raw DEFLATE stream (no zlib header), as used by ZIP files.
+
+    :param data: The raw compressed bytes.
+    :param output_size: Expected uncompressed size, or 0 when unknown.
+    :return: A bytes object containing the decompressed data.
+    """
+    if not ZLIB_AVAILABLE:
+        raise ZlibError("zlib library not available")
+
+    if isinstance(data, bytearray):
+        data = bytes(data)
+    if not isinstance(data, bytes):
+        raise TypeError("a bytes-like object is required, not a '" + type(data) + "'")
+    if output_size < 0:
+        raise ValueError("output_size must not be negative")
+
+    source_len = len(data)
+    buffer_size = output_size if output_size > 0 else 64
+
+    while True:
+        strm = ffi.malloc(_ZSTREAM_SIZE)
+        dest_buf = ffi.malloc(buffer_size)
+        initialized = False
+        try:
+            ffi.memset(strm, 0, _ZSTREAM_SIZE)
+            ffi.write_memory_with_offset(
+                strm, 0, ffi.c_void_p,
+                ffi.addressof(data) if source_len > 0 else ffi.c_void_p(0),
+            )
+            ffi.write_memory_with_offset(strm, 8, ffi.c_uint32, source_len)
+            ffi.write_memory_with_offset(strm, _ZSTREAM_NEXT_OUT, ffi.c_void_p, dest_buf)
+            ffi.write_memory_with_offset(strm, _ZSTREAM_AVAIL_OUT, ffi.c_uint32, buffer_size)
+
+            # Negative windowBits selects a raw DEFLATE stream.
+            res = _inflateInit2(strm, -15, _zlibVersion(), _ZSTREAM_SIZE)
+            if res != Z_OK:
+                raise ZlibError(format_str("zlib inflateInit2 error: {res}"))
+            initialized = True
+
+            res = _inflate(strm, Z_FINISH)
+            if res == Z_STREAM_END:
+                actual_size = ffi.read_memory_with_offset(strm, _ZSTREAM_TOTAL_OUT, ffi.c_ulong)
+                return ffi.buffer_to_bytes(dest_buf, actual_size)
+            if res == Z_BUF_ERROR:
+                if output_size > 0 and buffer_size >= output_size:
+                    raise ZlibError("zlib decompression error: output size mismatch")
+                buffer_size = buffer_size * 2
+                continue
+            raise ZlibError(format_str("zlib decompression error: {res}"))
+        finally:
+            if initialized:
+                _inflateEnd(strm)
+            ffi.free(dest_buf)
+            ffi.free(strm)
+
 
 def crc32(data, value=0):
     """

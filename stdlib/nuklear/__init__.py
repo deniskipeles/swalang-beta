@@ -304,6 +304,33 @@ def _w64(buf, off, v):  ffi.write_memory_with_offset(buf, off, ffi.c_uint64, int
 def _enc(s):
     return s.encode("utf-8") if isinstance(s, str) else s
 
+
+def _rgba_to_bgra(raw):
+    """Convert RGBA bytes to the BGRA byte order SDL2 expects for ARGB8888."""
+    out = []
+    i = 0
+    while i < len(raw):
+        out.append(raw[i + 2])
+        out.append(raw[i + 1])
+        out.append(raw[i])
+        out.append(raw[i + 3])
+        i = i + 4
+    return bytes(out)
+
+
+def _next_utf8(raw, index):
+    """Return (codepoint, byte_length) for the UTF-8 sequence at index."""
+    first = raw[index]
+    if first < 0x80:
+        return (first, 1)
+    if first < 0xE0 and index + 1 < len(raw):
+        return (((first & 0x1F) << 6) | (raw[index + 1] & 0x3F), 2)
+    if first < 0xF0 and index + 2 < len(raw):
+        return (((first & 0x0F) << 12) | ((raw[index + 1] & 0x3F) << 6) | (raw[index + 2] & 0x3F), 3)
+    if first < 0xF8 and index + 3 < len(raw):
+        return (((first & 0x07) << 18) | ((raw[index + 1] & 0x3F) << 12) | ((raw[index + 2] & 0x3F) << 6) | (raw[index + 3] & 0x3F), 4)
+    return (first, 1)
+
 def _read_color(buf, off):
     return (_r8(buf, off), _r8(buf, off+1), _r8(buf, off+2), _r8(buf, off+3))
 
@@ -536,7 +563,7 @@ _nk_menubar_end        = _lib.nk_menubar_end([ffi.c_void_p], None)
 _nk_menu_begin_label   = _lib.nk_menu_begin_label([ffi.c_void_p, ffi.c_char_p, ffi.c_uint32, nk_vec2_t], ffi.c_int32)
 _nk_menu_begin_text    = _lib.nk_menu_begin_text([ffi.c_void_p, ffi.c_char_p, ffi.c_int32, ffi.c_uint32, nk_vec2_t], ffi.c_int32)
 _nk_menu_begin_symbol  = _lib.nk_menu_begin_symbol([ffi.c_void_p, ffi.c_char_p, ffi.c_int32, nk_vec2_t], ffi.c_int32)
-_nk_menu_begin_symbol_label = _lib.nk_menu_begin_symbol_label([ffi.c_void_p, ffi.c_char_p, ffi.c_int32, ffi.c_char_p, ffi.c_uint32, nk_vec2_t], ffi.c_int32)
+_nk_menu_begin_symbol_label = _lib.nk_menu_begin_symbol_label([ffi.c_void_p, ffi.c_char_p, ffi.c_uint32, ffi.c_int32, nk_vec2_t], ffi.c_int32)
 _nk_menu_item_label    = _lib.nk_menu_item_label([ffi.c_void_p, ffi.c_char_p, ffi.c_uint32], ffi.c_int32)
 _nk_menu_item_text     = _lib.nk_menu_item_text([ffi.c_void_p, ffi.c_char_p, ffi.c_int32, ffi.c_uint32], ffi.c_int32)
 _nk_menu_item_symbol_label = _lib.nk_menu_item_symbol_label([ffi.c_void_p, ffi.c_int32, ffi.c_char_p, ffi.c_uint32], ffi.c_int32)
@@ -601,6 +628,9 @@ _nk_font_atlas_bake     = _lib.nk_font_atlas_bake([ffi.c_void_p, ffi.c_void_p, f
 _nk_font_atlas_end      = _lib.nk_font_atlas_end([ffi.c_void_p, ffi.c_void_p, ffi.c_void_p], None)
 _nk_font_atlas_cleanup  = _lib.nk_font_atlas_cleanup([ffi.c_void_p], None)
 _nk_font_atlas_clear    = _lib.nk_font_atlas_clear([ffi.c_void_p], None)
+_nk_font_find_glyph     = _lib.swalang_nk_font_find_glyph([ffi.c_void_p, ffi.c_uint32], ffi.c_void_p)
+_nk_font_user_font      = _lib.swalang_nk_font_user_font([ffi.c_void_p], ffi.c_void_p)
+_nk_glyph_info          = _lib.swalang_nk_glyph_info([ffi.c_void_p, ffi.c_void_p], ffi.c_int32)
 
 # --- Utility ---
 _nk_image_id            = _lib.nk_image_id([ffi.c_int32], ffi.c_void_p)
@@ -790,14 +820,14 @@ class FontAtlas:
 
     def add_default(self, height=13.0):
         """Add the built-in default font at given pixel height."""
-        ptr = _nk_font_atlas_add_default(self._buf, height, ffi.c_void_p(0))
+        ptr = _nk_font_atlas_add_default(self._buf, float(height), ffi.c_void_p(0))
         f   = _FontHandle(ptr)
         self._default_font = f
         return f
 
     def add_from_file(self, path, height=16.0):
         """Add a TrueType font from a file path."""
-        ptr = _nk_font_atlas_add_from_file(self._buf, _enc(path), height, ffi.c_void_p(0))
+        ptr = _nk_font_atlas_add_from_file(self._buf, _enc(path), float(height), ffi.c_void_p(0))
         return _FontHandle(ptr)
 
     def bake(self, fmt=NK_RGBA):
@@ -830,11 +860,8 @@ class FontAtlas:
         _w64(handle, 0, texture_handle_int)
         try:
             _nk_font_atlas_end(self._buf, handle, ffi.c_void_p(0))
-        except Exception:
-            pass
         finally:
             ffi.free(handle)
-
     def cleanup(self):
         _nk_font_atlas_cleanup(self._buf)
 
@@ -851,12 +878,8 @@ class _FontHandle:
 
     @property
     def user_font_ptr(self):
-        """
-        Returns the nk_user_font* for use with nk_style_set_font.
-        In Nuklear, nk_user_font is the first member of nk_font, 
-        so the pointers are identical.
-        """
-        return self._ptr
+        """Returns the nk_user_font* embedded in this nk_font."""
+        return _nk_font_user_font(self._ptr)
 
     @property
     def ptr(self):
@@ -886,120 +909,49 @@ class Canvas:
 
     def push_scissor(self, x, y, w, h):
         buf = make_rect_buf(x, y, w, h)
-        try:
-            _nk_push_scissor(self.ptr, buf)
-        except Exception:
-            pass
-        finally:
-            ffi.free(buf)
+        _nk_push_scissor(self.ptr, buf)
 
     def fill_rect(self, x, y, w, h, rounding, color):
         rb  = make_rect_buf(x, y, w, h)
         cb  = self._cbuf(color)
-        try:
-            _nk_fill_rect(self.ptr, rb, rounding, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(cb)
-
+        _nk_fill_rect(self.ptr, rb, float(rounding), cb)
     def fill_rect_multicolor(self, x, y, w, h, top_left, top_right, bottom_right, bottom_left):
         rb  = make_rect_buf(x, y, w, h)
         tl  = self._cbuf(top_left)
         tr  = self._cbuf(top_right)
         br  = self._cbuf(bottom_right)
         bl  = self._cbuf(bottom_left)
-        try:
-            _nk_fill_rect_multi_color(self.ptr, rb, tl, tr, br, bl)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(tl); ffi.free(tr); ffi.free(br); ffi.free(bl)
-
+        _nk_fill_rect_multi_color(self.ptr, rb, tl, tr, br, bl)
     def fill_circle(self, x, y, w, h, color):
         rb = make_rect_buf(x, y, w, h)
         cb = self._cbuf(color)
-        try:
-            _nk_fill_circle(self.ptr, rb, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(cb)
-
+        _nk_fill_circle(self.ptr, rb, cb)
     def fill_arc(self, cx, cy, radius, a_min, a_max, color):
         cb = self._cbuf(color)
-        try:
-            _nk_fill_arc(self.ptr, cx, cy, radius, a_min, a_max, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_fill_arc(self.ptr, float(cx), float(cy), float(radius), float(a_min), float(a_max), cb)
     def fill_triangle(self, x0, y0, x1, y1, x2, y2, color):
         cb = self._cbuf(color)
-        try:
-            _nk_fill_triangle(self.ptr, x0, y0, x1, y1, x2, y2, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_fill_triangle(self.ptr, float(x0), float(y0), float(x1), float(y1), float(x2), float(y2), cb)
     def stroke_line(self, x0, y0, x1, y1, thickness, color):
         cb = self._cbuf(color)
-        try:
-            _nk_stroke_line(self.ptr, x0, y0, x1, y1, thickness, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_stroke_line(self.ptr, float(x0), float(y0), float(x1), float(y1), float(thickness), cb)
     def stroke_curve(self, ax, ay, ctrl0x, ctrl0y, ctrl1x, ctrl1y, bx, by, thickness, color):
         cb = self._cbuf(color)
-        try:
-            _nk_stroke_curve(self.ptr, ax, ay, ctrl0x, ctrl0y,ctrl1x, ctrl1y, bx, by, thickness, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_stroke_curve(self.ptr, float(ax), float(ay), float(ctrl0x), float(ctrl0y), float(ctrl1x), float(ctrl1y), float(bx), float(by), float(thickness), cb)
     def stroke_rect(self, x, y, w, h, rounding, thickness, color):
         rb = make_rect_buf(x, y, w, h)
         cb = self._cbuf(color)
-        try:
-            _nk_stroke_rect(self.ptr, rb, rounding, thickness, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(cb)
-
+        _nk_stroke_rect(self.ptr, rb, float(rounding), float(thickness), cb)
     def stroke_circle(self, x, y, w, h, thickness, color):
         rb = make_rect_buf(x, y, w, h)
         cb = self._cbuf(color)
-        try:
-            _nk_stroke_circle(self.ptr, rb, thickness, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(cb)
-
+        _nk_stroke_circle(self.ptr, rb, float(thickness), cb)
     def stroke_arc(self, cx, cy, radius, a_min, a_max, thickness, color):
         cb = self._cbuf(color)
-        try:
-            _nk_stroke_arc(self.ptr, cx, cy, radius, a_min, a_max, thickness, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_stroke_arc(self.ptr, float(cx), float(cy), float(radius), float(a_min), float(a_max), float(thickness), cb)
     def stroke_triangle(self, x0, y0, x1, y1, x2, y2, thickness, color):
         cb = self._cbuf(color)
-        try:
-            _nk_stroke_triangle(self.ptr, x0, y0, x1, y1, x2, y2, thickness, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_stroke_triangle(self.ptr, float(x0), float(y0), float(x1), float(y1), float(x2), float(y2), float(thickness), cb)
     def stroke_polyline(self, points, thickness, color):
         """points: list of (x,y) float tuples."""
         n   = len(points)
@@ -1009,12 +961,9 @@ class Canvas:
             for i in range(n):
                 _wf(buf, i*8,   points[i][0])
                 _wf(buf, i*8+4, points[i][1])
-            _nk_stroke_polyline(self.ptr, buf, n, thickness, cb)
-        except Exception:
-            pass
+            _nk_stroke_polyline(self.ptr, buf, n, float(thickness), cb)
         finally:
-            ffi.free(buf); ffi.free(cb)
-
+            ffi.free(buf)
     def stroke_polygon(self, points, thickness, color):
         n   = len(points)
         buf = ffi.malloc(n * 8)
@@ -1023,35 +972,20 @@ class Canvas:
             for i in range(n):
                 _wf(buf, i*8,   points[i][0])
                 _wf(buf, i*8+4, points[i][1])
-            _nk_stroke_polygon(self.ptr, buf, n, thickness, cb)
-        except Exception:
-            pass
+            _nk_stroke_polygon(self.ptr, buf, n, float(thickness), cb)
         finally:
-            ffi.free(buf); ffi.free(cb)
-
+            ffi.free(buf)
     def draw_image(self, x, y, w, h, image_ptr, tint_color=None):
         rb  = make_rect_buf(x, y, w, h)
         col = tint_color if tint_color else WHITE
         cb  = self._cbuf(col)
-        try:
-            _nk_draw_image(self.ptr, rb, image_ptr, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(cb)
-
+        _nk_draw_image(self.ptr, rb, image_ptr, cb)
     def draw_text(self, x, y, w, h, text, font_ptr, bg_color, fg_color):
         rb  = make_rect_buf(x, y, w, h)
         bgb = self._cbuf(bg_color)
         fgb = self._cbuf(fg_color)
         raw = _enc(text)
-        try:
-            _nk_draw_text(self.ptr, rb, raw, len(raw), font_ptr, bgb, fgb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb); ffi.free(bgb); ffi.free(fgb)
-
+        _nk_draw_text(self.ptr, rb, raw, len(raw), font_ptr, bgb, fgb)
 # ==============================================================================
 #  Context class (main API)
 # ==============================================================================
@@ -1135,13 +1069,7 @@ class Context:
         return _nk_input_is_key_down(self._ctx_buf, key) != 0
     def input_is_mouse_hovering_rect(self, x, y, w, h):
         rb = make_rect_buf(x, y, w, h)
-        try:
-            return _nk_input_is_mouse_hovering_rect(self._ctx_buf, rb) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb)
-
+        return _nk_input_is_mouse_hovering_rect(self._ctx_buf, rb) != 0
     def handle_event(self, event):
         """
         Processes a single SDL2 event and updates the Nuklear input state.
@@ -1163,13 +1091,7 @@ class Context:
 
     def begin_titled(self, name, title, x, y, w, h, flags=NK_WINDOW_BORDER | NK_WINDOW_TITLE | NK_WINDOW_MOVABLE):
         rb = make_rect_buf(x, y, w, h)
-        try:
-            return _nk_begin_titled(self._ctx_buf, _enc(name), _enc(title), rb, flags) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb)
-
+        return _nk_begin_titled(self._ctx_buf, _enc(name), _enc(title), rb, flags) != 0
     def end(self):                      _nk_end(self._ctx_buf)
 
     def window_is_hovered(self):        return _nk_window_is_hovered(self._ctx_buf) != 0
@@ -1193,16 +1115,16 @@ class Context:
 
     # --- Layout ---
     def layout_row_dynamic(self, height, cols):
-        _nk_layout_row_dynamic(self._ctx_buf, height, cols)
+        _nk_layout_row_dynamic(self._ctx_buf, float(height), cols)
 
     def layout_row_static(self, height, item_width, cols):
-        _nk_layout_row_static(self._ctx_buf, height, item_width, cols)
+        _nk_layout_row_static(self._ctx_buf, float(height), float(item_width), cols)
 
     def layout_row_begin(self, fmt, height, cols):
-        _nk_layout_row_begin(self._ctx_buf, fmt, height, cols)
+        _nk_layout_row_begin(self._ctx_buf, fmt, float(height), cols)
 
     def layout_row_push(self, ratio_or_width):
-        _nk_layout_row_push(self._ctx_buf, ratio_or_width)
+        _nk_layout_row_push(self._ctx_buf, float(ratio_or_width))
 
     def layout_row_end(self):           _nk_layout_row_end(self._ctx_buf)
 
@@ -1213,43 +1135,34 @@ class Context:
         try:
             for i in range(n):
                 _wf(buf, i*4, ratios[i])
-            _nk_layout_row(self._ctx_buf, fmt, height, n, buf)
-        except Exception:
-            pass
+            _nk_layout_row(self._ctx_buf, fmt, float(height), n, buf)
         finally:
             ffi.free(buf)
-
     def layout_row_template_begin(self, height):
-        _nk_layout_row_template_begin(self._ctx_buf, height)
+        _nk_layout_row_template_begin(self._ctx_buf, float(height))
 
     def layout_row_template_push_dynamic(self):
         _nk_layout_row_template_push_dynamic(self._ctx_buf)
 
     def layout_row_template_push_variable(self, min_width):
-        _nk_layout_row_template_push_variable(self._ctx_buf, min_width)
+        _nk_layout_row_template_push_variable(self._ctx_buf, float(min_width))
 
     def layout_row_template_push_static(self, width):
-        _nk_layout_row_template_push_static(self._ctx_buf, width)
+        _nk_layout_row_template_push_static(self._ctx_buf, float(width))
 
     def layout_row_template_end(self):
         _nk_layout_row_template_end(self._ctx_buf)
 
     def layout_space_begin(self, fmt, height, widget_count):
-        _nk_layout_space_begin(self._ctx_buf, fmt, height, widget_count)
+        _nk_layout_space_begin(self._ctx_buf, fmt, float(height), widget_count)
 
     def layout_space_push(self, x, y, w, h):
         rb = make_rect_buf(x, y, w, h)
-        try:
-            _nk_layout_space_push(self._ctx_buf, rb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb)
-
+        _nk_layout_space_push(self._ctx_buf, rb)
     def layout_space_end(self):         _nk_layout_space_end(self._ctx_buf)
     def spacer(self):                   _nk_spacer(self._ctx_buf)
     def layout_ratio_from_pixel(self, pixel_width):
-        return _nk_layout_ratio_from_pixel(self._ctx_buf, pixel_width)
+        return _nk_layout_ratio_from_pixel(self._ctx_buf, float(pixel_width))
 
     # --- Widgets: Label / Text ---
     def label(self, text, align=NK_TEXT_LEFT):
@@ -1257,25 +1170,13 @@ class Context:
 
     def label_colored(self, text, align, color):
         cb = color.to_buf() if isinstance(color, Color) else make_color_buf(*color)
-        try:
-            _nk_label_colored(self._ctx_buf, _enc(text), align, cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_label_colored(self._ctx_buf, _enc(text), align, cb)
     def label_wrap(self, text):
         _nk_label_wrap(self._ctx_buf, _enc(text))
 
     def label_colored_wrap(self, text, color):
         cb = color.to_buf() if isinstance(color, Color) else make_color_buf(*color)
-        try:
-            _nk_label_colored_wrap(self._ctx_buf, _enc(text), cb)
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        _nk_label_colored_wrap(self._ctx_buf, _enc(text), cb)
     def text(self, text, align=NK_TEXT_LEFT):
         raw = _enc(text)
         _nk_text(self._ctx_buf, raw, len(raw), align)
@@ -1294,19 +1195,12 @@ class Context:
 
     def button_color(self, color):
         cb = color.to_buf() if isinstance(color, Color) else make_color_buf(*color)
-        try:
-            return _nk_button_color(self._ctx_buf, cb) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        return _nk_button_color(self._ctx_buf, cb) != 0
     def button_symbol(self, symbol):
         return _nk_button_symbol(self._ctx_buf, symbol) != 0
 
     def button_symbol_label(self, symbol, text, align=NK_TEXT_LEFT):
-        return _nk_button_symbol_label(
-            self._ctx_buf, symbol, _enc(text), align) != 0
+        return _nk_button_symbol_label(self._ctx_buf, symbol, _enc(text), align) != 0
 
     def button_set_behavior(self, behavior):
         _nk_button_set_behavior(self._ctx_buf, behavior)
@@ -1322,11 +1216,8 @@ class Context:
             changed = _nk_checkbox_label(self._ctx_buf, _enc(text), ib) != 0
             active_ref[0] = read_int_buf(ib) != 0
             return changed
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     # --- Widgets: Radio / Option ---
     def option_label(self, text, active):
         return _nk_option_label(self._ctx_buf, _enc(text), 1 if active else 0) != 0
@@ -1338,11 +1229,8 @@ class Context:
             changed = _nk_radio_label(self._ctx_buf, _enc(text), ib) != 0
             active_ref[0] = read_int_buf(ib) != 0
             return changed
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     # --- Widgets: Selectable ---
     def selectable_label(self, text, align, value_ref):
         """value_ref: [bool]."""
@@ -1351,45 +1239,36 @@ class Context:
             changed = _nk_selectable_label(self._ctx_buf, _enc(text), align, ib) != 0
             value_ref[0] = read_int_buf(ib) != 0
             return changed
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     def select_label(self, text, align, value):
         return _nk_select_label(self._ctx_buf, _enc(text), align, 1 if value else 0) != 0
 
     # --- Widgets: Slider ---
     def slide_float(self, min_, val, max_, step):
-        return _nk_slide_float(self._ctx_buf, min_, val, max_, step)
+        return _nk_slide_float(self._ctx_buf, float(min_), float(val), float(max_), float(step))
 
     def slide_int(self, min_, val, max_, step):
-        return _nk_slide_int(self._ctx_buf, min_, val, max_, step)
+        return _nk_slide_int(self._ctx_buf, int(min_), int(val), int(max_), int(step))
 
     def slider_float(self, min_, val_ref, max_, step):
         """val_ref: [float]."""
         fb = make_float_buf(val_ref[0])
         try:
-            changed = _nk_slider_float(self._ctx_buf, min_, fb, max_, step) != 0
+            changed = _nk_slider_float(self._ctx_buf, float(min_), fb, float(max_), float(step)) != 0
             val_ref[0] = read_float_buf(fb)
             return changed
-        except Exception:
-            pass
         finally:
             ffi.free(fb)
-
     def slider_int(self, min_, val_ref, max_, step):
         """val_ref: [int]."""
         ib = make_int_buf(val_ref[0])
         try:
-            changed = _nk_slider_int(self._ctx_buf, min_, ib, max_, step) != 0
+            changed = _nk_slider_int(self._ctx_buf, int(min_), ib, int(max_), int(step)) != 0
             val_ref[0] = read_int_buf(ib)
             return changed
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     # --- Widgets: Progress ---
     def progress(self, cur_ref, max_, modifiable=True):
         """cur_ref: [int]."""
@@ -1400,11 +1279,8 @@ class Context:
             b = ffi.buffer_to_bytes(ib, 8)
             cur_ref[0] = (b[0] | (b[1]<<8) | (b[2]<<16) | (b[3]<<24) | (b[4]<<32) | (b[5]<<40) | (b[6]<<48) | (b[7]<<56))
             return changed
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     def prog(self, cur, max_, modifiable=True):
         return _nk_prog(self._ctx_buf, cur, max_, 1 if modifiable else 0)
 
@@ -1412,28 +1288,22 @@ class Context:
     def property_int(self, name, min_, val_ref, max_, step, inc_per_pixel=1.0):
         ib = make_int_buf(val_ref[0])
         try:
-            _nk_property_int(self._ctx_buf, _enc(name), min_, ib, max_, step, inc_per_pixel)
+            _nk_property_int(self._ctx_buf, _enc(name), int(min_), ib, int(max_), int(step), float(inc_per_pixel))
             val_ref[0] = read_int_buf(ib)
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     def property_float(self, name, min_, val_ref, max_, step, inc_per_pixel=1.0):
         fb = make_float_buf(val_ref[0])
         try:
-            _nk_property_float(self._ctx_buf, _enc(name), min_, fb, max_, step, inc_per_pixel)
+            _nk_property_float(self._ctx_buf, _enc(name), float(min_), fb, float(max_), float(step), float(inc_per_pixel))
             val_ref[0] = read_float_buf(fb)
-        except Exception:
-            pass
         finally:
             ffi.free(fb)
-
     def propertyi(self, name, min_, val, max_, step, inc_per_pixel=1.0):
-        return _nk_propertyi(self._ctx_buf, _enc(name), min_, val, max_, step, inc_per_pixel)
+        return _nk_propertyi(self._ctx_buf, _enc(name), int(min_), int(val), int(max_), int(step), float(inc_per_pixel))
 
     def propertyf(self, name, min_, val, max_, step, inc_per_pixel=1.0):
-        return _nk_propertyf(self._ctx_buf, _enc(name), min_, val, max_, step, inc_per_pixel)
+        return _nk_propertyf(self._ctx_buf, _enc(name), float(min_), float(val), float(max_), float(step), float(inc_per_pixel))
 
     # --- Widgets: Edit (text input) ---
     def edit_string(self, flags, buf_name, max_len=256, filter_fn=None):
@@ -1484,20 +1354,14 @@ class Context:
 
     # --- Widgets: Chart ---
     def chart_begin(self, chart_type, count, min_, max_):
-        return _nk_chart_begin(self._ctx_buf, chart_type, count, min_, max_) != 0
+        return _nk_chart_begin(self._ctx_buf, chart_type, count, float(min_), float(max_)) != 0
 
     def chart_begin_colored(self, chart_type, color, active_color, count, min_, max_):
         cb = color.to_buf() if isinstance(color, Color) else make_color_buf(*color)
         ab = active_color.to_buf() if isinstance(active_color, Color) else make_color_buf(*active_color)
-        try:
-            return _nk_chart_begin_colored(self._ctx_buf, chart_type, cb, ab, count, min_, max_) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb); ffi.free(ab)
-
-    def chart_push(self, value):        return _nk_chart_push(self._ctx_buf, value)
-    def chart_push_slot(self, value, slot): return _nk_chart_push_slot(self._ctx_buf, value, slot)
+        return _nk_chart_begin_colored(self._ctx_buf, chart_type, cb, ab, count, float(min_), float(max_)) != 0
+    def chart_push(self, value):        return _nk_chart_push(self._ctx_buf, float(value))
+    def chart_push_slot(self, value, slot): return _nk_chart_push_slot(self._ctx_buf, float(value), slot)
     def chart_end(self):                _nk_chart_end(self._ctx_buf)
 
     def plot(self, chart_type, values, offset=0):
@@ -1507,11 +1371,8 @@ class Context:
             for i in range(n):
                 _wf(buf, i*4, values[i])
             _nk_plot(self._ctx_buf, chart_type, buf, n, offset)
-        except Exception:
-            pass
         finally:
             ffi.free(buf)
-
     # --- Combo ---
     def combo(self, items, selected, item_height, w, h):
         """items: list of strings. Returns selected index."""
@@ -1521,44 +1382,22 @@ class Context:
             for i in range(len(items)):
                 enc = _enc(items[i])
                 enc_items.append(enc)
-                _w64(ptrs_buf, i*8, ffi.addressof(enc))
+                ffi.write_memory_with_offset(ptrs_buf, i*8, ffi.c_void_p, ffi.addressof(enc))
             sz = make_vec2_buf(w, h)
-            result = _nk_combo(self._ctx_buf, ptrs_buf, len(items), selected, item_height, sz)
-            ffi.free(sz)
-            return result
-        except Exception:
-            pass
+            return _nk_combo(self._ctx_buf, ptrs_buf, len(items), int(selected), int(item_height), sz)
         finally:
             ffi.free(ptrs_buf)
 
     def combo_begin_label(self, text, w, h):
         sz = make_vec2_buf(w, h)
-        try:
-            return _nk_combo_begin_label(self._ctx_buf, _enc(text), sz) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(sz)
-
+        return _nk_combo_begin_label(self._ctx_buf, _enc(text), sz) != 0
     def combo_begin_color(self, color, w, h):
         cb = color.to_buf() if isinstance(color, Color) else make_color_buf(*color)
         sz = make_vec2_buf(w, h)
-        try:
-            return _nk_combo_begin_color(self._ctx_buf, cb, sz) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb); ffi.free(sz)
-
+        return _nk_combo_begin_color(self._ctx_buf, cb, sz) != 0
     def combo_begin_symbol(self, symbol, w, h):
         sz = make_vec2_buf(w, h)
-        try:
-            return _nk_combo_begin_symbol(self._ctx_buf, symbol, sz) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(sz)
-
+        return _nk_combo_begin_symbol(self._ctx_buf, symbol, sz) != 0
     def combo_item_label(self, text, align=NK_TEXT_LEFT):
         return _nk_combo_item_label(self._ctx_buf, _enc(text), align) != 0
 
@@ -1572,13 +1411,7 @@ class Context:
     def contextual_begin(self, flags, w, h, trigger_bounds_x, trigger_bounds_y, trigger_bounds_w, trigger_bounds_h):
         sz  = make_vec2_buf(w, h)
         trb = make_rect_buf(trigger_bounds_x, trigger_bounds_y, trigger_bounds_w, trigger_bounds_h)
-        try:
-            return _nk_contextual_begin(self._ctx_buf, flags, sz, trb) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(sz); ffi.free(trb)
-
+        return _nk_contextual_begin(self._ctx_buf, flags, sz, trb) != 0
     def contextual_item_label(self, text, align=NK_TEXT_LEFT):
         return _nk_contextual_item_label(self._ctx_buf, _enc(text), align) != 0
 
@@ -1589,7 +1422,7 @@ class Context:
     def tooltip(self, text):            _nk_tooltip(self._ctx_buf, _enc(text))
 
     def tooltip_begin(self, width):
-        return _nk_tooltip_begin(self._ctx_buf, width) != 0
+        return _nk_tooltip_begin(self._ctx_buf, float(width)) != 0
 
     def tooltip_end(self):              _nk_tooltip_end(self._ctx_buf)
 
@@ -1599,22 +1432,10 @@ class Context:
 
     def menu_begin_label(self, text, align, w, h):
         sz = make_vec2_buf(w, h)
-        try:
-            return _nk_menu_begin_label(self._ctx_buf, _enc(text), align, sz) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(sz)
-
+        return _nk_menu_begin_label(self._ctx_buf, _enc(text), align, sz) != 0
     def menu_begin_symbol_label(self, text, symbol, align, w, h):
         sz = make_vec2_buf(w, h)
-        try:
-            return _nk_menu_begin_symbol_label(self._ctx_buf, _enc(text), symbol, _enc(text), align, sz) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(sz)
-
+        return _nk_menu_begin_symbol_label(self._ctx_buf, _enc(text), align, symbol, sz) != 0
     def menu_item_label(self, text, align=NK_TEXT_LEFT):
         return _nk_menu_item_label(self._ctx_buf, _enc(text), align) != 0
 
@@ -1639,13 +1460,7 @@ class Context:
     # --- Popup ---
     def popup_begin(self, popup_type, title, flags, x, y, w, h):
         rb = make_rect_buf(x, y, w, h)
-        try:
-            return _nk_popup_begin(self._ctx_buf, popup_type, _enc(title), flags, rb) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(rb)
-
+        return _nk_popup_begin(self._ctx_buf, popup_type, _enc(title), flags, rb) != 0
     def popup_close(self):              _nk_popup_close(self._ctx_buf)
     def popup_end(self):                _nk_popup_end(self._ctx_buf)
 
@@ -1666,11 +1481,8 @@ class Context:
             opened = _nk_tree_element_push_hashed(self._ctx_buf, tree_type, raw, state, ib, raw, len(raw), h + line) != 0
             selected_ref[0] = read_int_buf(ib) != 0
             return opened
-        except Exception:
-            pass
         finally:
             ffi.free(ib)
-
     def tree_element_pop(self):         _nk_tree_element_pop(self._ctx_buf)
 
     # --- Style ---
@@ -1679,16 +1491,10 @@ class Context:
 
     def style_push_color(self, color_field_ptr, color):
         cb = color.to_buf() if isinstance(color, Color) else make_color_buf(*color)
-        try:
-            return _nk_style_push_color(self._ctx_buf, color_field_ptr, cb) != 0
-        except Exception:
-            pass
-        finally:
-            ffi.free(cb)
-
+        return _nk_style_push_color(self._ctx_buf, color_field_ptr, cb) != 0
     def style_pop_color(self):          return _nk_style_pop_color(self._ctx_buf) != 0
     def style_push_float(self, field_ptr, val):
-        return _nk_style_push_float(self._ctx_buf, field_ptr, val) != 0
+        return _nk_style_push_float(self._ctx_buf, field_ptr, float(val)) != 0
     def style_pop_float(self):          return _nk_style_pop_float(self._ctx_buf) != 0
     def style_push_flags(self, field_ptr, flags):
         return _nk_style_push_flags(self._ctx_buf, field_ptr, flags) != 0
@@ -1712,11 +1518,8 @@ class Context:
                 _w8(buf, off+2, c.b)
                 _w8(buf, off+3, c.a)
             _nk_style_from_table(self._ctx_buf, buf)
-        except Exception:
-            pass
         finally:
             ffi.free(buf)
-
     # --- Frame ---
     def clear(self):
         """Resets the context for the next frame."""
@@ -1769,9 +1572,14 @@ class NuklearSDLRenderer:
         # per frame:
         renderer.render(ctx)
     """
-    def __init__(self, sdl_renderer):
-        """sdl_renderer: sdl.Renderer instance."""
+    def __init__(self, sdl_renderer, font_texture=None):
+        """sdl_renderer: sdl2.Renderer instance; font_texture: baked font atlas Texture."""
         self._ren = sdl_renderer
+        self._font_texture = font_texture
+
+    def set_font_texture(self, texture):
+        """Set the SDL2 texture that holds the Nuklear font atlas."""
+        self._font_texture = texture
 
     def render(self, ctx):
         """Iterate nk_commands and draw each to SDL2."""
@@ -1879,14 +1687,7 @@ class NuklearSDLRenderer:
                 # font_ptr@H(8 bytes), bg@H+8(4), fg@H+12(4),
                 # x@H+16(s16), y@H+18(s16), w@H+20(u16), h@H+22(u16),
                 # height@H+24(f32), length@H+28(i32), string@H+32
-                fg_r, fg_g, fg_b, fg_a = _read_color(cmd, _CMD_HDR + 12)
-                x      = _rs16(cmd, _CMD_HDR + 16)
-                y      = _rs16(cmd, _CMD_HDR + 18)
-                length = _r32( cmd, _CMD_HDR + 28)
-                # Text rendering requires a font — we draw a placeholder rect
-                # Integrate with SDL2_ttf or your font system here
-                self._ren.set_draw_color(fg_r, fg_g, fg_b, 64)
-                # (no actual text rendering without SDL2_ttf)
+                self._draw_text(cmd)
 
             elif cmd_type == NK_COMMAND_IMAGE:
                 # nk_image@H(24 bytes), x@H+24, y@H+26, w@H+28, h@H+30, color@H+32
@@ -1908,6 +1709,65 @@ class NuklearSDLRenderer:
 
         # Restore clip
         self._ren.disable_clip()
+
+    # --- Text ---
+
+    def _draw_text(self, cmd):
+        """Draw a Nuklear text command using the baked font atlas texture."""
+        bg_r, bg_g, bg_b, bg_a = _read_color(cmd, _CMD_HDR + 8)
+        fg_r, fg_g, fg_b, fg_a = _read_color(cmd, _CMD_HDR + 12)
+        x      = _rs16(cmd, _CMD_HDR + 16)
+        y      = _rs16(cmd, _CMD_HDR + 18)
+        w      = _r16( cmd, _CMD_HDR + 20)
+        h      = _r16( cmd, _CMD_HDR + 22)
+        length = _r32( cmd, _CMD_HDR + 28)
+        font   = ffi.read_memory_with_offset(cmd, _CMD_HDR, ffi.c_void_p)
+
+        if bg_a > 0:
+            self._ren.set_draw_color(bg_r, bg_g, bg_b, bg_a)
+            self._ren.fill_rect(x, y, w, h)
+
+        if self._font_texture is None or font.Address == 0 or length <= 0:
+            return None
+
+        raw = []
+        for i in range(length):
+            raw.append(_r8(cmd, _CMD_HDR + 32 + i))
+
+        info = ffi.malloc(11 * 4)
+        cursor_x = float(x)
+        try:
+            index = 0
+            while index < length:
+                codepoint, size = _next_utf8(raw, index)
+                glyph = _nk_font_find_glyph(font, codepoint)
+                if glyph is not None and glyph.Address != 0:
+                    if _nk_glyph_info(glyph, info) != 0:
+                        gx0 = _rf(info, 0)
+                        gy0 = _rf(info, 4)
+                        gw  = _rf(info, 16)
+                        gh  = _rf(info, 20)
+                        advance = _rf(info, 24)
+                        u0 = _rf(info, 28)
+                        v0 = _rf(info, 32)
+                        u1 = _rf(info, 36)
+                        v1 = _rf(info, 40)
+                        tw = self._font_texture.w
+                        th = self._font_texture.h
+                        sx = int(u0 * tw)
+                        sy = int(v0 * th)
+                        sw = int((u1 - u0) * tw)
+                        sh = int((v1 - v0) * th)
+                        if sw > 0 and sh > 0:
+                            dx = int(cursor_x + gx0)
+                            dy = int(y + gy0)
+                            self._font_texture.set_color_mod(fg_r, fg_g, fg_b)
+                            self._font_texture.set_alpha_mod(fg_a)
+                            self._ren.copy(self._font_texture, (sx, sy, sw, sh), (dx, dy, int(gw), int(gh)))
+                        cursor_x = cursor_x + advance
+                index = index + size
+        finally:
+            ffi.free(info)
 
     # --- Shape rasterizers ---
 
@@ -1937,6 +1797,7 @@ class NuklearSDLRenderer:
             points.append((cx+x, cy-y)); points.append((cx-x, cy-y))
             d = d + a2*(2*y - 3)
             y = y - 1
+        self._ren.draw_points(points)
 
     def _draw_ellipse_filled(self, rx, ry, w, h):
         """Scan-line fill for ellipse."""
@@ -1952,8 +1813,18 @@ class NuklearSDLRenderer:
 
     def _draw_triangle_filled(self, x0, y0, x1, y1, x2, y2):
         """Scan-line triangle fill."""
-        pts = sorted([(x0,y0),(x1,y1),(x2,y2)], key=lambda p: p[1])
-        (ax, ay), (bx, by), (cx, cy) = pts[0], pts[1], pts[2]
+        ax = int(x0); ay = int(y0)
+        bx = int(x1); by = int(y1)
+        cx = int(x2); cy = int(y2)
+        if ay > by:
+            ax, bx = bx, ax
+            ay, by = by, ay
+        if by > cy:
+            bx, cx = cx, bx
+            by, cy = cy, by
+        if ay > by:
+            ax, bx = bx, ax
+            ay, by = by, ay
         if cy == ay: return None
 
         def lerp(t, a, b):
@@ -2231,10 +2102,10 @@ class NuklearApp:
         app.destroy()
     """
     def __init__(self, title, width, height, theme=None,font_size=14.0, vsync=True):
-        import sdl as _sdl
+        import sdl2 as _sdl
         self.sdl = _sdl
 
-        _sdl.init(_sdl.SDL_INIT_EVERYTHING)
+        _sdl.init(_sdl.SDL_INIT_VIDEO | _sdl.SDL_INIT_EVENTS | _sdl.SDL_INIT_TIMER)
 
         self.window   = _sdl.Window(title, width, height)
         self.renderer = _sdl.Renderer(self.window, flags=_sdl.SDL_RENDERER_ACCELERATED | (_sdl.SDL_RENDERER_PRESENTVSYNC if vsync else 0))
@@ -2244,10 +2115,10 @@ class NuklearApp:
         self._default_font = self.atlas.add_default(font_size)
         raw_pixels, fw, fh = self.atlas.bake()
 
-        # Upload font atlas to SDL2 texture
-        self._font_tex = _sdl.Texture(self.renderer, _sdl.SDL_PIXELFORMAT_RGBA8888, _sdl.SDL_TEXTUREACCESS_STATIC, fw, fh)
+        # Upload font atlas to SDL2 texture (ARGB8888 stores bytes as BGRA)
+        self._font_tex = _sdl.Texture(self.renderer, _sdl.SDL_PIXELFORMAT_ARGB8888, _sdl.SDL_TEXTUREACCESS_STATIC, fw, fh)
         self._font_tex.set_blend_mode(_sdl.SDL_BLENDMODE_BLEND)
-        self._font_tex.update(None, raw_pixels, fw * 4)
+        self._font_tex.update(None, _rgba_to_bgra(raw_pixels), fw * 4)
 
         self.atlas.end(self._font_tex.ptr.Address)
 
@@ -2258,7 +2129,7 @@ class NuklearApp:
             self.ctx.style_set_colors(theme)
 
         self.nk_input    = NuklearSDLInput(self.ctx)
-        self.nk_renderer = NuklearSDLRenderer(self.renderer)
+        self.nk_renderer = NuklearSDLRenderer(self.renderer, self._font_tex)
 
     def start(self):
         """No-op placeholder — setup is done in __init__."""

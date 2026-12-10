@@ -1069,6 +1069,11 @@ class Renderer:
     def __init__(self, window, index=-1, flags=0):
         win_ptr = window.ptr if isinstance(window, Window) else window
         self.ptr = _SDL_CreateRenderer(win_ptr, index, flags)
+        if (self.ptr is None or self.ptr.Address == 0) and flags != 0:
+            self.ptr = _SDL_CreateRenderer(win_ptr, index, 0)
+        if self.ptr is None or self.ptr.Address == 0:
+            surface = _SDL_GetWindowSurface(win_ptr)
+            self.ptr = _SDL_CreateSoftwareRenderer(surface)
         if self.ptr is None or self.ptr.Address == 0:
             raise SDLError(format_str("SDL_CreateRenderer failed: {get_error()}"))
 

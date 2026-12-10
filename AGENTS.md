@@ -1,0 +1,36 @@
+# Repository Agent Rules
+
+## Keep the interpreter standalone
+
+The Swalang interpreter and its standard library must remain standalone. Do not
+introduce a runtime dependency on an external program or on Python's standard
+library.
+
+- Do not call `python`, `python3`, `curl`, `wget`, `git`, `unzip`, `zip`, or
+  any other external process from Go code or from files under `stdlib/`.
+- Do not use `os.system`, shell pipelines, or subprocess wrappers to perform
+  work that belongs in the interpreter.
+- Use the existing Swalang modules and FFI wrappers instead:
+  - networking: `stdlib/http`
+  - ZIP/DEFLATE and checksums: `stdlib/zlib`
+  - filesystem and paths: `stdlib/os`
+  - JSON: `stdlib/json` / `stdlib/cjson`
+  - compression: `stdlib/zstd`, `stdlib/lzma`, `stdlib/zlib`
+- If a required C capability is missing, extend the existing wrapper (for
+  example `stdlib/zlib/__init__.py`) rather than shelling out to another
+  tool.
+- External tools are acceptable only for local development fixtures and
+  tests, never in the shipped interpreter or standard library code paths.
+
+## Build and test
+
+```sh
+export PATH=$HOME/tools/go/bin:$PATH
+go build -tags=en ./...
+go build -tags=sw ./...
+go test -tags=en ./tests/...
+go test -tags=sw ./tests/...
+SWALANG_STDLIB_PATH=$PWD/stdlib ./bin/swalang <file>
+```
+
+Commit and push all completed changes.

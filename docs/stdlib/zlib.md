@@ -5,7 +5,8 @@ The `zlib` module provides compression and decompression functionality using the
 ## Global Functions
 
 - `compress(data, level=-1)`: Compresses a bytes-like object. `level` ranges from 0 (no compression) to 9 (max compression). `-1` is the default.
-- `decompress(data)`: Decompresses a compressed bytes-like object.
+- `decompress(data)`: Decompresses a zlib-wrapped compressed bytes-like object.
+- `inflate_raw(data, output_size=0)`: Decompresses a raw DEFLATE stream, as used inside ZIP archives. `output_size` is the expected size; pass `0` when unknown.
 - `crc32(data, value=0)`: Computes a CRC32 checksum.
 
 ## Constants

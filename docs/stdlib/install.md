@@ -23,8 +23,14 @@ not contain a separate Go package manager.
 - A local `.py` file: copied to `modules/<name>.py`.
 - A local `.zip` archive: extracted, with the single top-level directory
   unwrapped when present.
-- An `http://`, `https://`, `git://`, or `file://` URL: cloned with
-  `git clone --depth 1`; zip URLs are downloaded and extracted instead.
+- An `http://`, `https://`, `git://`, or `file://` URL: downloaded with the
+  `http` module and extracted with the `zlib` wrapper. Git host URLs are
+  mapped to their archive ZIP URLs (GitHub, GitLab, and Bitbucket are
+  supported directly; other hosts use the GitHub-style archive path).
+
+The installer never invokes `python`, `curl`, `git`, `unzip`, or another
+external process. Downloads use `http`, ZIP decompression uses `zlib`, and
+filesystem work uses `os`.
 
 When a bare package name is given, the installer looks for a local directory
 or file first. Otherwise it uses `SWALANG_MODULE_REGISTRY`, appending

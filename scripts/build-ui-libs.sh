@@ -66,6 +66,42 @@ cat << 'C_EOF' > nuklear_impl.c
 #define NK_INCLUDE_DEFAULT_FONT
 #define NK_IMPLEMENTATION
 #include "nuklear.h"
+
+/* Helpers used by stdlib/nuklear to render text without guessing C struct
+ * offsets in Swalang.  The text command stores an nk_user_font pointer, whose
+ * userdata points back to the owning nk_font. */
+NK_API const struct nk_font_glyph*
+swalang_nk_font_find_glyph(const struct nk_user_font *font, nk_rune codepoint)
+{
+    const struct nk_font *baked;
+    if (!font || !font->userdata.ptr) return 0;
+    baked = (const struct nk_font *)font->userdata.ptr;
+    return nk_font_find_glyph(baked, codepoint);
+}
+
+NK_API const struct nk_user_font*
+swalang_nk_font_user_font(const struct nk_font *font)
+{
+    return font ? &font->handle : 0;
+}
+
+NK_API int
+swalang_nk_glyph_info(const struct nk_font_glyph *glyph, float *out)
+{
+    if (!glyph || !out) return 0;
+    out[0] = glyph->x0;
+    out[1] = glyph->y0;
+    out[2] = glyph->x1;
+    out[3] = glyph->y1;
+    out[4] = glyph->w;
+    out[5] = glyph->h;
+    out[6] = glyph->xadvance;
+    out[7] = glyph->u0;
+    out[8] = glyph->v0;
+    out[9] = glyph->u1;
+    out[10] = glyph->v1;
+    return 1;
+}
 C_EOF
 cd ..
 

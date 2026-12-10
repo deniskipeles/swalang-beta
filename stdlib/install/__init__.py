@@ -38,8 +38,40 @@ def _is_url(value):
     return value.startswith("http://") or value.startswith("https://") or value.startswith("git://") or value.startswith("file://")
 
 
-def _quote(value):
-    return "'" + value.replace("'", "'\\''") + "'"
+def _split_url_parts(url):
+    scheme = "https"
+    rest = url
+    if "://" in url:
+        marker = url.find("://")
+        scheme = url[:marker]
+        rest = url[marker + 3:]
+    rest = rest.split("#")[0].split("?")[0]
+    if "/" in rest:
+        slash = rest.find("/")
+        return scheme, rest[:slash], rest[slash:]
+    return scheme, rest, "/"
+
+
+def _resolve_url(base, location):
+    if location.startswith("http://") or location.startswith("https://"):
+        return location
+    if location.startswith("//"):
+        scheme, _, _ = _split_url_parts(base)
+        return scheme + ":" + location
+    scheme, host, path = _split_url_parts(base)
+    if location.startswith("/"):
+        return scheme + "://" + host + location
+    if "/" in path:
+        prefix = path[:path.rfind("/") + 1]
+    else:
+        prefix = "/"
+    return scheme + "://" + host + prefix + location
+
+
+def _normalize_url(url):
+    if url.startswith("git://"):
+        return "https://" + url[6:]
+    return url
 
 
 def _strip_trailing_slash(value):
@@ -67,8 +99,12 @@ def _name_from_path(path):
 
 def _name_from_url(url):
     clean = url.split("?")[0].split("#")[0]
-    if "/archive/" in clean:
+    if "/-/archive/" in clean:
+        clean = clean.split("/-/archive/")[0]
+    elif "/archive/" in clean:
         clean = clean.split("/archive/")[0]
+    elif "/get/" in clean:
+        clean = clean.split("/get/")[0]
     clean = _strip_trailing_slash(clean)
     if clean.endswith(".git"):
         clean = clean[:-4]
@@ -207,58 +243,243 @@ def _remove_package(name):
 #  Downloading / unpacking
 # ==============================================================================
 
-def _download(url, destination):
-    if url.startswith("file://") or url.startswith("ftp://"):
-        status = os.system("curl -sS -L --fail -o " + _quote(destination) + " " + _quote(url))
-        if status != 0:
-            raise InstallError(format_str("could not download {url}"))
-        return
+def _file_url_path(url):
+    path = url[7:]
+    if path.startswith("//"):
+        path = path[1:]
+    if sys.platform == "windows" and len(path) > 2 and path[0] == "/" and path[2] == ":":
+        path = path[1:]
+    return path
+
+
+def _http_get(url, redirects=5):
+    import http
     try:
-        import http
-        response = http.get(url, timeout=60.0)
-        if response.status_code < 200 or response.status_code >= 300:
-            raise InstallError(format_str("HTTP {response.status_code} while downloading {url}"))
+        response = http.get(url, headers={"User-Agent": "Swalang-Installer/1.0"}, timeout=60.0)
+    except Exception as error:
+        raise InstallError(format_str("could not download {url}: {error}"))
+
+    status = response.status_code
+    if status >= 300 and status < 400:
+        location = response.header("Location", "")
+        if location == "" or redirects <= 0:
+            raise InstallError(format_str("HTTP {status} without a usable redirect for {url}"))
+        return _http_get(_resolve_url(url, location), redirects - 1)
+    if status < 200 or status >= 300:
+        raise InstallError(format_str("HTTP {status} while downloading {url}"))
+    return response
+
+
+def _download(url, destination):
+    url = _normalize_url(url)
+    if url.startswith("file://"):
+        source = _file_url_path(url)
+        if not _exists(source):
+            raise InstallError(format_str("could not download {url}: file not found"))
+        _copy_file(source, destination)
+        return
+    if url.startswith("http://") or url.startswith("https://"):
+        response = _http_get(url)
         os.write_bytes(destination, response.content)
         return
-    except Exception as error:
-        status = os.system("curl -sS -L --fail -o " + _quote(destination) + " " + _quote(url))
-        if status != 0:
-            raise InstallError(format_str("could not download {url}: {error}"))
+    raise InstallError(format_str("unsupported URL scheme in {url}"))
+
+
+def _u16(data, offset):
+    return data[offset] | (data[offset + 1] << 8)
+
+
+def _u32(data, offset):
+    value = data[offset]
+    value = value | (data[offset + 1] << 8)
+    value = value | (data[offset + 2] << 16)
+    value = value | (data[offset + 3] << 24)
+    return value
+
+
+def _find_zip_directory(data):
+    position = len(data) - 22
+    while position >= 0:
+        if data[position] == 0x50 and data[position + 1] == 0x4b and data[position + 2] == 0x05 and data[position + 3] == 0x06:
+            return position
+        position = position - 1
+    return -1
+
+
+def _decode_zip_name(raw):
+    try:
+        return raw.decode("utf-8")
+    except Exception:
+        try:
+            return raw.decode("latin-1")
+        except Exception:
+            return ""
+
+
+def _safe_zip_path(destination, name):
+    name = name.replace("\\", "/")
+    if name.startswith("/") or ":" in name:
+        return None
+    parts = []
+    for part in name.split("/"):
+        if part == "" or part == ".":
+            continue
+        if part == "..":
+            return None
+        parts.append(part)
+    if len(parts) == 0:
+        return None
+    target = destination
+    for part in parts:
+        target = os.path.join(target, part)
+    return target
 
 
 def _extract_zip(source, destination):
+    import zlib
+
     os.makedirs(destination, exist_ok=True)
-    status = os.system("python3 -m zipfile -e " + _quote(source) + " " + _quote(destination))
-    if status != 0:
-        status = os.system("unzip -q " + _quote(source) + " -d " + _quote(destination))
-    if status != 0:
-        raise InstallError(format_str("could not extract zip archive {source}"))
+    data = os.read_bytes(source)
+    directory = _find_zip_directory(data)
+    if directory < 0:
+        raise InstallError(format_str("could not extract zip archive {source}: end record not found"))
+
+    entry_count = _u16(data, directory + 10)
+    position = _u32(data, directory + 16)
+
+    for _ in range(entry_count):
+        if _u32(data, position) != 0x02014b50:
+            raise InstallError(format_str("could not extract zip archive {source}: bad central directory"))
+
+        flags = _u16(data, position + 8)
+        method = _u16(data, position + 10)
+        checksum = _u32(data, position + 16)
+        compressed_size = _u32(data, position + 20)
+        uncompressed_size = _u32(data, position + 24)
+        name_length = _u16(data, position + 28)
+        extra_length = _u16(data, position + 30)
+        comment_length = _u16(data, position + 32)
+        local_offset = _u32(data, position + 42)
+        name = _decode_zip_name(data[position + 46:position + 46 + name_length])
+        position = position + 46 + name_length + extra_length + comment_length
+
+        if flags & 0x0001:
+            raise InstallError(format_str("encrypted zip entry is not supported: {name}"))
+
+        target = _safe_zip_path(destination, name)
+        if target is None:
+            raise InstallError(format_str("unsafe path in zip archive: {name}"))
+
+        if name.endswith("/"):
+            os.makedirs(target, exist_ok=True)
+            continue
+
+        if _u32(data, local_offset) != 0x04034b50:
+            raise InstallError(format_str("could not extract zip archive {source}: bad local header"))
+        local_name_length = _u16(data, local_offset + 26)
+        local_extra_length = _u16(data, local_offset + 28)
+        data_offset = local_offset + 30 + local_name_length + local_extra_length
+        compressed = data[data_offset:data_offset + compressed_size]
+
+        if method == 0:
+            content = compressed
+        elif method == 8:
+            content = zlib.inflate_raw(compressed, uncompressed_size)
+        else:
+            raise InstallError(format_str("unsupported zip compression method {method} for {name}"))
+
+        if len(content) != uncompressed_size:
+            raise InstallError(format_str("zip size mismatch for {name}"))
+        if zlib.crc32(content) != checksum:
+            raise InstallError(format_str("zip checksum mismatch for {name}"))
+
+        parent = os.path.dirname(target)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        os.write_bytes(target, content)
 
 
-def _git_clone(url, destination):
-    status = os.system("git clone --depth 1 " + _quote(url) + " " + _quote(destination))
-    if status != 0:
-        _remove_tree(destination)
-        raise InstallError(format_str("could not clone {url}"))
+def _archive_candidates(url):
+    url = _normalize_url(url)
+    clean = url.split("?")[0].split("#")[0]
+    lower = clean.lower()
+    is_archive = lower.endswith(".zip")
+    is_archive = is_archive or "/archive/" in lower
+    is_archive = is_archive or "/-/archive/" in lower
+    is_archive = is_archive or "/get/" in lower
+    if is_archive:
+        return [url]
+
+    scheme, host, path = _split_url_parts(clean)
+    if scheme == "file":
+        return [url]
+
+    path = _strip_trailing_slash(path)
+    if path.endswith(".git"):
+        path = path[:-4]
+    segments = []
+    for part in path.split("/"):
+        if part != "":
+            segments.append(part)
+    if len(segments) < 2:
+        return [url]
+
+    owner = segments[0]
+    repo = segments[1]
+    branch = ""
+    if len(segments) >= 4 and segments[2] == "tree":
+        branch = segments[3]
+
+    if host == "github.com":
+        base = "https://github.com/" + owner + "/" + repo + "/archive/refs/heads/"
+        if branch != "":
+            return [base + branch + ".zip"]
+        return [base + "main.zip", base + "master.zip"]
+
+    if host == "gitlab.com":
+        base = "https://gitlab.com/" + owner + "/" + repo + "/-/archive/"
+        if branch != "":
+            return [base + branch + "/" + repo + "-" + branch + ".zip"]
+        return [
+            base + "main/" + repo + "-main.zip",
+            base + "master/" + repo + "-master.zip",
+        ]
+
+    if host == "bitbucket.org":
+        base = "https://bitbucket.org/" + owner + "/" + repo + "/get/"
+        if branch != "":
+            return [base + branch + ".zip"]
+        return [base + "main.zip", base + "master.zip"]
+
+    base = "https://" + host + "/" + owner + "/" + repo + "/archive/refs/heads/"
+    if branch != "":
+        return [base + branch + ".zip"]
+    return [base + "main.zip", base + "master.zip"]
 
 
 def _stage_url(url, name):
-    temp = _temp_path()
-    if url.lower().endswith(".zip") or "/archive/" in url:
+    url = _normalize_url(url)
+    candidates = _archive_candidates(url)
+    last_error = None
+
+    for candidate in candidates:
+        temp = _temp_path()
         archive = temp + ".zip"
-        _download(url, archive)
-        _extract_zip(archive, temp)
         try:
-            os.remove(archive)
-        except OSError:
-            pass
-        source = _unwrap_single_dir(temp)
-    else:
-        _git_clone(url, temp)
-        source = temp
-    if name is None:
-        name = _name_from_url(url)
-    return source, name, temp
+            _download(candidate, archive)
+            _extract_zip(archive, temp)
+            try:
+                os.remove(archive)
+            except OSError:
+                pass
+            if name is None:
+                name = _name_from_url(url)
+            return _unwrap_single_dir(temp), name, temp
+        except Exception as error:
+            last_error = error
+            _remove_tree(temp)
+
+    raise InstallError(format_str("could not download {url}: {last_error}"))
 
 
 def _registry_setting():
@@ -277,6 +498,11 @@ def _registry_url(name):
 
 
 def _resolve_target(target, name):
+    if target.startswith("file://"):
+        local = _file_url_path(target)
+        if _exists(local):
+            return _resolve_target(local, name)
+
     if _is_url(target):
         return _stage_url(target, name)
 
