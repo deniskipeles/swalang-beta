@@ -76,6 +76,11 @@ Artifacts are written to `release_artifacts/`. Linux receives `.deb`,
 macOS receives a `.pkg`, `.tar.gz`, and `.zip`. Every archive also contains an
 `install.sh`, `install.command`, or `install.bat` helper.
 
+GitHub Actions uploads every package file as a separate workflow artifact and
+attaches it to the release individually. Downloading the Windows installer does
+not pull Linux or macOS archives, and downloading one language/flavour does not
+pull the others.
+
 Useful environment variables:
 
 | Variable | Default | Meaning |

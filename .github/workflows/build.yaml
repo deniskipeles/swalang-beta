@@ -8,10 +8,86 @@ on:
 permissions:
   contents: write
 
+env:
+  SWALANG_LANGS: "en sw"
+  SWALANG_FLAVOURS: "minimal core full"
+
 jobs:
-  linux:
-    name: Linux and Windows release
+  prepare:
+    name: Prepare release matrix
     runs-on: ubuntu-22.04
+
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      artifacts: ${{ steps.matrix.outputs.artifacts }}
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+
+    - name: Resolve Version
+      id: version
+      run: |
+        version="${GITHUB_REF_NAME#v}"
+        if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+'; then
+          version="$(git describe --tags --always --dirty)"
+          version="${version#v}"
+        fi
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - name: Build Artifact Matrix
+      id: matrix
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        python3 - <<'PY' >> "$GITHUB_OUTPUT"
+        import json
+        import os
+
+        version = os.environ["VERSION"]
+        langs = os.environ.get("SWALANG_LANGS", "en sw").split()
+        flavours = os.environ.get("SWALANG_FLAVOURS", "minimal core full").split()
+
+        platforms = [
+            ("linux-x86_64", "linux-windows", ["zip", "tar.gz", "deb"]),
+            ("windows-x86_64", "linux-windows", ["zip", "exe"]),
+            ("macos-arm64", "macos", ["zip", "tar.gz", "pkg"]),
+        ]
+
+        artifacts = []
+        for label, cache, extensions in platforms:
+            for lang in langs:
+                for flavour in flavours:
+                    base = f"swalang-{version}-{label}-{lang}-{flavour}"
+                    for extension in extensions:
+                        filename = f"{base}.{extension}"
+                        artifacts.append({
+                            "name": filename.replace(".", "-"),
+                            "file": filename,
+                            "cache": cache,
+                        })
+
+        package = json.load(open("vscode-ext/package.json", encoding="utf-8"))
+        vsix = f"swalang-vscode-{package['version']}.vsix"
+        artifacts.append({
+            "name": vsix.replace(".", "-"),
+            "file": vsix,
+            "cache": "linux-windows",
+        })
+
+        print("artifacts=" + json.dumps(artifacts, separators=(",", ":")))
+        PY
+
+  linux-windows:
+    name: Build Linux and Windows
+    needs: prepare
+    runs-on: ubuntu-22.04
+
+    env:
+      SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
+      SWALANG_PLATFORMS: "linux/amd64 windows/amd64"
 
     steps:
     - name: Checkout Code
@@ -60,23 +136,25 @@ jobs:
 
     - name: Build Installers and Archives
       run: |
-        SWALANG_PLATFORMS="linux/amd64 windows/amd64" \
-        SWALANG_LANGS="en sw" \
-        SWALANG_FLAVOURS="minimal core full" \
         bash scripts/build-release.sh
         cp vscode-ext/*.vsix release_artifacts/
+        rm -rf release_artifacts/stage
 
-    - name: Upload Linux and Windows Artifacts
-      uses: actions/upload-artifact@v4
+    - name: Save Release Artifacts
+      uses: actions/cache/save@v4
       with:
-        name: swalang-linux-windows
-        path: release_artifacts/*
+        path: release_artifacts
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-linux-windows
 
   macos:
-    name: macOS release
+    name: Build macOS
+    needs: prepare
     runs-on: macos-14
+
     env:
       SWALANG_NATIVE: "1"
+      SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
+      SWALANG_PLATFORMS: "darwin/arm64"
 
     steps:
     - name: Checkout Code
@@ -103,20 +181,44 @@ jobs:
 
     - name: Build macOS Installers and Archives
       run: |
-        SWALANG_PLATFORMS="darwin/arm64" \
-        SWALANG_LANGS="en sw" \
-        SWALANG_FLAVOURS="minimal core full" \
         bash scripts/build-release.sh
+        rm -rf release_artifacts/stage
 
-    - name: Upload macOS Artifacts
+    - name: Save Release Artifacts
+      uses: actions/cache/save@v4
+      with:
+        path: release_artifacts
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
+
+  upload:
+    name: Upload ${{ matrix.artifact.name }}
+    needs: [prepare, linux-windows, macos]
+    runs-on: ubuntu-22.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        artifact: ${{ fromJSON(needs.prepare.outputs.artifacts) }}
+
+    steps:
+    - name: Restore Release Artifacts
+      uses: actions/cache/restore@v4
+      with:
+        path: release_artifacts
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.artifact.cache }}
+        fail-on-cache-miss: true
+
+    - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: swalang-macos
-        path: release_artifacts/*
+        name: ${{ matrix.artifact.name }}
+        path: release_artifacts/${{ matrix.artifact.file }}
+        if-no-files-found: error
+        compression-level: 0
 
   publish:
     name: Publish GitHub Release
-    needs: [linux, macos]
+    needs: upload
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-22.04
 
