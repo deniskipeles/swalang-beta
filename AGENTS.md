@@ -54,3 +54,25 @@ Commit and push all completed changes.
   flavour copies them; `core` deliberately excludes them.
 - Release artifacts go to `release_artifacts/` and include `.deb`, `.tar.gz`,
   `.zip`, `.exe`, and `.pkg` variants as appropriate.
+
+## Bundled third-party modules
+
+- `modules/bliss/` is a pure-Swalang machine-learning toolkit (matrices,
+  preprocessing, metrics, linear/KNN/naive-Bayes/MLP models, k-means,
+  datasets, cross-validation).
+- `modules/orm/` is a pure-Swalang ORM backed by `sqlite` (models, typed
+  fields, foreign keys, query sets, filters, transactions).
+- Module tests live in `tests/external/{bliss,orm}_module_test.go` and
+  `tests/vm/modules_test.go`. The VM tests set `PYLEARNPATH` to the project
+  `modules/` directory.
+- Keep these modules compatible with both the interpreter and the VM:
+  - Do not use scientific-notation literals (`1e-9`); the lexer does not
+    support them. Write `0.000000001` or `float("inf")`.
+  - Avoid `self.__class__` and `cls.__name__`; the VM class object has no
+    `__name__`. Use `type(self)` and the `_class_name()` helper in `orm`.
+  - Dict iteration order is not stable in the VM. Sort by an explicit
+    sequence number (as `orm.Field` does) instead of relying on `_fields`
+    insertion order.
+  - The VM's `with` implementation calls `__exit__(None, None, None)` even
+    when the body raises. Use explicit `begin()` / `commit()` / `rollback()`
+    for transaction tests that must run on both engines.

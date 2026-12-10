@@ -83,6 +83,21 @@ Embedded graphics library.
 
 ---
 
+## Bundled Third-Party Modules
+
+These modules live under `modules/` and are written in plain Swalang.
+
+### [`bliss`](stdlib/bliss.md)
+Pure-Swalang machine learning: matrices, preprocessing, metrics, linear models,
+nearest neighbours, k-means, naive Bayes, small neural networks, datasets, and
+cross-validation.
+
+### [`orm`](stdlib/orm.md)
+Pure-Swalang object-relational mapper backed by `sqlite`, with model classes,
+typed fields, foreign keys, query sets, filters, and transactions.
+
+---
+
 ## Other Modules
 
 - **`uv`**: Low-level bindings to libuv.

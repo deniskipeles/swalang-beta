@@ -8,6 +8,7 @@ Swalang is a lightweight, Python-like programming language implemented in Go. It
 - **Async/Await:** Built-in support for asynchronous programming and cooperative multitasking.
 - **Powerful FFI:** Call functions in shared libraries (.so, .dll, .dylib) directly from Swalang.
 - **Standard Library:** Includes wrappers for popular C libraries like SDL2, LVGL, SQLite, Mongoose, and more.
+- **Bundled Swalang Modules:** Pure-Swalang machine learning (`bliss`) and ORM (`orm`) modules.
 - **Object-Oriented:** Supports classes, inheritance, and Python-style dunder methods.
 
 ## Documentation
