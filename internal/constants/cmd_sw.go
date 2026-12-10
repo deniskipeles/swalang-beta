@@ -5,7 +5,7 @@ package constants
 // cmd/interpreter/main.go
 const (
 	CmdInterpreterMainStdin                   = "<stdin>"
-	CmdInterpreterMainErrorReadingFile        = "Error reading file '%s': %v\n"
+	CmdInterpreterMainErrorReadingFile        = "kosa kusoma faili '%s': %v\n"
 	CmdInterpreterMainParserErrorsEncountered = "Makosa ya mchanganuzi yametokea:"
 	CmdInterpreterMainParserErrorFormat       = "\t%s\n"
 	CmdInterpreterMainTracebackHeader         = "Njia ya kurudi nyuma (mwito wa mwisho uliopita):\n"
@@ -36,10 +36,10 @@ const (
 	CmdVMUsageFormat            = "Usage: %s <filename.py> [args...]\n"
 	CmdVMCurrentDir             = "."
 	CmdVMAbsolutePathWarning    = "Warning: could not determine absolute path for '%s': %v. Using directory of relative path.\n"
-	CmdVMReadFileError          = "Error reading file '%s': %v\n"
-	CmdVMCompilationFailed      = "Compilation failed:\n%s\n"
+	CmdVMReadFileError          = "kosa kusoma faili '%s': %v\n"
+	CmdVMCompilationFailed      = "ukusanyaji umeshindwa:\n%s\n"
 	CmdVMKosa la Wakati wa Uendeshaji           = "VM Kosa la Wakati wa Uendeshaji: %s\n"
-	CmdVMExecutionFailed        = "VM Execution Failed: %v\n"
+	CmdVMExecutionFailed        = "VM utekelezaji umeshindwa: %v\n"
 	CmdVMFinalStackElementLabel = "Final Stack Elem:"
 	CmdVMParserErrorsHeader     = "Makosa ya mchanganuzi yametokea:"
 	CmdVMParserErrorFormat      = "\t%s\n"
