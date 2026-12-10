@@ -2115,10 +2115,10 @@ class NuklearApp:
         self._default_font = self.atlas.add_default(font_size)
         raw_pixels, fw, fh = self.atlas.bake()
 
-        # Upload font atlas to SDL2 texture (ARGB8888 stores bytes as BGRA)
-        self._font_tex = _sdl.Texture(self.renderer, _sdl.SDL_PIXELFORMAT_ARGB8888, _sdl.SDL_TEXTUREACCESS_STATIC, fw, fh)
+        # Nuklear bakes RGBA bytes; ABGR8888 stores them in that order.
+        self._font_tex = _sdl.Texture(self.renderer, _sdl.SDL_PIXELFORMAT_ABGR8888, _sdl.SDL_TEXTUREACCESS_STATIC, fw, fh)
         self._font_tex.set_blend_mode(_sdl.SDL_BLENDMODE_BLEND)
-        self._font_tex.update(None, _rgba_to_bgra(raw_pixels), fw * 4)
+        self._font_tex.update(None, raw_pixels, fw * 4)
 
         self.atlas.end(self._font_tex.ptr.Address)
 

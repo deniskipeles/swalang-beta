@@ -31,17 +31,10 @@ import sdl2
 import nuklear
 
 print("--- initializing SDL2 and Nuklear ---")
-sdl2.init(sdl2.SDL_INIT_VIDEO | sdl2.SDL_INIT_EVENTS)
 
-window = sdl2.Window("Nuklear UI via Swalang", 800, 600)
-renderer = sdl2.Renderer(window)
+# NuklearApp owns the SDL window, renderer, baked font atlas, and renderer.
+app = nuklear.NuklearApp("Nuklear UI via Swalang", 800, 600)
 event = sdl2.Event()
-
-context = nuklear.Context()
-context.init()
-
-# The helper translates SDL events into Nuklear input events.
-nuklear_input = nuklear.NuklearSDLInput(context)
 
 print("--- entering the UI loop ---")
 
@@ -52,16 +45,16 @@ while running:
     # ------------------------------------------------------------------
     # 1. Gather input
     # ------------------------------------------------------------------
-    nuklear_input.begin()
+    app.frame_begin()
 
     while event.poll():
         if event.type == sdl2.SDL_QUIT:
             running = False
 
         # Feed every SDL event to the Nuklear input adapter.
-        nuklear_input.feed(event)
+        app.feed(event)
 
-    nuklear_input.end()
+    app.frame_input_end()
 
     # ------------------------------------------------------------------
     # 2. Declare the UI for this frame
@@ -72,34 +65,24 @@ while running:
         | nuklear.NK_WINDOW_TITLE
     )
 
-    if context.begin("Demo Window", 50, 50, 250, 200, window_flags):
-        context.layout_row_dynamic(30, 1)
-        context.label(f"Clicks: {clicks}", nuklear.NK_TEXT_CENTERED)
+    if app.ctx.begin("Demo Window", 50, 50, 250, 200, window_flags):
+        app.ctx.layout_row_dynamic(30, 1)
+        app.ctx.label(f"Clicks: {clicks}", nuklear.NK_TEXT_CENTERED)
 
-        context.layout_row_dynamic(30, 1)
-        if context.button_label("Click Me!"):
+        app.ctx.layout_row_dynamic(30, 1)
+        if app.ctx.button_label("Click Me!"):
             clicks = clicks + 1
             print(f"button clicked {clicks} time(s)")
 
-    context.end()
+    app.ctx.end()
 
     # ------------------------------------------------------------------
     # 3. Render the frame
     # ------------------------------------------------------------------
-    renderer.set_draw_color(30, 30, 30, 255)
-    renderer.clear()
-
-    # A full Nuklear renderer backend would draw the command list here.
-    # This example focuses on input handling and widget state.
-    context.clear()
-
-    renderer.present()
+    app.frame_end()
     sdl2.delay(16)
 
 print("--- cleaning up ---")
-context.free()
 event.free()
-renderer.destroy()
-window.destroy()
-sdl2.quit()
+app.destroy()
 print("Nuklear example complete.")

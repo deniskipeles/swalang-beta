@@ -120,6 +120,35 @@ assert sum(squares(4)) == 14`,
 			source: `name = "Asha"
 assert f"habari {name} " f"raffiki" == "habari Asha raffiki"`,
 		},
+		{
+			name: "parenthesized multiline conditional expression",
+			source: `state = (
+    1
+    if True
+    else 0
+)
+assert state == 1`,
+		},
+		{
+			name: "parenthesized multiline single element tuple",
+			source: `value = (
+    1,
+)
+assert len(value) == 1 and value[0] == 1`,
+		},
+		{
+			name: "method parameter shadows method name",
+			source: `class Aligned:
+    def align(self, align, x_ofs=0, y_ofs=0):
+        return align + x_ofs + y_ofs
+assert Aligned().align(1, 2, 3) == 6`,
+		},
+		{
+			name: "parameter shadows builtin",
+			source: `def first(len, list):
+    return len + list
+assert first(7, 3) == 10`,
+		},
 	})
 }
 

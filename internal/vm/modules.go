@@ -238,14 +238,17 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	if moduleSymbols != nil {
 		store := moduleSymbols.Store()
 		if sym, ok := store["__name__"]; ok {
-			imp.vm.globals[sym.Index] = &object.String{Value: moduleName}
+			imp.vm.ensureGlobal(sym.Index)
+			imp.vm.globalSlots()[sym.Index] = &object.String{Value: moduleName}
 		}
 		if sym, ok := store["__file__"]; ok {
-			imp.vm.globals[sym.Index] = &object.String{Value: absPath}
+			imp.vm.ensureGlobal(sym.Index)
+			imp.vm.globalSlots()[sym.Index] = &object.String{Value: absPath}
 		}
 		for name, sym := range store {
 			if class, ok := object.BuiltinExceptionClasses[name]; ok && sym.Scope == GlobalScope {
-				imp.vm.globals[sym.Index] = class
+				imp.vm.ensureGlobal(sym.Index)
+				imp.vm.globalSlots()[sym.Index] = class
 			}
 		}
 	}
@@ -299,11 +302,12 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	if moduleSymbols != nil {
 		// Get the outermost scope (where module-level defs are)
 		outermostTable := moduleSymbols.OuterMost() // Use new method
+		slots := imp.vm.globalSlots()
 		// Iterate through symbols defined in the module's outermost scope
 		for name, symbol := range outermostTable.Store() { // Use new method
 			if symbol.Scope == GlobalScope { // Check scope
-				if symbol.Index < len(imp.vm.globals) {
-					val := imp.vm.globals[symbol.Index]
+				if symbol.Index < len(slots) {
+					val := slots[symbol.Index]
 					if val != nil {
 						debugf("      Copying global '%s' (index %d) to module env\n", name, symbol.Index)
 						moduleEnv.Set(name, val)
@@ -311,7 +315,7 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 						debugf("      Skipping nil global '%s' (index %d)\n", name, symbol.Index)
 					}
 				} else {
-					debugf("      WARNING: Global index %d for '%s' out of VM globals bounds (%d)\n", symbol.Index, name, len(imp.vm.globals))
+					debugf("      WARNING: Global index %d for '%s' out of VM globals bounds (%d)\n", symbol.Index, name, len(slots))
 				}
 			}
 		}

@@ -16,7 +16,7 @@ import (
 
 // ... (Keep consts, VM Types, Frame, ExceptionHandler, VM struct) ...
 const StackSize = 2048
-const GlobalsSize = 65536
+const GlobalsSize = 4096
 const MaxFrames = 1024
 
 // --- VM-Specific Types (Closure, Class, Instance, BoundMethod) ---
@@ -179,8 +179,10 @@ func NewFrame(cl *Closure, basePointer int, constants []object.Object, env *obje
 	if constants == nil {
 		constants = []object.Object{}
 	}
-	debugf(">>> DEBUG VM: NewFrame for '%s': Assigning constants (len %d) @ %p\n", cl.Fn.Name, len(constants), constants) // Log length and pointer address
-	return &Frame{cl: cl, ip: -1, basePointer: basePointer, constants: constants, Env: env}                               // Start IP at -1, first increment makes it 0
+	if debugEnabled {
+		debugf(">>> DEBUG VM: NewFrame for '%s': Assigning constants (len %d) @ %p\n", cl.Fn.Name, len(constants), constants) // Log length and pointer address
+	}
+	return &Frame{cl: cl, ip: -1, basePointer: basePointer, constants: constants, Env: env} // Start IP at -1, first increment makes it 0
 }
 func (f *Frame) Instructions() Instructions {
 	if f.cl == nil || f.cl.Fn == nil {
@@ -203,6 +205,7 @@ type VM struct {
 	stack              []object.Object
 	sp                 int // Points to the *next free slot*
 	globals            []object.Object
+	globalsRef         *[]object.Object
 	globalNames        map[string]int
 	frames             []*Frame
 	frameIndex         int // Index of the *current* frame
@@ -281,27 +284,64 @@ func nextGlobalSlot(names map[string]int) int {
 	return next
 }
 
-func (vm *VM) setGlobalName(name string, value object.Object) {
-	index, ok := vm.globalNames[name]
-	if !ok || index < 0 || index >= len(vm.globals) {
+func (vm *VM) globalSlots() []object.Object {
+	if vm.globalsRef != nil {
+		return *vm.globalsRef
+	}
+	return vm.globals
+}
+
+func (vm *VM) setGlobalSlots(slots []object.Object) {
+	vm.globals = slots
+	if vm.globalsRef != nil {
+		*vm.globalsRef = slots
+	}
+}
+
+func (vm *VM) globalsRefPtr() *[]object.Object {
+	if vm.globalsRef != nil {
+		return vm.globalsRef
+	}
+	return &vm.globals
+}
+
+func (vm *VM) ensureGlobal(index int) {
+	slots := vm.globalSlots()
+	if index < len(slots) {
 		return
 	}
-	vm.globals[index] = value
+	newLen := len(slots) * 2
+	if newLen <= index {
+		newLen = index + 1
+	}
+	globals := make([]object.Object, newLen)
+	copy(globals, slots)
+	vm.setGlobalSlots(globals)
+}
+
+func (vm *VM) setGlobalName(name string, value object.Object) {
+	index, ok := vm.globalNames[name]
+	if !ok || index < 0 {
+		return
+	}
+	vm.ensureGlobal(index)
+	vm.globalSlots()[index] = value
 }
 
 func (vm *VM) SetNativeModules(modules map[string]*object.Module) { vm.nativeModules = modules }
 
 func (vm *VM) initializeBuiltinGlobals() {
 	for name, index := range vm.globalNames {
-		if class, ok := object.BuiltinExceptionClasses[name]; ok && index >= 0 && index < len(vm.globals) {
-			vm.globals[index] = class
+		if class, ok := object.BuiltinExceptionClasses[name]; ok && index >= 0 {
+			vm.ensureGlobal(index)
+			vm.globalSlots()[index] = class
 		}
 	}
 }
 
 func NewWithGlobalsStore(bytecode *Bytecode, s []object.Object) *VM {
 	vm := NewVM(bytecode)
-	vm.globals = s
+	vm.setGlobalSlots(s)
 	vm.initializeBuiltinGlobals()
 	*vm.nextGlobalIndex = nextGlobalSlot(bytecode.GlobalNames)
 	vm.setGlobalName("__name__", &object.String{Value: "__main__"})
@@ -309,7 +349,7 @@ func NewWithGlobalsStore(bytecode *Bytecode, s []object.Object) *VM {
 }
 func NewWithGlobalsStoreAndDir(bytecode *Bytecode, s []object.Object, scriptDir string) *VM {
 	vm := NewVM(bytecode) // Start with base constructor
-	vm.globals = s
+	vm.setGlobalSlots(s)
 	vm.initializeBuiltinGlobals()
 	vm.currentScriptDir = scriptDir // <<< SET THE FIELD
 	vm.importer = NewImporter(vm, filepath.Join(scriptDir, "__main__.py"))
@@ -350,7 +390,9 @@ func (vm *VM) pushFrame(f *Frame) error { // Keep this helper
 	if nextFrameIndex >= MaxFrames {
 		return fmt.Errorf("stack overflow: max frames exceeded (%d)", MaxFrames)
 	}
-	debugf(">>> DEBUG VM: pushFrame: Pushing Frame %d (%s), BP=%d. Old FrameIdx=%d\n", nextFrameIndex, f.cl.Fn.Name, f.basePointer, vm.frameIndex)
+	if debugEnabled {
+		debugf(">>> DEBUG VM: pushFrame: Pushing Frame %d (%s), BP=%d. Old FrameIdx=%d\n", nextFrameIndex, f.cl.Fn.Name, f.basePointer, vm.frameIndex)
+	}
 	vm.frameIndex = nextFrameIndex
 	vm.frames[vm.frameIndex] = f
 	return nil
@@ -365,7 +407,9 @@ func (vm *VM) popFrame() *Frame { // Keep this helper
 		panic(fmt.Sprintf("VM Error: Popped a nil frame from index %d", vm.frameIndex))
 	}
 	poppedIndex := vm.frameIndex
-	debugf(">>> DEBUG VM: popFrame: Popping Frame %d (%s), BP=%d. New FrameIdx=%d\n", vm.frameIndex, poppedFrame.cl.Fn.Name, poppedFrame.basePointer, vm.frameIndex-1)
+	if debugEnabled {
+		debugf(">>> DEBUG VM: popFrame: Popping Frame %d (%s), BP=%d. New FrameIdx=%d\n", vm.frameIndex, poppedFrame.cl.Fn.Name, poppedFrame.basePointer, vm.frameIndex-1)
+	}
 	for len(vm.handlerStack) > 0 {
 		handler := vm.handlerStack[len(vm.handlerStack)-1]
 		if handler.FrameIndex < poppedIndex {
@@ -490,15 +534,23 @@ func (vm *VM) isInstance(obj object.Object, classInfo object.Object) (bool, erro
 // Used by synchronous callbacks (e.g., builtins calling back into VM).
 func (vm *VM) runSingleCallbackFrame(targetFrameIndex int) (runErr error) {
 	if vm.frameIndex < targetFrameIndex || vm.frameIndex < 0 { // Add vm.frameIndex < 0 check
-		debugf(">>> DEBUG VM: runSingleCallbackFrame detected invalid frame state (current: %d, target: %d)\n", vm.frameIndex, targetFrameIndex)
+		if debugEnabled {
+			debugf(">>> DEBUG VM: runSingleCallbackFrame detected invalid frame state (current: %d, target: %d)\n", vm.frameIndex, targetFrameIndex)
+		}
 		return object.NewError("VMExecutionError", " execution context invalid or already terminated")
 	}
-	debugf(">>> DEBUG VM: runSingleCallbackFrame START for target frame %d (current %d)\n", targetFrameIndex, vm.frameIndex)
+	if debugEnabled {
+		debugf(">>> DEBUG VM: runSingleCallbackFrame START for target frame %d (current %d)\n", targetFrameIndex, vm.frameIndex)
+	}
 	defer func() {
-		debugf(">>> DEBUG VM: runSingleCallbackFrame END for target frame %d (current %d), runErr=%v\n", targetFrameIndex, vm.frameIndex, runErr)
+		if debugEnabled {
+			debugf(">>> DEBUG VM: runSingleCallbackFrame END for target frame %d (current %d), runErr=%v\n", targetFrameIndex, vm.frameIndex, runErr)
+		}
 		if r := recover(); r != nil {
 			runErr = object.NewError("VMCallbackPanicError", " Panic recovered during callback execution: %v", r)
-			debugf(">>> DEBUG VM: PANIC RECOVERED in runSingleCallbackFrame: %v\n", r)
+			if debugEnabled {
+				debugf(">>> DEBUG VM: PANIC RECOVERED in runSingleCallbackFrame: %v\n", r)
+			}
 		}
 	}()
 	if vm.frameIndex < targetFrameIndex {
@@ -511,9 +563,13 @@ runSingleFrameLoop:
 		instructions := currentFrame.Instructions()
 		ipToExecute := currentFrame.ip + 1
 		if ipToExecute < 0 || ipToExecute >= len(instructions) {
-			debugf(">>> DEBUG VM: runSingleCallbackFrame IP %d out of bounds [0, %d) for Frame %d (%s).\n", ipToExecute, len(instructions), vm.frameIndex, currentFrame.cl.Fn.Name)
+			if debugEnabled {
+				debugf(">>> DEBUG VM: runSingleCallbackFrame IP %d out of bounds [0, %d) for Frame %d (%s).\n", ipToExecute, len(instructions), vm.frameIndex, currentFrame.cl.Fn.Name)
+			}
 			if vm.frameIndex == targetFrameIndex {
-				debugln(">>> DEBUG VM:   runSingleCallbackFrame reached end of target frame instructions.")
+				if debugEnabled {
+					debugln(">>> DEBUG VM:   runSingleCallbackFrame reached end of target frame instructions.")
+				}
 				// This frame finished without returning, treat as implicit return NULL
 				poppedFrame := vm.popFrame() // Pop the target frame
 				basePointer := poppedFrame.basePointer
@@ -552,13 +608,17 @@ runSingleFrameLoop:
 		if execErr != nil {
 			if errors.Is(execErr, ErrReturnSignal) || errors.Is(execErr, ErrVoidReturnSignal) {
 				isReturnSignal = true
-				debugf(">>> DEBUG VM: runSingleCallbackFrame Return signal received from frame %d\n", frameIdxBefore)
+				if debugEnabled {
+					debugf(">>> DEBUG VM: runSingleCallbackFrame Return signal received from frame %d\n", frameIdxBefore)
+				}
 				// Pop the frame THAT signaled return
 				// The return value is already placed correctly by executeInstruction
 				vm.popFrame()
 				// If the popped frame WAS the target frame, the callback is done.
 				if frameIdxBefore == targetFrameIndex {
-					debugln(">>> DEBUG VM:   runSingleCallbackFrame returned from target frame.")
+					if debugEnabled {
+						debugln(">>> DEBUG VM:   runSingleCallbackFrame returned from target frame.")
+					}
 					runErr = nil // Callback finished successfully
 					break runSingleFrameLoop
 				}
@@ -572,9 +632,13 @@ runSingleFrameLoop:
 							callInstructionWidth += w
 						}
 						callerFrame.ip = ipBeforeExecute + callInstructionWidth - 1
-						debugf(">>> DEBUG VM: runSingleCallbackFrame Post-Return IP Adjust: Caller IP set to %d\n", callerFrame.ip)
+						if debugEnabled {
+							debugf(">>> DEBUG VM: runSingleCallbackFrame Post-Return IP Adjust: Caller IP set to %d\n", callerFrame.ip)
+						}
 					} else {
-						debugf(">>> DEBUG VM: runSingleCallbackFrame WARNING - Return signal but instruction at %d wasn't OpCall?\n", ipBeforeExecute)
+						if debugEnabled {
+							debugf(">>> DEBUG VM: runSingleCallbackFrame WARNING - Return signal but instruction at %d wasn't OpCall?\n", ipBeforeExecute)
+						}
 					}
 				}
 				execErr = nil               // Clear the signal error
@@ -584,7 +648,9 @@ runSingleFrameLoop:
 
 		// --- Handle REAL Execution Errors (within callback context) ---
 		if execErr != nil {
-			debugf(">>> DEBUG VM: runSingleCallbackFrame Instruction %s at IP=%d resulted in error: %v. Handling...\n", opDefBeforeExecute.Name, ipBeforeExecute, execErr)
+			if debugEnabled {
+				debugf(">>> DEBUG VM: runSingleCallbackFrame Instruction %s at IP=%d resulted in error: %v. Handling...\n", opDefBeforeExecute.Name, ipBeforeExecute, execErr)
+			}
 			var pyErrInstance error
 			if errObj, ok := execErr.(error); ok {
 				_, isObjErr := execErr.(*object.Error)
@@ -603,13 +669,17 @@ runSingleFrameLoop:
 				handler := vm.handlerStack[len(vm.handlerStack)-1]
 				vm.handlerStack = vm.handlerStack[:len(vm.handlerStack)-1]
 				handlerFound = true
-				debugf(">>> DEBUG VM: runSingleCallbackFrame found handler targeting frame %d, exceptIP=%d\n", handler.FrameIndex, handler.ExceptTargetIP)
+				if debugEnabled {
+					debugf(">>> DEBUG VM: runSingleCallbackFrame found handler targeting frame %d, exceptIP=%d\n", handler.FrameIndex, handler.ExceptTargetIP)
+				}
 				for vm.frameIndex > handler.FrameIndex && vm.frameIndex >= targetFrameIndex {
 					if vm.frameIndex < targetFrameIndex {
 						runErr = object.NewError("InternalVMError", "Internal VM Error: Frame index < target during callback unwind.")
 						break runSingleFrameLoop
 					}
-					debugf(">>> DEBUG VM: runSingleCallbackFrame unwinding frame %d for exception\n", vm.frameIndex)
+					if debugEnabled {
+						debugf(">>> DEBUG VM: runSingleCallbackFrame unwinding frame %d for exception\n", vm.frameIndex)
+					}
 					vm.popFrame()
 				}
 				if vm.frameIndex != handler.FrameIndex {
@@ -621,7 +691,9 @@ runSingleFrameLoop:
 					runErr = object.NewError("InternalVMError", "Internal VM Error: Invalid SP level (%d vs current %d) in callback handler", handler.StackPointerLevel, vm.sp)
 					break runSingleFrameLoop
 				}
-				debugf(">>> DEBUG VM: runSingleCallbackFrame unwinding stack from SP %d to %d\n", vm.sp, handler.StackPointerLevel)
+				if debugEnabled {
+					debugf(">>> DEBUG VM: runSingleCallbackFrame unwinding stack from SP %d to %d\n", vm.sp, handler.StackPointerLevel)
+				}
 				for i := handler.StackPointerLevel; i < vm.sp; i++ {
 					vm.stack[i] = nil
 				}
@@ -637,7 +709,9 @@ runSingleFrameLoop:
 					runErr = object.NewError("InternalVMError", "Internal VM Error: Stack overflow pushing exception object during callback: %v", errPush)
 					break runSingleFrameLoop
 				}
-				debugf(">>> DEBUG VM: runSingleCallbackFrame pushed exception %s, Jumping to handler IP %d\n", objInspect(pyErrorObject), handler.ExceptTargetIP)
+				if debugEnabled {
+					debugf(">>> DEBUG VM: runSingleCallbackFrame pushed exception %s, Jumping to handler IP %d\n", objInspect(pyErrorObject), handler.ExceptTargetIP)
+				}
 				targetIP := handler.ExceptTargetIP
 				if targetIP < 0 || targetIP >= len(currentFrame.Instructions()) {
 					runErr = object.NewError("InternalVMError", "Internal VM Error: Invalid ExceptTargetIP %d in callback handler", targetIP)
@@ -647,7 +721,9 @@ runSingleFrameLoop:
 				continue runSingleFrameLoop // Continue execution in the handler
 			}
 			if !handlerFound {
-				debugln(">>> DEBUG VM:   runSingleCallbackFrame no handler found, propagating error")
+				if debugEnabled {
+					debugln(">>> DEBUG VM:   runSingleCallbackFrame no handler found, propagating error")
+				}
 				runErr = pyErrInstance
 				break runSingleFrameLoop
 			}
@@ -662,7 +738,9 @@ runSingleFrameLoop:
 				}
 			}
 			currentFrame.ip += operandWidth
-			debugf(">>> DEBUG VM: runSingleCallbackFrame Normal Advance: IP set to %d\n", currentFrame.ip) // Optional noise reduction
+			if debugEnabled {
+				debugf(">>> DEBUG VM: runSingleCallbackFrame Normal Advance: IP set to %d\n", currentFrame.ip) // Optional noise reduction
+			}
 		}
 
 	} // End callback execution loop
@@ -682,35 +760,53 @@ var ErrVoidReturnSignal = errors.New("signal: void return")
 
 func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, execErr error) {
 	ip := currentFrame.ip
-	instructions := currentFrame.Instructions()
+	if currentFrame.cl == nil || currentFrame.cl.Fn == nil {
+		return false, fmt.Errorf("internal VM error: frame has no function at ip %d", ip)
+	}
+	instructions := currentFrame.cl.Fn.Instructions
 	frameConstants := currentFrame.constants
 	op := Opcode(instructions[ip])
-	opDef, err := Lookup(byte(op))
-	if err != nil {
+	opDef := definitionsByOpcode[byte(op)]
+	if opDef == nil {
 		return false, fmt.Errorf("internal VM error: unknown opcode %d at ip %d", op, ip)
 	}
 	opName := opDef.Name
 
 	ipWasSetByJump = false // Default: Run loop advances IP
 
-	var readOperands []int
-	numOperandBytes := 0
+	var readOperands [3]int
 	operandsStr := ""
-	if len(opDef.OperandWidths) > 0 {
-		totalOperandBytes := 0
-		for _, w := range opDef.OperandWidths {
-			totalOperandBytes += w
-		}
+	if widths := opDef.OperandWidths; len(widths) > 0 {
+		totalOperandBytes := operandBytesByOpcode[byte(op)]
 		if ip+1+totalOperandBytes > len(instructions) {
 			return false, fmt.Errorf("%s bounds error reading operands: ip=%d, need %d, len=%d", opDef.Name, ip, totalOperandBytes, len(instructions))
 		}
-		readOperands, numOperandBytes = ReadOperands(opDef, instructions[ip+1:])
-		if numOperandBytes != totalOperandBytes {
-			return false, fmt.Errorf("failed to read operands for %s at ip=%d", opDef.Name, ip)
+		offset := ip + 1
+		for i, w := range widths {
+			switch w {
+			case 1:
+				readOperands[i] = int(instructions[offset])
+			case 2:
+				readOperands[i] = int(instructions[offset])<<8 | int(instructions[offset+1])
+			default:
+				return false, fmt.Errorf("unsupported operand width %d for %s", w, opDef.Name)
+			}
+			offset += w
 		}
-		operandsStr = fmt.Sprintf(" Operands: %v", readOperands)
+		if debugEnabled {
+			switch len(widths) {
+			case 1:
+				operandsStr = fmt.Sprintf(" Operands: [%d]", readOperands[0])
+			case 2:
+				operandsStr = fmt.Sprintf(" Operands: [%d %d]", readOperands[0], readOperands[1])
+			case 3:
+				operandsStr = fmt.Sprintf(" Operands: [%d %d %d]", readOperands[0], readOperands[1], readOperands[2])
+			}
+		}
 	}
-	debugf(">>> DEBUG VM: Exec: Frame=%d(%s) IP=%d SP=%d Op=%s%s\n", vm.frameIndex, currentFrame.cl.Fn.Name, ip, vm.sp, opName, operandsStr)
+	if debugEnabled {
+		debugf(">>> DEBUG VM: Exec: Frame=%d(%s) IP=%d SP=%d Op=%s%s\n", vm.frameIndex, currentFrame.cl.Fn.Name, ip, vm.sp, opName, operandsStr)
+	}
 
 	switch op {
 	// --- Constants and Literals ---
@@ -724,7 +820,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		constantValue := frameConstants[constIndex] // <<< Use frameConstants
 		// if int(constIndex) >= len(vm.constants) { execErr = fmt.Errorf("invalid constant index %d (max %d)", constIndex, len(vm.constants)-1); break }
 		// constantValue := vm.constants[constIndex]
-		debugf("    Constant[%d] = %s\n", constIndex, objInspect(constantValue))
+		if debugEnabled {
+			debugf("    Constant[%d] = %s\n", constIndex, objInspect(constantValue))
+		}
 		execErr = vm.push(constantValue)
 	case OpTrue:
 		execErr = vm.push(object.TRUE)
@@ -744,7 +842,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		if err != nil {
 			execErr = err
 		} else {
-			debugf("    OpDup: Duplicating %s\n", objInspect(top))
+			if debugEnabled {
+				debugf("    OpDup: Duplicating %s\n", objInspect(top))
+			}
 			execErr = vm.push(top)
 		}
 	case OpDup2:
@@ -797,12 +897,11 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		if int(globalIndex) >= len(vm.globals) {
-			execErr = fmt.Errorf("global index %d out of bounds (%d)", globalIndex, len(vm.globals))
-			break
+		vm.ensureGlobal(int(globalIndex))
+		if debugEnabled {
+			debugf("    SetGlobal (VM wide) [%d] = %s\n", globalIndex, objInspect(val))
 		}
-		debugf("    SetGlobal (VM wide) [%d] = %s\n", globalIndex, objInspect(val))
-		vm.globals[globalIndex] = val // Still writes to main VM globals
+		vm.globalSlots()[globalIndex] = val
 	// case OpGetGlobal:
 	// 	globalIndex := readOperands[0]
 	// 	if int(globalIndex) >= len(vm.globals) { execErr = fmt.Errorf("global index %d out of bounds (%d)", globalIndex, len(vm.globals)); break }
@@ -815,15 +914,14 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 
 		// --- TEMPORARY: Read from vm.globals ---
 		// --- TODO: Redesign OpGetGlobal/Compiler ---
-		if int(globalIndex) >= len(vm.globals) {
-			execErr = fmt.Errorf("global index %d out of bounds (%d)", globalIndex, len(vm.globals))
-			break
-		}
-		val := vm.globals[globalIndex]
+		vm.ensureGlobal(int(globalIndex))
+		val := vm.globalSlots()[globalIndex]
 		if val == nil {
 			val = object.NULL
 		}
-		debugf("    GetGlobal (VM wide) [%d] = %s\n", globalIndex, objInspect(val))
+		if debugEnabled {
+			debugf("    GetGlobal (VM wide) [%d] = %s\n", globalIndex, objInspect(val))
+		}
 		execErr = vm.push(val)
 	case OpSetLocal:
 		localIndex := readOperands[0]
@@ -849,7 +947,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("internal error: OpSetLocal target slot %d beyond allocated locals (%d)", targetSlot, currentFrame.basePointer+1+maxLocals)
 			break
 		}
-		debugf("    SetLocal[idx=%d, slot=%d] = %s (BP=%d)\n", localIndex, targetSlot, objInspect(val), currentFrame.basePointer)
+		if debugEnabled {
+			debugf("    SetLocal[idx=%d, slot=%d] = %s (BP=%d)\n", localIndex, targetSlot, objInspect(val), currentFrame.basePointer)
+		}
 		vm.stack[targetSlot] = val
 	case OpGetLocal:
 		localIndex := readOperands[0]
@@ -872,7 +972,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		if val == nil {
 			val = object.NULL
 		}
-		debugf("    GetLocal[idx=%d, slot=%d] -> %s (BP=%d)\n", localIndex, targetSlot, objInspect(val), currentFrame.basePointer)
+		if debugEnabled {
+			debugf("    GetLocal[idx=%d, slot=%d] -> %s (BP=%d)\n", localIndex, targetSlot, objInspect(val), currentFrame.basePointer)
+		}
 		execErr = vm.push(val)
 	case OpSetFree:
 		freeIndex := readOperands[0]
@@ -889,7 +991,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("invalid free var index %d (len=%d)", freeIndex, len(currentFrame.cl.Free))
 			break
 		}
-		debugf("    SetFree[%d] = %s\n", freeIndex, objInspect(val))
+		if debugEnabled {
+			debugf("    SetFree[%d] = %s\n", freeIndex, objInspect(val))
+		}
 		currentFrame.cl.Free[freeIndex] = val
 	case OpGetFree:
 		freeIndex := readOperands[0]
@@ -901,7 +1005,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		if val == nil {
 			val = object.NULL
 		}
-		debugf("    GetFree[%d] = %s\n", freeIndex, objInspect(val))
+		if debugEnabled {
+			debugf("    GetFree[%d] = %s\n", freeIndex, objInspect(val))
+		}
 		execErr = vm.push(val)
 	case OpGetBuiltin:
 		builtinIndex := readOperands[0]
@@ -910,7 +1016,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			break
 		}
 		builtin := vm.builtins[builtinIndex]
-		debugf("    GetBuiltin[%d] = %s\n", builtinIndex, objInspect(builtin))
+		if debugEnabled {
+			debugf("    GetBuiltin[%d] = %s\n", builtinIndex, objInspect(builtin))
+		}
 		execErr = vm.push(builtin)
 	case OpGetCurrentClosure:
 		execErr = vm.push(currentFrame.cl)
@@ -938,7 +1046,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("stack underflow for OpArray (need %d, have %d)", numElements, vm.sp)
 			break
 		}
-		debugf("    OpArray: Building list with %d elements from SP=%d\n", numElements, vm.sp)
+		if debugEnabled {
+			debugf("    OpArray: Building list with %d elements from SP=%d\n", numElements, vm.sp)
+		}
 		elements, err := vm.buildCollection(vm.sp-numElements, vm.sp)
 		if err != nil {
 			execErr = err
@@ -946,7 +1056,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		}
 		vm.sp -= numElements
 		listObj := &object.List{Elements: elements}
-		debugf("    OpArray: Pushing %s\n", objInspect(listObj))
+		if debugEnabled {
+			debugf("    OpArray: Pushing %s\n", objInspect(listObj))
+		}
 		execErr = vm.push(listObj)
 	case OpTuple:
 		numElements := readOperands[0]
@@ -954,7 +1066,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("stack underflow for OpTuple (need %d, have %d)", numElements, vm.sp)
 			break
 		}
-		debugf("    OpTuple: Building tuple with %d elements from SP=%d\n", numElements, vm.sp)
+		if debugEnabled {
+			debugf("    OpTuple: Building tuple with %d elements from SP=%d\n", numElements, vm.sp)
+		}
 		elements, err := vm.buildCollection(vm.sp-numElements, vm.sp)
 		if err != nil {
 			execErr = err
@@ -962,7 +1076,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		}
 		vm.sp -= numElements
 		tupleObj := &object.Tuple{Elements: elements}
-		debugf("    OpTuple: Pushing %s\n", objInspect(tupleObj))
+		if debugEnabled {
+			debugf("    OpTuple: Pushing %s\n", objInspect(tupleObj))
+		}
 		execErr = vm.push(tupleObj)
 	case OpSet:
 		numElements := readOperands[0]
@@ -970,7 +1086,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("stack underflow for OpSet (need %d, have %d)", numElements, vm.sp)
 			break
 		}
-		debugf("    OpSet: Building set with %d elements from SP=%d\n", numElements, vm.sp)
+		if debugEnabled {
+			debugf("    OpSet: Building set with %d elements from SP=%d\n", numElements, vm.sp)
+		}
 		elementsSlice, err := vm.buildCollection(vm.sp-numElements, vm.sp)
 		if err != nil {
 			execErr = err
@@ -994,7 +1112,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		if execErr != nil {
 			break
 		}
-		debugf("    OpSet: Pushing %s\n", objInspect(set))
+		if debugEnabled {
+			debugf("    OpSet: Pushing %s\n", objInspect(set))
+		}
 		execErr = vm.push(set)
 	case OpHash:
 		numPairs := readOperands[0]
@@ -1003,7 +1123,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("stack underflow for OpHash (need %d, have %d)", itemsNeeded, vm.sp)
 			break
 		}
-		debugf("    OpHash: Building dict with %d pairs from SP=%d\n", numPairs, vm.sp)
+		if debugEnabled {
+			debugf("    OpHash: Building dict with %d pairs from SP=%d\n", numPairs, vm.sp)
+		}
 		startIndex := vm.sp - itemsNeeded
 		if startIndex < 0 {
 			execErr = fmt.Errorf("internal error: invalid startIndex building hash")
@@ -1032,7 +1154,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			vm.stack[i] = nil
 		}
 		vm.sp = startIndex
-		debugf("    OpHash: Pushing %s\n", objInspect(dictObj))
+		if debugEnabled {
+			debugf("    OpHash: Pushing %s\n", objInspect(dictObj))
+		}
 		execErr = vm.push(dictObj)
 	case OpIndex:
 		if vm.sp < 2 {
@@ -1049,7 +1173,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpIndex: Collection=%s, Index=%s\n", objInspect(left), objInspect(index))
+		if debugEnabled {
+			debugf("    OpIndex: Collection=%s, Index=%s\n", objInspect(left), objInspect(index))
+		}
 		execErr = vm.executeIndexOperation(left, index)
 	case OpSlice:
 		execErr = vm.executeSliceOperation()
@@ -1073,7 +1199,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpSetIndex: Collection=%s, Index=%s, Value=%s\n", objInspect(collection), objInspect(index), objInspect(value))
+		if debugEnabled {
+			debugf("    OpSetIndex: Collection=%s, Index=%s, Value=%s\n", objInspect(collection), objInspect(index), objInspect(value))
+		}
 		execErr = vm.executeIndexAssignment(collection, index, value)
 	case OpDelIndex:
 		index, err := vm.pop()
@@ -1123,13 +1251,17 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpGetIter: Getting iterator for %s\n", objInspect(iterable))
+		if debugEnabled {
+			debugf("    OpGetIter: Getting iterator for %s\n", objInspect(iterable))
+		}
 		iterator, errIter := vm.getObjectIterator(iterable)
 		if errIter != nil {
 			execErr = errIter
 			break
 		}
-		debugf("    OpGetIter: Pushing iterator %s\n", objInspect(iterator))
+		if debugEnabled {
+			debugf("    OpGetIter: Pushing iterator %s\n", objInspect(iterator))
+		}
 		execErr = vm.push(iterator)
 	// --- Attributes and Methods ---
 	case OpGetAttribute:
@@ -1149,7 +1281,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpGetAttribute: Object=%s, AttrName=%q\n", objInspect(obj), nameObj.Value)
+		if debugEnabled {
+			debugf("    OpGetAttribute: Object=%s, AttrName=%q\n", objInspect(obj), nameObj.Value)
+		}
 		execErr = vm.executeGetAttribute(obj, nameObj.Value)
 	case OpSetAttribute:
 		nameConstIdx := readOperands[0]
@@ -1183,7 +1317,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		}
 
 		// Log using the resolved name
-		debugf("    OpSetAttribute: Object=%s, AttrName=\"%s\", Value=%s\n", objInspect(obj), attributeName, objInspect(value))
+		if debugEnabled {
+			debugf("    OpSetAttribute: Object=%s, AttrName=\"%s\", Value=%s\n", objInspect(obj), attributeName, objInspect(value))
+		}
 
 		// Call helper with the resolved *string* name
 		execErr = vm.executeSetAttribute(obj, attributeName, value)
@@ -1215,7 +1351,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = fmt.Errorf("constant %d is not a CompiledFunction", constIndex)
 			break
 		}
-		debugf("    OpClosure: Reading %d free vars (SP before pop: %d)\n", numFree, vm.sp)
+		if debugEnabled {
+			debugf("    OpClosure: Reading %d free vars (SP before pop: %d)\n", numFree, vm.sp)
+		}
 		if vm.sp < int(numFree) {
 			execErr = fmt.Errorf("stack underflow popping free vars for closure (need %d, have %d)", numFree, vm.sp)
 			break
@@ -1227,17 +1365,23 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 				execErr = fmt.Errorf("OpClosure pop free var error (index %d): %w", i, execErr)
 				break
 			}
-			debugf("    OpClosure: Popped free var %d: %s\n", i, objInspect(freeVars[i]))
+			if debugEnabled {
+				debugf("    OpClosure: Popped free var %d: %s\n", i, objInspect(freeVars[i]))
+			}
 		}
 		if execErr != nil {
 			break
 		}
 
 		// <<< Create closure with reference to the correct constants pool >>>
-		debugf("    OpClosure: Creating closure for '%s' using constants pool (len %d) from frame %d\n", compiledFn.Name, len(frameConstants), vm.frameIndex)
+		if debugEnabled {
+			debugf("    OpClosure: Creating closure for '%s' using constants pool (len %d) from frame %d\n", compiledFn.Name, len(frameConstants), vm.frameIndex)
+		}
 		closure := &Closure{Fn: compiledFn, Free: freeVars, Constants: frameConstants}
 
-		debugf("    OpClosure: Pushing %s\n", objInspect(closure))
+		if debugEnabled {
+			debugf("    OpClosure: Pushing %s\n", objInspect(closure))
+		}
 		execErr = vm.push(closure)
 	case OpBuildClass:
 		numMethods := readOperands[0]
@@ -1390,14 +1534,18 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			break
 		}
 		handler := &ExceptionHandler{ExceptTargetIP: exceptTarget, FinallyTargetIP: finallyTarget, StackPointerLevel: vm.sp, FrameIndex: vm.frameIndex}
-		debugf("    OpPushExceptionHandler: ExceptIP=%d, FinallyIP=%d, SPLevel=%d, Frame=%d\n", exceptTarget, finallyTarget, vm.sp, vm.frameIndex)
+		if debugEnabled {
+			debugf("    OpPushExceptionHandler: ExceptIP=%d, FinallyIP=%d, SPLevel=%d, Frame=%d\n", exceptTarget, finallyTarget, vm.sp, vm.frameIndex)
+		}
 		vm.handlerStack = append(vm.handlerStack, handler)
 	case OpPopExceptionHandler:
 		if len(vm.handlerStack) == 0 {
 			execErr = fmt.Errorf("internal VM error: OpPopExceptionHandler with empty handler stack")
 			break
 		}
-		debugf("    OpPopExceptionHandler: Popping handler\n")
+		if debugEnabled {
+			debugf("    OpPopExceptionHandler: Popping handler\n")
+		}
 		vm.handlerStack = vm.handlerStack[:len(vm.handlerStack)-1]
 	case OpSwap:
 		if vm.sp < 2 {
@@ -1415,7 +1563,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpSwap: Swapping %s and %s\n", objInspect(obj1), objInspect(obj2))
+		if debugEnabled {
+			debugf("    OpSwap: Swapping %s and %s\n", objInspect(obj1), objInspect(obj2))
+		}
 		err = vm.push(obj1)
 		if err != nil {
 			execErr = err
@@ -1437,13 +1587,17 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpIsInstance: Checking if %s is instance of %s\n", objInspect(obj), objInspect(classInfo))
+		if debugEnabled {
+			debugf("    OpIsInstance: Checking if %s is instance of %s\n", objInspect(obj), objInspect(classInfo))
+		}
 		resultBool, err := vm.isInstance(obj, classInfo)
 		if err != nil {
 			execErr = err
 			break
 		}
-		debugf("      Result: %t\n", resultBool)
+		if debugEnabled {
+			debugf("      Result: %t\n", resultBool)
+		}
 		if resultBool {
 			err = vm.push(object.TRUE)
 		} else {
@@ -1460,7 +1614,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			execErr = err
 			break
 		}
-		debugf("    OpRaise: Raising %s\n", objInspect(exceptionObj))
+		if debugEnabled {
+			debugf("    OpRaise: Raising %s\n", objInspect(exceptionObj))
+		}
 		switch raised := exceptionObj.(type) {
 		case *object.Error:
 			execErr = raised
@@ -1490,7 +1646,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		if jumpPos < 0 || jumpPos >= len(instructions) {
 			return true, fmt.Errorf("OpJump target %d out of bounds [0, %d)", jumpPos, len(instructions))
 		}
-		debugf("    OpJump: Jumping from IP %d to IP %d\n", ip, jumpPos)
+		if debugEnabled {
+			debugf("    OpJump: Jumping from IP %d to IP %d\n", ip, jumpPos)
+		}
 		currentFrame.ip = jumpPos - 1 // Set IP for *next* cycle calculation
 		ipWasSetByJump = true
 		return ipWasSetByJump, nil
@@ -1507,9 +1665,13 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			return false, err
 		}
 		isTrue := vm.isTruthy(condition)
-		debugf("    OpJumpNotTruthy: Condition=%s (%t), Target IP=%d\n", objInspect(condition), !isTrue, jumpPos)
+		if debugEnabled {
+			debugf("    OpJumpNotTruthy: Condition=%s (%t), Target IP=%d\n", objInspect(condition), !isTrue, jumpPos)
+		}
 		if !isTrue {
-			debugf("        Jumping to %d\n", jumpPos)
+			if debugEnabled {
+				debugf("        Jumping to %d\n", jumpPos)
+			}
 			currentFrame.ip = jumpPos - 1
 			ipWasSetByJump = true
 			return ipWasSetByJump, nil
@@ -1528,9 +1690,13 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			return false, err
 		}
 		isTrue := vm.isTruthy(condition)
-		debugf("    OpJumpIfTruthy: Condition=%s (%t), Target IP=%d\n", objInspect(condition), isTrue, jumpPos)
+		if debugEnabled {
+			debugf("    OpJumpIfTruthy: Condition=%s (%t), Target IP=%d\n", objInspect(condition), isTrue, jumpPos)
+		}
 		if isTrue {
-			debugf("        Jumping to %d\n", jumpPos)
+			if debugEnabled {
+				debugf("        Jumping to %d\n", jumpPos)
+			}
 			currentFrame.ip = jumpPos - 1
 			ipWasSetByJump = true
 			return ipWasSetByJump, nil
@@ -1553,13 +1719,17 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 			return false, fmt.Errorf("internal VM error: OpForIter expected iterator, got %s", iterObj.Type())
 		}
 		nextVal, stop := iterator.Next()
-		debugf("    OpForIter: Next() -> %s, Stop=%t, JumpTarget=%d\n", objInspect(nextVal), stop, jumpPos)
+		if debugEnabled {
+			debugf("    OpForIter: Next() -> %s, Stop=%t, JumpTarget=%d\n", objInspect(nextVal), stop, jumpPos)
+		}
 		if stop {
 			_, err = vm.pop()
 			if err != nil {
 				return false, err
 			}
-			debugf("        Iterator finished, jumping to %d\n", jumpPos)
+			if debugEnabled {
+				debugf("        Iterator finished, jumping to %d\n", jumpPos)
+			}
 			currentFrame.ip = jumpPos - 1
 			ipWasSetByJump = true
 			return ipWasSetByJump, nil
@@ -1756,7 +1926,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 						execErr = object.NewError("TypeError", " __init__() should return None, not %s", returnValue.Type())
 					} else {
 						finalValue = inst
-						debugf("      Overriding return with 'self' instance: %s\n", objInspect(finalValue))
+						if debugEnabled {
+							debugf("      Overriding return with 'self' instance: %s\n", objInspect(finalValue))
+						}
 					}
 				} else {
 					execErr = fmt.Errorf("internal VM error: __init__ frame expected Instance at slot %d, found %T", selfSlot, selfObj)
@@ -1775,7 +1947,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		vm.stack[basePointer] = finalValue
 		// Reset SP to point just AFTER the return value
 		vm.sp = basePointer + 1
-		debugf("    OpReturnValue: Prepared return value %s at slot %d. Signaling return.\n", objInspect(finalValue), basePointer)
+		if debugEnabled {
+			debugf("    OpReturnValue: Prepared return value %s at slot %d. Signaling return.\n", objInspect(finalValue), basePointer)
+		}
 		return false, ErrReturnSignal // Use sentinel error, ipWasSetByJump is false
 	case OpReturn: // Void return
 		if vm.frameIndex < 0 {
@@ -1794,7 +1968,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 				selfObj := vm.stack[selfSlot]
 				if inst, ok := selfObj.(*Instance); ok {
 					finalValue = inst
-					debugf("      Overriding return with 'self' instance: %s\n", objInspect(finalValue))
+					if debugEnabled {
+						debugf("      Overriding return with 'self' instance: %s\n", objInspect(finalValue))
+					}
 				} else {
 					execErr = fmt.Errorf("internal VM error: __init__ frame expected Instance at slot %d, found %T", selfSlot, selfObj)
 				}
@@ -1812,7 +1988,9 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		vm.stack[basePointer] = finalValue
 		// Reset SP to point just AFTER the return value
 		vm.sp = basePointer + 1
-		debugf("    OpReturn: Prepared return value %s at slot %d. Signaling void return.\n", objInspect(finalValue), basePointer)
+		if debugEnabled {
+			debugf("    OpReturn: Prepared return value %s at slot %d. Signaling void return.\n", objInspect(finalValue), basePointer)
+		}
 		return false, ErrVoidReturnSignal // Use sentinel error, ipWasSetByJump is false
 
 	default:
@@ -1841,8 +2019,13 @@ runLoop:
 		}
 
 		// --- 3. Get Current State ---
-		currentFrame := vm.currentFrame() // Panics if frameIndex is invalid
-		instructions := currentFrame.Instructions()
+		currentFrame := vm.frames[vm.frameIndex]
+		if currentFrame == nil || currentFrame.cl == nil || currentFrame.cl.Fn == nil {
+			runErr = fmt.Errorf("internal VM error: invalid current frame %d", vm.frameIndex)
+			vm.frameIndex = -1
+			break runLoop
+		}
+		instructions := currentFrame.cl.Fn.Instructions
 
 		// --- 4. Calculate IP for this cycle's execution ---
 		ipToExecute := currentFrame.ip + 1
@@ -1855,15 +2038,6 @@ runLoop:
 
 		// --- 6. Commit IP for this cycle ---
 		currentFrame.ip = ipToExecute
-
-		// --- 7. Decode Opcode (for error reporting and width calculation) ---
-		op := Opcode(instructions[ipToExecute])
-		opDef, err := Lookup(byte(op))
-		if err != nil {
-			runErr = fmt.Errorf("internal vm error: unknown opcode %d at ip %d", op, ipToExecute)
-			vm.frameIndex = -1
-			break runLoop
-		}
 
 		// --- Store state BEFORE execution might change it ---
 		// frameIdxBefore := vm.frameIndex
@@ -1918,13 +2092,7 @@ runLoop:
 
 		// --- 11. Advance IP for NEXT cycle ---
 		if !ipWasSetByJump {
-			operandWidth := 0
-			if opDef != nil {
-				for _, w := range opDef.OperandWidths {
-					operandWidth += w
-				}
-			}
-			currentFrame.ip += operandWidth
+			currentFrame.ip += operandBytesByOpcode[instructions[ipToExecute]]
 		}
 		if vm.yielded {
 			break runLoop
@@ -2066,14 +2234,11 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 	right, err := vm.pop()
 	if err != nil {
 		return err
-	} // Propagate Go errors (stack underflow)
+	}
 	left, err := vm.pop()
 	if err != nil {
 		return err
 	}
-
-	leftType := left.Type()
-	rightType := right.Type()
 
 	if op == OpIs || op == OpIsNot {
 		equal := left == right
@@ -2083,19 +2248,19 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 		return vm.push(object.NativeBoolToBooleanObject(equal))
 	}
 
-	dunderNames := map[Opcode]string{
-		OpAdd: constants.DunderAdd, OpSubtract: constants.DunderSub, OpMultiply: constants.DunderMul,
-		OpDivide: constants.DunderTrueDiv, OpFloorDivide: "__floordiv__", OpModulo: constants.DunderMod,
-		OpPower: constants.DunderPow, OpBitAnd: constants.DunderAnd, OpBitOr: constants.DunderOr,
-		OpBitXor: constants.DunderXor, OpShiftLeft: "__lshift__", OpShiftRight: "__rshift__",
-	}
-	if methodName, ok := dunderNames[op]; ok {
-		if handled, result := vm.tryBinaryDunder(left, right, methodName); handled {
-			if object.IsError(result) {
-				return result.(error)
-			}
-			return vm.push(result)
+	if _, ok := left.(*object.Integer); ok {
+		if _, ok := right.(*object.Integer); ok {
+			return vm.executeBinaryIntegerOperation(op, left, right)
 		}
+	}
+	if _, ok := left.(*object.String); ok {
+		if _, ok := right.(*object.String); ok {
+			return vm.executeBinaryStringOperation(op, left, right)
+		}
+	}
+	if object.IsNumeric(left) && object.IsNumeric(right) {
+		lF, rF := object.PromoteToFloats(left, right)
+		return vm.executeBinaryFloatOperation(op, lF, rF)
 	}
 
 	if op == OpAdd {
@@ -2169,19 +2334,18 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 		}
 	}
 
-	if leftType == object.INTEGER_OBJ && rightType == object.INTEGER_OBJ {
-		return vm.executeBinaryIntegerOperation(op, left, right) // Returns error (Go or Py)
-	}
-	if object.IsNumeric(left) && object.IsNumeric(right) {
-		lF, rF := object.PromoteToFloats(left, right)
-		return vm.executeBinaryFloatOperation(op, lF, rF) // Returns error (Go or Py)
-	}
-	if leftType == object.STRING_OBJ && rightType == object.STRING_OBJ {
-		return vm.executeBinaryStringOperation(op, left, right) // Returns error (Go or Py)
+	if _, ok := left.(*Instance); ok {
+		if methodName, ok := binaryDunderName(op); ok {
+			if handled, result := vm.tryBinaryDunder(left, right, methodName); handled {
+				if object.IsError(result) {
+					return result.(error)
+				}
+				return vm.push(result)
+			}
+		}
 	}
 
-	// Default: Unsupported types
-	return object.NewError("TypeError", " unsupported operand type(s) for %v: '%s' and '%s'", op, leftType, rightType)
+	return object.NewError("TypeError", " unsupported operand type(s) for %v: '%s' and '%s'", op, left.Type(), right.Type())
 }
 
 func (vm *VM) tryBinaryDunder(left, right object.Object, methodName string) (bool, object.Object) {
@@ -2206,6 +2370,37 @@ func (vm *VM) tryBinaryDunder(left, right object.Object, methodName string) (boo
 		return true, ctx.Execute(&BoundMethod{Instance: instance, Method: methodClosure}, right)
 	}
 	return false, nil
+}
+
+func binaryDunderName(op Opcode) (string, bool) {
+	switch op {
+	case OpAdd:
+		return constants.DunderAdd, true
+	case OpSubtract:
+		return constants.DunderSub, true
+	case OpMultiply:
+		return constants.DunderMul, true
+	case OpDivide:
+		return constants.DunderTrueDiv, true
+	case OpFloorDivide:
+		return "__floordiv__", true
+	case OpModulo:
+		return constants.DunderMod, true
+	case OpPower:
+		return constants.DunderPow, true
+	case OpBitAnd:
+		return constants.DunderAnd, true
+	case OpBitOr:
+		return constants.DunderOr, true
+	case OpBitXor:
+		return constants.DunderXor, true
+	case OpShiftLeft:
+		return "__lshift__", true
+	case OpShiftRight:
+		return "__rshift__", true
+	default:
+		return "", false
+	}
 }
 
 func (vm *VM) executeBinaryIntegerOperation(op Opcode, left, right object.Object) error {
@@ -2758,6 +2953,23 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 				}
 			}
 			if methodObj, found := cls.Methods[attrName]; found {
+				if attrName == constants.DunderNew {
+					if builtin, ok := methodObj.(*object.Builtin); ok && builtin.Name == constants.OBJECT_NEW_BUILTIN_NAME {
+						return vm.push(&object.Builtin{
+							Name: constants.OBJECT_NEW_BUILTIN_NAME,
+							Fn: func(ctx object.ExecutionContext, args ...object.Object) object.Object {
+								if len(args) < 1 {
+									return object.NewError(constants.TypeError, constants.OBJECT_NEW_ARG_COUNT_ERROR)
+								}
+								cls, ok := args[0].(*object.Class)
+								if !ok {
+									return object.NewError(constants.TypeError, constants.OBJECT_NEW_TYPE_ERROR)
+								}
+								return &Instance{Class: cls, Env: object.NewEnvironment()}
+							},
+						})
+					}
+				}
 				switch desc := methodObj.(type) {
 				case *object.StaticMethod:
 					return vm.push(desc.Function)
@@ -3065,6 +3277,19 @@ func (vm *VM) dispatchCall(callable object.Object, numArgs int, kwargs *object.D
 		}
 		return object.NewError("TypeError", " '%s' object is not callable", methodObj.Type())
 	default:
+		if getter, ok := callee.(object.AttributeGetter); ok {
+			methodObj, found := getter.GetObjectAttribute(&VMContext{vm: vm}, constants.DunderCall)
+			if found {
+				switch method := methodObj.(type) {
+				case *object.Builtin:
+					return vm.callBuiltinWithKwargs(method, numArgs, kwargs)
+				case *Closure:
+					return vm.callClosureWithKwargs(method, numArgs, kwargs)
+				case *BoundMethod:
+					return vm.callBoundMethodWithKwargs(method, numArgs, kwargs)
+				}
+			}
+		}
 		return object.NewError("TypeError", " '%s' object is not callable", callee.Type())
 	}
 }

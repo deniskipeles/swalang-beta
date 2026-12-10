@@ -283,9 +283,23 @@ var definitions = map[Opcode]*Definition{
 }
 
 // Lookup finds the Definition for a given opcode byte
+var (
+	definitionsByOpcode  [256]*Definition
+	operandBytesByOpcode [256]int
+)
+
+func init() {
+	for op, def := range definitions {
+		definitionsByOpcode[byte(op)] = def
+		for _, w := range def.OperandWidths {
+			operandBytesByOpcode[byte(op)] += w
+		}
+	}
+}
+
 func Lookup(op byte) (*Definition, error) {
-	def, ok := definitions[Opcode(op)]
-	if !ok {
+	def := definitionsByOpcode[op]
+	if def == nil {
 		return nil, fmt.Errorf("opcode %d undefined", op)
 	}
 	return def, nil

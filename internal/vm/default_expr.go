@@ -44,8 +44,9 @@ func (vm *VM) evalDefaultExpr(expr ast.Expression, table *SymbolTable) object.Ob
 		}
 		switch sym.Scope {
 		case GlobalScope:
-			if sym.Index >= 0 && sym.Index < len(vm.globals) {
-				return vm.globals[sym.Index]
+			slots := vm.globalSlots()
+			if sym.Index >= 0 && sym.Index < len(slots) {
+				return slots[sym.Index]
 			}
 		case BuiltinScope:
 			if sym.Index >= 0 && sym.Index < len(vm.builtins) {

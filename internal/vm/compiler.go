@@ -1964,11 +1964,8 @@ func (s *SymbolTable) Define(name string) Symbol {
 	// --- BEGIN FIX ---
 	// Check if symbol already exists in the *current* scope's store
 	symbol, ok := s.store[name]
-	if ok {
-		// A module-level binding shadows a builtin of the same name.
-		if symbol.Scope != BuiltinScope || s.Outer != nil {
-			return symbol
-		}
+	if ok && (symbol.Scope == LocalScope || symbol.Scope == GlobalScope) {
+		return symbol
 	}
 	// --- END FIX ---
 	scope := GlobalScope

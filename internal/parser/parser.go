@@ -2683,6 +2683,7 @@ func (p *Parser) parseGroupedOrTupleExpression() ast.Expression {
 
 func (p *Parser) parseIndentedTupleRemainder(tuple *ast.TupleLiteral) ast.Expression {
 	p.nextToken()
+	sawComma := false
 
 	for {
 		for p.curTokenIs(lexer.INDENT) {
@@ -2694,6 +2695,9 @@ func (p *Parser) parseIndentedTupleRemainder(tuple *ast.TupleLiteral) ast.Expres
 			if !p.curTokenIs(lexer.RPAREN) {
 				p.errors = append(p.errors, fmt.Sprintf(constants.ParserExpectedCloseParenTupleDedent, p.curToken.Line, p.curToken.Column, p.curToken.Type))
 				return nil
+			}
+			if !sawComma && len(tuple.Elements) == 1 {
+				return tuple.Elements[0]
 			}
 			return tuple
 		}
@@ -2707,6 +2711,7 @@ func (p *Parser) parseIndentedTupleRemainder(tuple *ast.TupleLiteral) ast.Expres
 		}
 
 		if p.curTokenIs(lexer.COMMA) {
+			sawComma = true
 			p.nextToken()
 			for p.curTokenIs(lexer.INDENT) {
 				p.nextToken()
