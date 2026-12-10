@@ -199,33 +199,33 @@ jobs:
         key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
 
   upload:
-    name: Upload ${{ matrix.artifact.name }}
+    name: Upload ${{ matrix.name }}
     needs: [prepare, linux-windows]
     runs-on: ubuntu-22.04
 
     strategy:
       fail-fast: false
       matrix:
-        artifact: ${{ fromJSON(needs.prepare.outputs.artifacts) }}
+        include: ${{ fromJSON(needs.prepare.outputs.artifacts) }}
 
     steps:
     - name: Restore Release Artifacts
       uses: actions/cache/restore@v4
       with:
         path: release_artifacts
-        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.artifact.cache }}
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.cache }}
         fail-on-cache-miss: true
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.artifact.name }}
-        path: release_artifacts/${{ matrix.artifact.file }}
+        name: ${{ matrix.name }}
+        path: release_artifacts/${{ matrix.file }}
         if-no-files-found: error
         compression-level: 0
 
   upload-macos:
-    name: Upload ${{ matrix.artifact.name }}
+    name: Upload ${{ matrix.name }}
     needs: [prepare, macos]
     if: needs.macos.result == 'success'
     runs-on: ubuntu-22.04
@@ -233,21 +233,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        artifact: ${{ fromJSON(needs.prepare.outputs.macos_artifacts) }}
+        include: ${{ fromJSON(needs.prepare.outputs.macos_artifacts) }}
 
     steps:
     - name: Restore Release Artifacts
       uses: actions/cache/restore@v4
       with:
         path: release_artifacts
-        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.artifact.cache }}
+        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.cache }}
         fail-on-cache-miss: true
 
     - name: Upload Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ matrix.artifact.name }}
-        path: release_artifacts/${{ matrix.artifact.file }}
+        name: ${{ matrix.name }}
+        path: release_artifacts/${{ matrix.file }}
         if-no-files-found: error
         compression-level: 0
 
