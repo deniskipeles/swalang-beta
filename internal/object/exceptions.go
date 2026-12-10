@@ -69,6 +69,7 @@ var (
 	TemplateErrorClass       *Class
 	NotImplementedErrorClass *Class
 	RuntimeErrorClass        *Class
+	MemoryErrorClass         *Class
 	EOFErrorClass            *Class
 	OverflowErrorClass       *Class
 	CancelledErrorClass      *Class
@@ -275,6 +276,7 @@ func init() {
 	OSErrorClass = CreateExceptionClass(constants.OSError, ExceptionClass)
 	NotImplementedErrorClass = CreateExceptionClass(constants.NotImplementedError, ExceptionClass)
 	RuntimeErrorClass = CreateExceptionClass(constants.RuntimeError, ExceptionClass)
+	MemoryErrorClass = CreateExceptionClass(constants.MemoryError, ExceptionClass)
 	EOFErrorClass = CreateExceptionClass(constants.EOFError, ExceptionClass)
 	OverflowErrorClass = CreateExceptionClass(constants.OverflowError, ExceptionClass)
 	CancelledErrorClass = CreateExceptionClass(constants.CancelledError, ExceptionClass)
@@ -318,6 +320,7 @@ func init() {
 	BuiltinExceptionClasses[OSErrorClass.Name] = OSErrorClass
 	BuiltinExceptionClasses[NotImplementedErrorClass.Name] = NotImplementedErrorClass
 	BuiltinExceptionClasses[RuntimeErrorClass.Name] = RuntimeErrorClass
+	BuiltinExceptionClasses[MemoryErrorClass.Name] = MemoryErrorClass
 	BuiltinExceptionClasses[EOFErrorClass.Name] = EOFErrorClass
 	BuiltinExceptionClasses[OverflowErrorClass.Name] = OverflowErrorClass
 	BuiltinExceptionClasses[CancelledErrorClass.Name] = CancelledErrorClass

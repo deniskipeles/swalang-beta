@@ -113,6 +113,19 @@ except ffi.FFIError:
 def _is_valid_ptr(ptr):
     return ptr and getattr(ptr, "Address", None)
 
+def _glob_match(value, pattern):
+    if len(pattern) == 0:
+        return len(value) == 0
+    if pattern[0] == '*':
+        if _glob_match(value, pattern[1:]):
+            return True
+        if len(value) > 0 and _glob_match(value[1:], pattern):
+            return True
+        return False
+    if len(value) > 0 and (pattern[0] == '?' or pattern[0] == value[0]):
+        return _glob_match(value[1:], pattern[1:])
+    return False
+
 def _read_mg_str(base_ptr, offset):
     """Read a mg_str at base_ptr+offset and return as Python str."""
     str_ptr = ffi.read_memory_with_offset(base_ptr, offset,     ffi.c_void_p)
@@ -336,7 +349,7 @@ class HttpMessage:
         Mongoose glob syntax: '*' matches anything, '?' matches one character.
         Example: msg.match_uri('/api/*')
         """
-        return _mg_http_match_uri(self.ptr, glob.encode('utf-8'))
+        return _glob_match(self.uri, glob)
 
 # ==============================================================================
 #  WsMessage

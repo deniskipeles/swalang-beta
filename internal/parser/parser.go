@@ -1197,8 +1197,27 @@ func (p *Parser) parseFloatLiteral() ast.Expression {
 }
 
 func (p *Parser) parseStringLiteral() ast.Expression {
-	return &ast.StringLiteral{Token: p.curToken, Value: p.curToken.Literal}
+	left := &ast.StringLiteral{Token: p.curToken, Value: p.curToken.Literal}
+	return p.consumeAdjacentStrings(left)
 }
+
+func (p *Parser) consumeAdjacentStrings(left ast.Expression) ast.Expression {
+	for p.peekTokenIs(lexer.STRING) || p.peekTokenIs(lexer.FSTRING) {
+		if p.peekToken.Line != p.curToken.Line && p.peekToken.Column <= 1 {
+			break
+		}
+		p.nextToken()
+		var right ast.Expression
+		if p.curTokenIs(lexer.STRING) {
+			right = &ast.StringLiteral{Token: p.curToken, Value: p.curToken.Literal}
+		} else {
+			right = p.parseFStringLiteral()
+		}
+		left = &ast.InfixExpression{Token: p.curToken, Left: left, Operator: "+", Right: right}
+	}
+	return left
+}
+
 func (p *Parser) parseFStringLiteral() ast.Expression {
 	// The current token is the FSTRING token. Its Literal field contains the raw string content.
 	fstringToken := p.curToken
@@ -1225,7 +1244,7 @@ func (p *Parser) parseFStringLiteral() ast.Expression {
 		Arguments: []ast.Expression{stringArg},
 	}
 
-	return callExpr
+	return p.consumeAdjacentStrings(callExpr)
 }
 
 func (p *Parser) parseBooleanLiteral() ast.Expression {

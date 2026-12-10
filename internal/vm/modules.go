@@ -40,11 +40,11 @@ func NewImporter(vm *VM, mainScriptPath string) *Importer {
 
 // ImportModule handles the OpImportName logic.
 func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
-	fmt.Printf("    Importer: Attempting to import '%s'\n", moduleName)
+	debugf("    Importer: Attempting to import '%s'\n", moduleName)
 
 	// --- 1. Check Native Built-ins First (via VM) ---
 	if module, found := imp.vm.nativeModules[moduleName]; found {
-		fmt.Printf("    Importer: Found native module '%s'\n", moduleName)
+		debugf("    Importer: Found native module '%s'\n", moduleName)
 		return module, nil // Return the native module directly
 	}
 
@@ -58,14 +58,14 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 		return nil, object.NewError("ImportError: no module named '%s'", moduleName)
 	}
 	if isPackage {
-		fmt.Printf("    Importer: Found package '%s' at '%s'\n", moduleName, foundPath)
+		debugf("    Importer: Found package '%s' at '%s'\n", moduleName, foundPath)
 		// Load the __init__.py file for packages
 		foundPath = filepath.Join(foundPath, "__init__.py")
 		// Check if __init__.py actually exists
 		if _, statErr := os.Stat(foundPath); os.IsNotExist(statErr) {
 			// Found directory, but no __init__.py - treat as namespace package? Or error?
 			// Python creates an empty module object for namespace packages.
-			fmt.Printf("    Importer: Namespace package found (no __init__.py), creating empty module.\n")
+			debugf("    Importer: Namespace package found (no __init__.py), creating empty module.\n")
 			// Create and cache an empty module immediately
 			absPath, _ := filepath.Abs(filepath.Dir(foundPath)) // Use dir path for package key
 			absPath = filepath.Clean(absPath)
@@ -80,10 +80,10 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 			return nil, object.NewError("ImportError: error accessing package init file '%s': %v", foundPath, statErr)
 		}
 		// If __init__.py exists, proceed to load it below using its path.
-		fmt.Printf("    Importer: Found package init file: '%s'\n", foundPath)
+		debugf("    Importer: Found package init file: '%s'\n", foundPath)
 
 	} else {
-		fmt.Printf("    Importer: Found module file '%s' at '%s'\n", moduleName, foundPath)
+		debugf("    Importer: Found module file '%s' at '%s'\n", moduleName, foundPath)
 	}
 
 	// --- 3. Check Module Cache (using absolute path) ---
@@ -98,7 +98,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	imp.cacheLock.RUnlock()
 
 	if found {
-		fmt.Printf("    Importer: Found '%s' in cache (%T)\n", absPath, cachedModule)
+		debugf("    Importer: Found '%s' in cache (%T)\n", absPath, cachedModule)
 		// Handle import-in-progress placeholder for circular dependencies
 		if placeholder, ok := cachedModule.(*object.Null); ok && placeholder == object.IMPORT_PLACEHOLDER {
 			// TODO: Python's behavior here is complex. It often returns the partially
@@ -118,7 +118,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	imp.importLock.Lock() // Lock before checking/modifying currentlyImporting
 	if imp.currentlyImporting[absPath] {
 		imp.importLock.Unlock()
-		fmt.Printf("    Importer: Circular import detected for '%s'\n", absPath)
+		debugf("    Importer: Circular import detected for '%s'\n", absPath)
 		// Put placeholder in cache *now* so subsequent checks find it
 		imp.cacheLock.Lock()
 		imp.moduleCache[absPath] = object.IMPORT_PLACEHOLDER
@@ -140,20 +140,20 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	}()
 
 	// --- 5. Read, Compile, and Execute Module ---
-	fmt.Printf("    Importer: Loading and executing module '%s' from '%s'\n", moduleName, absPath)
+	debugf("    Importer: Loading and executing module '%s' from '%s'\n", moduleName, absPath)
 	moduleObject, execErr := imp.loadAndExecModule(moduleName, absPath)
 
 	// --- 6. Update Cache (Overwrite placeholder with result or error) ---
 	imp.cacheLock.Lock()
 	if execErr != nil {
-		fmt.Printf("    Importer: Error executing module '%s': %v\n", moduleName, execErr)
+		debugf("    Importer: Error executing module '%s': %v\n", moduleName, execErr)
 		pylearnErr := object.NewErrorFromGoErr(execErr) // Convert Go error to Pylearn Error
 		imp.moduleCache[absPath] = pylearnErr           // Cache the error
 		imp.cacheLock.Unlock()
 		return nil, pylearnErr // Propagate the Pylearn error
 	}
 
-	fmt.Printf("    Importer: Successfully imported and executed '%s'. Caching.\n", moduleName)
+	debugf("    Importer: Successfully imported and executed '%s'. Caching.\n", moduleName)
 	imp.moduleCache[absPath] = moduleObject // Cache the successful module object
 	imp.cacheLock.Unlock()
 	return moduleObject, nil // Return the result
@@ -184,7 +184,7 @@ func (imp *Importer) findModule(moduleName string) (string, bool, error) {
 			return potentialFilePath, false, nil // Return file path, not a package
 		} else if !os.IsNotExist(err) {
 			// Report other errors (permissions etc.)?
-			fmt.Printf("Warning: Error checking import path '%s': %v\n", potentialFilePath, err)
+			debugf("Warning: Error checking import path '%s': %v\n", potentialFilePath, err)
 		}
 	}
 	return "", false, fmt.Errorf("module/package not found")
@@ -209,18 +209,21 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 		return nil, fmt.Errorf("parse error in module '%s': %s", absPath, strings.Join(p.Errors(), "\n"))
 	}
 
-	comp := NewCompiler() // Fresh compiler isolates symbols
+	globalOffset := *imp.vm.nextGlobalIndex
+	comp := NewCompilerWithGlobalOffset(globalOffset)
 	errComp := comp.Compile(program)
 	if errComp != nil {
 		return nil, fmt.Errorf("compile error in module '%s': %w", absPath, errComp)
 	}
 	bytecode := comp.Bytecode()
-	moduleSymbols := comp.GetFinalSymbolTable() // Assume SymbolTable() method exists
+	moduleSymbols := comp.GetFinalSymbolTable()
 	numLocals := 0
 	if moduleSymbols != nil {
-		numLocals = moduleSymbols.NumDefinitions() // Use getter if needed
+		numLocals = moduleSymbols.NumDefinitions()
+		*imp.vm.nextGlobalIndex = globalOffset + numLocals
+		debugf("    Importer: module '%s' used %d globals, nextGlobalIndex=%d\n", moduleName, numLocals, *imp.vm.nextGlobalIndex)
 	} else {
-		fmt.Printf("    Importer: WARNING - Module symbol table was nil after compilation for %s\n", moduleName)
+		debugf("    Importer: WARNING - Module symbol table was nil after compilation for %s\n", moduleName)
 	}
 
 	// --- c. Create Module Object & Environment ---
@@ -231,6 +234,20 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 		Name: moduleName,
 		Path: absPath,
 		Env:  moduleEnv,
+	}
+	if moduleSymbols != nil {
+		store := moduleSymbols.Store()
+		if sym, ok := store["__name__"]; ok {
+			imp.vm.globals[sym.Index] = &object.String{Value: moduleName}
+		}
+		if sym, ok := store["__file__"]; ok {
+			imp.vm.globals[sym.Index] = &object.String{Value: absPath}
+		}
+		for name, sym := range store {
+			if class, ok := object.BuiltinExceptionClasses[name]; ok && sym.Scope == GlobalScope {
+				imp.vm.globals[sym.Index] = class
+			}
+		}
 	}
 
 	// --- d. Execute Module Bytecode in Current VM ---
@@ -262,14 +279,14 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	// After runSingleCallbackFrame, the module frame should have been popped.
 	// The result of the module execution (usually None) is on the stack.
 	if imp.vm.frameIndex != moduleFrameIndex-1 {
-		fmt.Printf("WARNING: Frame index mismatch after module execution (expected %d, got %d)\n", moduleFrameIndex-1, imp.vm.frameIndex)
+		debugf("WARNING: Frame index mismatch after module execution (expected %d, got %d)\n", moduleFrameIndex-1, imp.vm.frameIndex)
 		// Potentially reset frame index if needed? Risky.
 	}
 
 	// Pop the module's implicit return value (usually NULL)
 	_, popErr := imp.vm.pop()
 	if popErr != nil {
-		fmt.Printf("WARNING: Error popping module return value: %v\n", popErr)
+		debugf("WARNING: Error popping module return value: %v\n", popErr)
 		// Continue, but state might be slightly off
 	}
 
@@ -278,7 +295,7 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 		return nil, fmt.Errorf("runtime error during module '%s' execution: %w", moduleName, execModErr)
 	}
 
-	fmt.Println("    Importer: Populating module environment from VM globals...")
+	debugln("    Importer: Populating module environment from VM globals...")
 	if moduleSymbols != nil {
 		// Get the outermost scope (where module-level defs are)
 		outermostTable := moduleSymbols.OuterMost() // Use new method
@@ -288,18 +305,18 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 				if symbol.Index < len(imp.vm.globals) {
 					val := imp.vm.globals[symbol.Index]
 					if val != nil {
-						fmt.Printf("      Copying global '%s' (index %d) to module env\n", name, symbol.Index)
+						debugf("      Copying global '%s' (index %d) to module env\n", name, symbol.Index)
 						moduleEnv.Set(name, val)
 					} else {
-						fmt.Printf("      Skipping nil global '%s' (index %d)\n", name, symbol.Index)
+						debugf("      Skipping nil global '%s' (index %d)\n", name, symbol.Index)
 					}
 				} else {
-					fmt.Printf("      WARNING: Global index %d for '%s' out of VM globals bounds (%d)\n", symbol.Index, name, len(imp.vm.globals))
+					debugf("      WARNING: Global index %d for '%s' out of VM globals bounds (%d)\n", symbol.Index, name, len(imp.vm.globals))
 				}
 			}
 		}
 	} else {
-		fmt.Println("    Importer: WARNING - Could not get module symbol table to populate environment.")
+		debugln("    Importer: WARNING - Could not get module symbol table to populate environment.")
 	}
 
 	// --- e. Populate Module Env (Still needs better solution) ---
@@ -322,7 +339,7 @@ func initializeSearchPaths(mainScriptPath string) []string {
 		if err == nil {
 			paths = append(paths, filepath.Dir(absScriptPath))
 		} else {
-			fmt.Printf("Warning: Could not get absolute path for script '%s': %v\n", mainScriptPath, err)
+			debugf("Warning: Could not get absolute path for script '%s': %v\n", mainScriptPath, err)
 			// Maybe add current working directory as fallback?
 			if cwd, errCwd := os.Getwd(); errCwd == nil {
 				paths = append(paths, cwd)
@@ -346,7 +363,12 @@ func initializeSearchPaths(mainScriptPath string) []string {
 		paths = append(paths, pathEntries...)
 	}
 
-	// 4. Current Working Directory (if not already added)
+	// 4. Standard library (environment override, then executable-relative).
+	if stdlib := standardLibraryPath(); stdlib != "" {
+		paths = append(paths, stdlib)
+	}
+
+	// 5. Current Working Directory (if not already added)
 	cwd, errCwd := os.Getwd()
 	if errCwd == nil {
 		alreadyAdded := false
@@ -372,10 +394,29 @@ func initializeSearchPaths(mainScriptPath string) []string {
 		}
 	}
 
-	fmt.Printf("Initialized Search Paths: %v\n", cleanedPaths) // Debug log
+	debugf("Initialized Search Paths: %v\n", cleanedPaths) // Debug log
 	return cleanedPaths
 }
 
-// Helper needed in object package or here temporarily
-// Ensure object.IMPORT_PLACEHOLDER exists in object.go
-// var IMPORT_PLACEHOLDER = &object.Null{} // Or define a unique type
+func standardLibraryPath() string {
+	if path := os.Getenv("SWALANG_STDLIB_PATH"); path != "" {
+		if abs, err := filepath.Abs(path); err == nil {
+			return abs
+		}
+		return path
+	}
+	candidates := []string{"stdlib"}
+	if exe, err := os.Executable(); err == nil {
+		exeDir := filepath.Dir(exe)
+		candidates = append(candidates, filepath.Join(filepath.Dir(exeDir), "stdlib"), filepath.Join(exeDir, "stdlib"))
+	}
+	for _, candidate := range candidates {
+		if info, err := os.Stat(candidate); err == nil && info.IsDir() {
+			if abs, err := filepath.Abs(candidate); err == nil {
+				return abs
+			}
+			return candidate
+		}
+	}
+	return ""
+}

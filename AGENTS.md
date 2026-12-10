@@ -33,4 +33,9 @@ go test -tags=sw ./tests/...
 SWALANG_STDLIB_PATH=$PWD/stdlib ./bin/swalang <file>
 ```
 
+VM integration coverage lives in `tests/vm` (separate `en` and `sw`
+files). Magic-method lookups in the VM must use `constants.Dunder*`
+rather than hardcoded English names so the `sw` build resolves
+`__anza__`, `__maneno__`, and friends correctly.
+
 Commit and push all completed changes.

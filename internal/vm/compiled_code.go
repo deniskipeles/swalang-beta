@@ -21,6 +21,7 @@ type CompiledFunction struct {
 	Defaults      []object.Object // nil entry means the parameter is required
 	VarArgName    string
 	KwArgName     string
+	IsGenerator   bool
 }
 
 // Type returns a distinct type to differentiate from object.Function if needed,

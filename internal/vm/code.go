@@ -126,6 +126,7 @@ const (
 	OpIndex          // Pop index, pop collection; Push collection[index]
 	OpSlice          // Pop step, stop, start, collection; Push collection[start:stop:step]
 	OpSetIndex       // Pop value, pop index, pop collection; collection[index] = value
+	OpDelIndex       // Pop index, pop collection; delete collection[index]
 	OpGetIter        // Pop iterable; Push iterator
 	OpForIter        // Pop iterator; Call next(); If StopIteration jump(uint16); else push value; push iterator back
 	OpUnpackSequence // Pop sequence; Push elements onto stack (count uint8) - For assignment like a,b=iterable
@@ -133,8 +134,12 @@ const (
 	// --- Function/Method/Class Operations ---
 	OpCall         // Pop N args (uint8), pop callable; Call callable; Push result
 	OpCallKw       // Pop keyword dict plus N positional args, pop callable; Call with keywords
+	OpCallStar     // Pop N args and a starred-arg mask, pop callable; Call with expanded args
+	OpCallStarKw   // Pop kwargs dict, N args and a starred-arg mask, pop callable; Call with expanded args and kwargs
+	OpDictMerge    // Pop a dict and merge its pairs into the dict below it
 	OpReturnValue  // Pop TOS; Return from current frame
 	OpReturn       // Return Null from current frame
+	OpYield        // Pop TOS; suspend the generator and yield TOS
 	OpClosure      // Push closure object (const func index uint16, free var count uint8)
 	OpClass        // Define class (name index uint16, superclass count uint8?); Pop methods/vars; Push class obj
 	OpGetAttribute // Pop object; Push object.name (name index uint16)
@@ -239,15 +244,20 @@ var definitions = map[Opcode]*Definition{
 	OpIndex:          {"OpIndex", []int{}},
 	OpSlice:          {"OpSlice", []int{}},
 	OpSetIndex:       {"OpSetIndex", []int{}},
+	OpDelIndex:       {"OpDelIndex", []int{}},
 	OpGetIter:        {"OpGetIter", []int{}},
 	OpForIter:        {"OpForIter", []int{2}},        // uint16 jump offset if iteration stops
 	OpUnpackSequence: {"OpUnpackSequence", []int{1}}, // uint8 count
 
 	// --- Function/Method/Class Operations ---
-	OpCall:         {"OpCall", []int{1}},   // uint8 argc
-	OpCallKw:       {"OpCallKw", []int{1}}, // uint8 positional argc; keyword dict is on top
+	OpCall:         {"OpCall", []int{1}},          // uint8 argc
+	OpCallKw:       {"OpCallKw", []int{1}},        // uint8 positional argc; keyword dict is on top
+	OpCallStar:     {"OpCallStar", []int{1, 2}},   // uint8 argc, uint16 starred mask
+	OpCallStarKw:   {"OpCallStarKw", []int{1, 2}}, // uint8 argc, uint16 starred mask
+	OpDictMerge:    {"OpDictMerge", []int{}},
 	OpReturnValue:  {"OpReturnValue", []int{}},
 	OpReturn:       {"OpReturn", []int{}},
+	OpYield:        {"OpYield", []int{}},
 	OpClosure:      {"OpClosure", []int{2, 1}},   // uint16 func const index, uint8 free var count
 	OpClass:        {"OpClass", []int{2}},        // uint16 name const index
 	OpGetAttribute: {"OpGetAttribute", []int{2}}, // uint16 name const index
