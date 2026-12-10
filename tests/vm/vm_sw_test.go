@@ -15,7 +15,7 @@ import (
 	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 	"github.com/deniskipeles/swalang/internal/vm"
 
-	_ "github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	_ "github.com/deniskipeles/swalang/internal/stdlib/ffi"
 	_ "github.com/deniskipeles/swalang/internal/stdlib/importlib"
 )
 

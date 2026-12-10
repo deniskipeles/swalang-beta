@@ -1,6 +1,6 @@
 //go:build linux || darwin || windows
 
-package ffi3
+package ffi
 
 /*
 #include "ffi_helpers.h"

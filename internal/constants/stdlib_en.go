@@ -57,7 +57,7 @@ const (
 )
 
 // ============================================================================
-// FFI3 Platform Resolution Constants (from stdlib/ffi3/platform_*)
+// FFI Platform Resolution Constants (from stdlib/ffi/platform_*)
 // ============================================================================
 // Directory paths, environment variable names, and resolution details for FFI operations.
 // Translation Note: Path strings, env keys, and the ELF header validation substring
@@ -87,7 +87,7 @@ const (
 )
 
 // ============================================================================
-// FFI Types, Environment Keys, and Messages (from stdlib/ffi3/ffi.go)
+// FFI Types, Environment Keys, and Messages (from stdlib/ffi/ffi.go)
 // ============================================================================
 // These constants define the core vocabulary of the FFI native module, mapping Go
 // primitives to their C equivalents, defining inspection formats, and presenting errors.

@@ -12,7 +12,7 @@ import (
 	"github.com/deniskipeles/swalang/internal/lexer"
 	"github.com/deniskipeles/swalang/internal/object"
 	"github.com/deniskipeles/swalang/internal/parser"
-	"github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/ffi"
 	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 
@@ -77,7 +77,7 @@ func RunModuleAsMain(moduleName string, args []string) int {
 
 	SetCurrentScriptDir(absPath)
 	mainCtx := NewInterpreterContext(env)
-	ffi3.SetGlobalExecutionContext(mainCtx)
+	ffi.SetGlobalExecutionContext(mainCtx)
 	evaluated := Eval(program, mainCtx)
 
 	if evaluated != nil && evaluated.Type() == object.ERROR_OBJ {

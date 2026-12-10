@@ -397,6 +397,106 @@ func TestCLIModuleNotFound(t *testing.T) {
 	}
 }
 
+func TestCLIReplMultilineIndentation(t *testing.T) {
+	tests := []struct {
+		name   string
+		lang   string
+		stdin  string
+		expect []string
+	}{
+		{
+			name: "english",
+			lang: "en",
+			stdin: `def classify(n):
+    if n > 0:
+        return "positive"
+    elif n < 0:
+        return "negative"
+    else:
+        return "zero"
+
+print(classify(-1))
+print(classify(0))
+print(classify(2))
+value = (
+    1 +
+    2
+)
+print(value)
+def add(
+    a,
+    b,
+):
+    return a + b
+print(add(2, 3))
+def nested():
+    total = (
+        1 +
+        2
+    )
+    return total * 2
+print(nested())
+`,
+			expect: []string{"negative", "zero", "positive", "3", "5", "6"},
+		},
+		{
+			name: "swahili",
+			lang: "sw",
+			stdin: `fafanua tofauti(n):
+    ikiwa n > 0:
+        rudisha "chanya"
+    ikiwaingine n < 0:
+        rudisha "hasi"
+    ingine:
+        rudisha "sifuri"
+
+andika(tofauti(-1))
+andika(tofauti(0))
+andika(tofauti(2))
+thamani = (
+    1 +
+    2
+)
+andika(thamani)
+fafanua ongeza(
+    a,
+    b,
+):
+    rudisha a + b
+andika(ongeza(2, 3))
+fafanua ndani():
+    jumla = (
+        1 +
+        2
+    )
+    rudisha jumla * 2
+andika(ndani())
+`,
+			expect: []string{"hasi", "sifuri", "chanya", "3", "5", "6"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := runCLI(t, tt.lang, t.TempDir(), tt.stdin)
+			if got.exitCode != 0 {
+				t.Fatalf("exit code = %d, want 0: %s", got.exitCode, got.stderr)
+			}
+			if strings.Contains(got.stderr, "Parser errors encountered") {
+				t.Fatalf("unexpected parser errors:\n%s", got.stderr)
+			}
+			if !strings.Contains(got.stderr, "swalang... ") {
+				t.Errorf("stderr does not contain continuation prompt:\n%s", got.stderr)
+			}
+			for _, want := range tt.expect {
+				if !strings.Contains(got.stdout, want) {
+					t.Errorf("stdout does not contain %q:\n%s", want, got.stdout)
+				}
+			}
+		})
+	}
+}
+
 func TestCLIModuleWithoutName(t *testing.T) {
 	got := runCLI(t, "en", t.TempDir(), "", "-m")
 	if got.exitCode != 2 {

@@ -25,6 +25,7 @@ const (
 	CmdInterpreterReplWelcome                 = "Welcome to Swalang REPL!"
 	CmdInterpreterReplExitInfo                = "Enter code to evaluate, or press Ctrl+D to exit."
 	CmdInterpreterReplPrompt                  = "swalang>>> "
+	CmdInterpreterReplContinuationPrompt      = "swalang... "
 	CmdInterpreterReplReadErr                 = "Error reading input: %v\n"
 	CmdInterpreterReplRuntimeErr              = "Runtime Error: %s\n"
 	CmdInterpreterReplGoodbye                 = "\nGoodbye!"

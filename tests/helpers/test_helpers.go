@@ -12,7 +12,7 @@ import (
 	"github.com/deniskipeles/swalang/internal/lexer"
 	"github.com/deniskipeles/swalang/internal/object"
 	"github.com/deniskipeles/swalang/internal/parser"
-	"github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/ffi"
 	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 
@@ -99,7 +99,7 @@ func Eval(t *testing.T, input string, opts ...EvalOptions) object.Object {
 	}
 
 	mainCtx := interpreter.NewInterpreterContext(env)
-	ffi3.SetGlobalExecutionContext(mainCtx)
+	ffi.SetGlobalExecutionContext(mainCtx)
 	evaluated := interpreter.Eval(program, mainCtx)
 
 	if errObj, ok := evaluated.(*object.Error); ok {

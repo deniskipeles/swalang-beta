@@ -1,6 +1,6 @@
 //go:build linux || darwin
 
-package ffi3
+package ffi
 
 /*
 #cgo LDFLAGS: -lffi

@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"io/ioutil"
@@ -16,7 +15,7 @@ import (
 	"github.com/deniskipeles/swalang/internal/stdlib/importlib"
 	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 
-	"github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	"github.com/deniskipeles/swalang/internal/stdlib/ffi"
 )
 
 func main() {
@@ -81,7 +80,7 @@ func main() {
 	env.Set(constants.DunderName, &object.String{Value: constants.DunderMain})
 
 	mainCtx := interpreter.NewInterpreterContext(env)
-	ffi3.SetGlobalExecutionContext(mainCtx)
+	ffi.SetGlobalExecutionContext(mainCtx)
 
 	evaluated := interpreter.Eval(program, mainCtx)
 
@@ -102,54 +101,4 @@ func printParserErrors(out io.Writer, errors []string) {
 	for _, msg := range errors {
 		fmt.Fprintf(out, constants.CmdInterpreterMainParserErrorFormat, msg)
 	}
-}
-
-func startREPL(env *object.Environment) {
-	scanner := bufio.NewScanner(os.Stdin)
-
-	fmt.Println(constants.CmdInterpreterReplWelcome)
-	fmt.Println(constants.CmdInterpreterReplExitInfo)
-
-	mainCtx := interpreter.NewInterpreterContext(env)
-	ffi3.SetGlobalExecutionContext(mainCtx)
-
-	for {
-		fmt.Fprintf(os.Stderr, constants.CmdInterpreterReplPrompt)
-
-		scanned := scanner.Scan()
-		if !scanned {
-			if err := scanner.Err(); err != nil {
-				fmt.Fprintf(os.Stderr, constants.CmdInterpreterReplReadErr, err)
-			}
-			break
-		}
-
-		line := scanner.Text()
-		if line == constants.EmptyString {
-			continue
-		}
-
-		l := lexer.New(line)
-		p := parser.New(l)
-		program := p.ParseProgram()
-
-		if len(p.Errors()) != 0 {
-			printParserErrors(os.Stderr, p.Errors())
-			continue
-		}
-
-		evaluated := interpreter.Eval(program, mainCtx)
-
-		if evaluated != nil && evaluated.Type() == object.ERROR_OBJ {
-			errObj := evaluated.(*object.Error)
-			fmt.Fprintf(os.Stderr, constants.CmdInterpreterReplRuntimeErr, errObj.Message)
-			continue
-		}
-
-		if evaluated != nil && evaluated.Type() != object.NULL_OBJ {
-			fmt.Println(evaluated.Inspect())
-		}
-	}
-
-	fmt.Println(constants.CmdInterpreterReplGoodbye)
 }

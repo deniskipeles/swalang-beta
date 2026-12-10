@@ -15,7 +15,7 @@ import (
 
 	// Shared object model and stdlib init side effects
 	"github.com/deniskipeles/swalang/internal/object"
-	_ "github.com/deniskipeles/swalang/internal/stdlib/ffi3"
+	_ "github.com/deniskipeles/swalang/internal/stdlib/ffi"
 	"github.com/deniskipeles/swalang/internal/stdlib/sys"
 )
 

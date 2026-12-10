@@ -1,6 +1,6 @@
-//go:build linux || darwin
+//go:build windows
 
-package ffi3
+package ffi
 
 import (
 	"fmt"
@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 
 	"github.com/deniskipeles/swalang/internal/constants"
 	"github.com/deniskipeles/swalang/internal/object"
@@ -16,11 +17,27 @@ import (
 
 var libManager = platform.GetManager()
 var (
-	libCache   = make(map[string]*Library)
-	libCacheMu sync.RWMutex
+	libCache       = make(map[string]*Library)
+	libCacheMu     sync.RWMutex
+	addedDllDirs   = make(map[string]bool)
+	addedDllDirsMu sync.Mutex
+)
+var (
+	kernel32         = syscall.NewLazyDLL(constants.PLATFORM_WINDOWS_KERNEL32_DLL)
+	procGetLastError = kernel32.NewProc(constants.FFI_WINDOWS_GET_LAST_ERR_PROC)
 )
 
-func registerPlatformSpecifics(env *object.Environment) {}
+func pyGetLastError(ctx object.ExecutionContext, args ...object.Object) object.Object {
+	if len(args) != 0 {
+		return object.NewError(constants.TypeError, constants.FFI_WINDOWS_GET_LAST_ERR_ARG_ERROR)
+	}
+	ret, _, _ := procGetLastError.Call()
+	return &object.Integer{Value: int64(ret)}
+}
+
+func registerPlatformSpecifics(env *object.Environment) {
+	env.Set(constants.FFI_WINDOWS_GET_LAST_ERR_METHOD, &object.Builtin{Name: constants.FFI_WINDOWS_GET_LAST_ERR_BUILTIN, Fn: pyGetLastError})
+}
 
 func findProjectRoot() (string, bool) {
 	dir, err := os.Getwd()
@@ -70,9 +87,24 @@ func discoverDynamicPaths(baseDir string) []string {
 	return paths
 }
 
+func addDllSearchPath(dir string) {
+	addedDllDirsMu.Lock()
+	defer addedDllDirsMu.Unlock()
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return
+	}
+	if !addedDllDirs[absDir] {
+		if err := platform.AddDllDirectory(absDir); err == nil {
+			addedDllDirs[absDir] = true
+		}
+	}
+}
+
 func findLibrary(name string) string {
-	if strings.Contains(name, constants.Slash) || strings.Contains(name, constants.Backslash) {
+	if strings.ContainsRune(name, os.PathSeparator) || strings.ContainsRune(name, '/') {
 		if info, err := os.Stat(name); err == nil && !info.IsDir() {
+			addDllSearchPath(filepath.Dir(name))
 			return name
 		}
 	}
@@ -95,11 +127,15 @@ func findLibrary(name string) string {
 		allSearchPaths = append(allSearchPaths, discoverDynamicPaths(filepath.Join(projectRoot, constants.FFI_LIB_DIR))...)
 	}
 
+	for _, path := range allSearchPaths {
+		addDllSearchPath(path)
+	}
+
 	for _, searchDir := range allSearchPaths {
 		possibleNames := []string{
 			name,
-			constants.FFI_LIB_PREFIX + name + libManager.LibraryExtension(),
 			name + libManager.LibraryExtension(),
+			constants.FFI_LIB_PREFIX + name + libManager.LibraryExtension(),
 		}
 		for _, libName := range possibleNames {
 			fullPath := filepath.Join(searchDir, libName)
@@ -110,20 +146,13 @@ func findLibrary(name string) string {
 	}
 
 	systemPaths := []string{
-		constants.FFI_UNIX_LIB_PATH,
-		constants.FFI_UNIX_USR_LIB_PATH,
-		constants.FFI_UNIX_USR_LOCAL_LIB_PATH,
-		constants.FFI_UNIX_LIB_X86_PATH,
-		constants.FFI_UNIX_USR_LIB_X86_PATH,
+		filepath.Join(os.Getenv(constants.FFI_WINDOWS_WINDIR_ENV), constants.FFI_WINDOWS_SYSTEM32_DIR),
+		filepath.Join(os.Getenv(constants.FFI_WINDOWS_WINDIR_ENV), constants.FFI_WINDOWS_SYSWOW64_DIR),
 	}
-	possibleNames := []string{name, constants.FFI_LIB_PREFIX + name + libManager.LibraryExtension()}
-
 	for _, sysPath := range systemPaths {
-		for _, libName := range possibleNames {
-			fullPath := filepath.Join(sysPath, libName)
-			if info, err := os.Stat(fullPath); err == nil && !info.IsDir() {
-				return fullPath
-			}
+		fullPath := filepath.Join(sysPath, name+libManager.LibraryExtension())
+		if info, err := os.Stat(fullPath); err == nil && !info.IsDir() {
+			return fullPath
 		}
 	}
 
@@ -139,22 +168,15 @@ func LoadLibrary(name string) (*Library, error) {
 	libCacheMu.RUnlock()
 
 	libPath := findLibrary(name)
-	handle, err := libManager.LoadLibrary(libPath)
 
+	handle, err := libManager.LoadLibrary(libPath)
 	if err != nil {
 		originalErr := err
-		if strings.Contains(err.Error(), constants.FFI_ELF_HEADER_ERROR_SUBSTR) {
+		if libPath != name {
 			handle, err = libManager.LoadLibrary(name)
-			if err != nil {
-				return nil, &FFIError{Code: ErrLibNotFound, Message: fmt.Sprintf(constants.FFI_LOAD_ELF_ERR_FORMAT, name, err, originalErr)}
-			}
-		} else {
-			if libPath != name {
-				handle, err = libManager.LoadLibrary(name)
-			}
-			if err != nil {
-				return nil, &FFIError{Code: ErrLibNotFound, Message: fmt.Sprintf(constants.FFI_LOAD_LIB_ERR_FORMAT, name, err, originalErr)}
-			}
+		}
+		if err != nil {
+			return nil, &FFIError{Code: ErrLibNotFound, Message: fmt.Sprintf(constants.FFI_LOAD_LIB_ERR_FORMAT, name, err, originalErr)}
 		}
 	}
 
