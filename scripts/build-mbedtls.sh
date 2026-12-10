@@ -7,7 +7,16 @@ BIN_DIR="$PROJECT_ROOT/bin"
 MBEDTLS_DIR="$EXT_DIR/mbedtls"
 export TFPSA_CMAKE="$MBEDTLS_DIR/tf-psa-crypto/core/CMakeLists.txt"
 
-TARGETS=("x86_64-linux-gnu.2.17" "x86_64-windows-gnu")
+JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)"
+
+if [ "${SWALANG_NATIVE:-0}" = "1" ]; then
+    case "$(uname -s)" in
+        Darwin*) TARGETS=("native-darwin") ;;
+        *)       TARGETS=("native-linux") ;;
+    esac
+else
+    TARGETS=("x86_64-linux-gnu.2.17" "x86_64-windows-gnu")
+fi
 if [ -n "${SWALANG_TARGETS:-}" ]; then
     read -r -a TARGETS <<< "$SWALANG_TARGETS"
 fi
@@ -50,10 +59,24 @@ fi
 
 for target in "${TARGETS[@]}"; do
     is_windows=false
+    is_native=false
+    is_darwin=false
     folder_target="x86_64-linux"
+    if [[ "$target" == native-* ]]; then
+        is_native=true
+    fi
     if [[ "$target" == *"windows"* ]]; then
         is_windows=true
         folder_target="x86_64-windows-gnu"
+    elif $is_native && [[ "$target" == *darwin* ]] && [ "$(uname -m)" = "arm64" ]; then
+        folder_target="arm64-darwin"
+    elif [[ "$target" == *"aarch64"*"darwin"* || "$target" == *"arm64"*"darwin"* || "$target" == *"aarch64"*"macos"* || "$target" == *"arm64"*"macos"* ]]; then
+        folder_target="arm64-darwin"
+    elif [[ "$target" == *"darwin"* || "$target" == *"macos"* ]]; then
+        folder_target="x86_64-darwin"
+    fi
+    if [[ "$target" == *"darwin"* || "$target" == *"macos"* || "$target" == native-darwin ]]; then
+        is_darwin=true
     fi
 
     out_dir="$BIN_DIR/$folder_target/mbedtls"
@@ -97,15 +120,37 @@ PYEOF
     fi
 
     cmake_flags=(
-        "-DCMAKE_C_COMPILER=zig;cc;-target;$target"
-        "-DCMAKE_CXX_COMPILER=zig;c++;-target;$target"
-        "-DCMAKE_ASM_COMPILER=zig;cc;-target;$target"
         "-DCMAKE_BUILD_TYPE=MinSizeRel"
         "-DENABLE_TESTING=OFF"
         "-DENABLE_PROGRAMS=OFF"
         "-DMBEDTLS_FATAL_WARNINGS=OFF"
-        "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath,'\$ORIGIN'"
     )
+    if $is_native; then
+        if $is_darwin; then
+            cmake_flags+=(
+                "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath,@loader_path"
+                "-DCMAKE_INSTALL_NAME_DIR=@rpath"
+                "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON"
+            )
+        else
+            cmake_flags+=("-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath,'\$ORIGIN'")
+        fi
+    else
+        cmake_flags+=(
+            "-DCMAKE_C_COMPILER=zig;cc;-target;$target"
+            "-DCMAKE_CXX_COMPILER=zig;c++;-target;$target"
+            "-DCMAKE_ASM_COMPILER=zig;cc;-target;$target"
+            "-DCMAKE_SHARED_LINKER_FLAGS=-Wl,-rpath,'\$ORIGIN'"
+        )
+        if $is_darwin; then
+            cmake_flags+=(
+                "-DCMAKE_INSTALL_NAME_DIR=@rpath"
+                "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON"
+            )
+        elif [[ "$target" == *"linux"* ]]; then
+            cmake_flags+=("-DCMAKE_SYSTEM_NAME=Linux" "-DCMAKE_SYSTEM_PROCESSOR=x86_64")
+        fi
+    fi
 
     if $is_windows; then
         cmake_flags+=(
@@ -125,7 +170,7 @@ PYEOF
 
     pushd "$MBEDTLS_DIR" > /dev/null
         cmake -B "$build_dir" "${cmake_flags[@]}"
-        cmake --build "$build_dir" --parallel "$(nproc)"
+        cmake --build "$build_dir" --parallel "$JOBS"
     popd > /dev/null
 
     if $is_windows; then
@@ -159,10 +204,22 @@ PYEOF
         find "$build_dir" \( \
             -name "libmbed*.so*" -o \
             -name "libmbed*.dylib*" -o \
-            -name "libtfpsa*.so*" \
+            -name "libtfpsa*.so*" -o \
+            -name "libtfpsa*.dylib*" \
         \) -not -type l -exec cp {} "$out_dir/" \;
 
         pushd "$out_dir" > /dev/null
+
+        if $is_darwin; then
+            for real in *.dylib.*; do
+                [ -f "$real" ] || continue
+                base="${real%%.dylib*}.dylib"
+                [ -e "$base" ] || ln -sf "$real" "$base"
+            done
+            if [ ! -e libmbedcrypto.dylib ] && [ -e libtfpsacrypto.dylib ]; then
+                ln -sf libtfpsacrypto.dylib libmbedcrypto.dylib
+            fi
+        fi
 
         # Step 2: SONAME intermediate symlinks
         for real in *.so.*.*; do

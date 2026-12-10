@@ -3,13 +3,15 @@ name: Build Swalang
 on:
   push:
     tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
-  build:
-    name: Build Swalang & Dependencies
+  linux:
+    name: Linux and Windows release
     runs-on: ubuntu-22.04
-    permissions:
-      contents: write
 
     steps:
     - name: Checkout Code
@@ -20,7 +22,7 @@ jobs:
     - name: Setup Go
       uses: actions/setup-go@v5
       with:
-        go-version: '1.23.0'
+        go-version: '1.23.x'
 
     - name: Setup Node.js (For VSCode Extension)
       uses: actions/setup-node@v4
@@ -30,7 +32,11 @@ jobs:
     - name: Install System Dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y cmake build-essential curl wget tar zip
+        sudo apt-get install -y cmake build-essential curl wget tar zip unzip nsis dpkg-dev pkg-config \
+          libasound2-dev libpulse-dev libudev-dev libdbus-1-dev libibus-1.0-dev \
+          libx11-dev libxext-dev libxrandr-dev libxrender-dev libxfixes-dev \
+          libxi-dev libxss-dev libxcursor-dev libxinerama-dev \
+          libwayland-dev libxkbcommon-dev libegl1-mesa-dev libgles2-mesa-dev libdrm-dev
 
     - name: Install Zig
       run: bash scripts/setup/install-zig.sh
@@ -44,9 +50,6 @@ jobs:
     - name: Build UI Libraries (LVGL, SDL2, Nuklear)
       run: bash scripts/build-ui-libs.sh
 
-    - name: Build Swalang Interpreter
-      run: bash scripts/build-interpreter.sh
-
     - name: Build VSCode Extension
       run: |
         cd vscode-ext
@@ -55,36 +58,83 @@ jobs:
         npm run package
         cd ..
 
-    - name: Package Release Artifacts
+    - name: Build Installers and Archives
       run: |
-        mkdir -p release_artifacts
-        
-        # Package Linux Build
-        tar -czvf release_artifacts/swalang-linux-x86_64.tar.gz -C builds/linux-x86_64 .
-        
-        # Package Windows Build
-        cd builds/win64-x86_64
-        zip -r ../../release_artifacts/swalang-windows-x86_64.zip ./*
-        cd ../..
-        
-        # Copy VSCode Extension into the release artifacts
+        SWALANG_PLATFORMS="linux/amd64 windows/amd64" \
+        SWALANG_LANGS="en sw" \
+        SWALANG_FLAVOURS="minimal core full" \
+        bash scripts/build-release.sh
         cp vscode-ext/*.vsix release_artifacts/
 
-        # Generate SHA256 Checksums
-        cd release_artifacts
-        sha256sum * > checksums.txt
-        cat checksums.txt
-        cd ..
-
-    - name: Upload Artifacts to GitHub Actions
+    - name: Upload Linux and Windows Artifacts
       uses: actions/upload-artifact@v4
       with:
-        name: swalang-build-artifacts
+        name: swalang-linux-windows
         path: release_artifacts/*
 
-    - name: Publish to GitHub Releases (Tags Only)
+  macos:
+    name: macOS release
+    runs-on: macos-14
+    env:
+      SWALANG_NATIVE: "1"
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.23.x'
+
+    - name: Install Build Tools
+      run: brew install cmake
+
+    - name: Build Static LibFFI
+      run: bash scripts/setup/cross-compile-libffi.sh
+
+    - name: Build Standard Shared Libraries
+      run: bash scripts/build-shared-libs.sh
+
+    - name: Build UI Libraries (LVGL, SDL2, Nuklear)
+      run: bash scripts/build-ui-libs.sh
+
+    - name: Build macOS Installers and Archives
+      run: |
+        SWALANG_PLATFORMS="darwin/arm64" \
+        SWALANG_LANGS="en sw" \
+        SWALANG_FLAVOURS="minimal core full" \
+        bash scripts/build-release.sh
+
+    - name: Upload macOS Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: swalang-macos
+        path: release_artifacts/*
+
+  publish:
+    name: Publish GitHub Release
+    needs: [linux, macos]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Download Artifacts
+      uses: actions/download-artifact@v4
+      with:
+        path: release_artifacts
+        merge-multiple: true
+
+    - name: Generate Combined Checksums
+      run: |
+        rm -f release_artifacts/checksums.txt
+        (cd release_artifacts && sha256sum * > checksums.txt)
+        cat release_artifacts/checksums.txt
+
+    - name: Publish to GitHub Releases
       uses: softprops/action-gh-release@v1
-      if: startsWith(github.ref, 'refs/tags/')
       with:
         files: release_artifacts/*
       env:

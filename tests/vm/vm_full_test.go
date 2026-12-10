@@ -116,6 +116,14 @@ assert len(values) == 3`,
 assert sum(squares(4)) == 14`,
 		},
 		{
+			name: "recursive factorial",
+			source: `def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+assert factorial(10) == 3628800`,
+		},
+		{
 			name: "adjacent string literals",
 			source: `name = "Asha"
 assert f"habari {name} " f"raffiki" == "habari Asha raffiki"`,

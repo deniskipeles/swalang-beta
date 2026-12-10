@@ -35,6 +35,10 @@ Build the UI-related C libraries (SDL2, LVGL, Nuklear):
 scripts/build-ui-libs.sh
 ```
 
+On Linux, SDL2 builds against the host X11/Wayland headers. Install
+`libx11-dev`, `libxext-dev`, `libxrandr-dev`, `libxkbcommon-dev`, and
+`libwayland-dev` (plus `libasound2-dev` for audio) before running this step.
+
 ### 4. Build the Swalang Interpreter
 
 Finally, build the Swalang interpreter binary:
@@ -44,6 +48,45 @@ scripts/build-interpreter.sh
 ```
 
 The resulting binary will be located at `bin/swalang` (or `bin/swalang.exe` on Windows).
+
+### 5. Build Release Archives and Installers
+
+`scripts/build-release.sh` builds installable packages for each supported
+platform. Run it on a Linux host for Linux and Windows artifacts, and on a
+macOS host for macOS artifacts:
+
+```bash
+# Linux host
+SWALANG_PLATFORMS="linux/amd64 windows/amd64" scripts/build-release.sh
+
+# macOS host (build the native libraries first)
+SWALANG_PLATFORMS="darwin/arm64" scripts/build-release.sh
+```
+
+The script builds both language variants (`en` and `sw`) and three installation
+flavours by default:
+
+- `minimal` - interpreter, LSP, setup tool, and standard library.
+- `core` - adds non-UI native libraries.
+- `full` - adds all available native libraries, including SDL2, LVGL, and
+  Nuklear.
+
+Artifacts are written to `release_artifacts/`. Linux receives `.deb`,
+`.tar.gz`, and `.zip` files, Windows receives an NSIS `.exe` and `.zip`, and
+macOS receives a `.pkg`, `.tar.gz`, and `.zip`. Every archive also contains an
+`install.sh`, `install.command`, or `install.bat` helper.
+
+Useful environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SWALANG_PLATFORMS` | Host-dependent | Space-separated `os/arch` list. |
+| `SWALANG_LANGS` | `en sw` | Language build tags. |
+| `SWALANG_FLAVOURS` | `minimal core full` | Installation flavours. |
+| `SWALANG_OUT` | `release_artifacts` | Output directory. |
+| `SWALANG_VERSION` | `git describe` | Package version. |
+| `SWALANG_NATIVE` | `0` | Use the host C compiler in the native library scripts. |
+| `SWALANG_SKIP_DEPS` | `0` | Skip automatic libffi builds. |
 
 ## Verifying the Installation
 

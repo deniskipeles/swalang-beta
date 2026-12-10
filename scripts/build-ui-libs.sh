@@ -4,8 +4,19 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 EXT_DIR="$PROJECT_ROOT/.extensions"
 BIN_DIR="$PROJECT_ROOT/bin"
+JOBS="$(getconf _NPROCESSORS_ONLN 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 1)"
 
-TARGETS=("x86_64-linux-gnu.2.17" "x86_64-windows-gnu")
+if [ "${SWALANG_NATIVE:-0}" = "1" ]; then
+    case "$(uname -s)" in
+        Darwin*) TARGETS=("native-darwin") ;;
+        *)       TARGETS=("native-linux") ;;
+    esac
+else
+    TARGETS=("native-linux" "x86_64-windows-gnu")
+fi
+if [ -n "${SWALANG_TARGETS:-}" ]; then
+    read -r -a TARGETS <<< "$SWALANG_TARGETS"
+fi
 
 mkdir -p "$EXT_DIR"
 cd "$EXT_DIR"
@@ -137,8 +148,24 @@ build_lib() {
     local lib_name=$1
     local target=$2
 
+    local is_native=false
+    local is_darwin=false
     local folder_target="x86_64-linux"
-    if [[ "$target" == *"windows"* ]]; then folder_target="x86_64-windows-gnu"; fi
+    if [[ "$target" == native-* ]]; then
+        is_native=true
+    fi
+    if [[ "$target" == *"windows"* ]]; then
+        folder_target="x86_64-windows-gnu"
+    elif $is_native && [[ "$target" == *darwin* ]] && [ "$(uname -m)" = "arm64" ]; then
+        folder_target="arm64-darwin"
+    elif [[ "$target" == *"aarch64"*"darwin"* || "$target" == *"arm64"*"darwin"* || "$target" == *"aarch64"*"macos"* || "$target" == *"arm64"*"macos"* ]]; then
+        folder_target="arm64-darwin"
+    elif [[ "$target" == *"darwin"* || "$target" == *"macos"* ]]; then
+        folder_target="x86_64-darwin"
+    fi
+    if [[ "$target" == *"darwin"* || "$target" == *"macos"* || "$target" == native-darwin ]]; then
+        is_darwin=true
+    fi
 
     local out_dir="$BIN_DIR/$folder_target/$lib_name"
     mkdir -p "$out_dir"
@@ -151,17 +178,45 @@ build_lib() {
     echo "🔨 Building $lib_name for $target..."
     pushd "$EXT_DIR/$lib_name" > /dev/null
 
-    local cmake_flags=(
-        "-DCMAKE_C_COMPILER=zig;cc;-target;$target"
-        "-DCMAKE_CXX_COMPILER=zig;c++;-target;$target"
-        "-DCMAKE_ASM_COMPILER=zig;cc;-target;$target"
-        "-DCMAKE_BUILD_TYPE=Release"
-    )
+    local cmake_flags=()
     local extra_c_flags=""
+    local cc_cmd="${CC:-cc}"
+    local cxx_cmd="${CXX:-c++}"
+
+    if $is_native; then
+        cmake_flags+=("-DCMAKE_BUILD_TYPE=Release")
+    else
+        cmake_flags+=(
+            "-DCMAKE_C_COMPILER=zig;cc;-target;$target"
+            "-DCMAKE_CXX_COMPILER=zig;c++;-target;$target"
+            "-DCMAKE_ASM_COMPILER=zig;cc;-target;$target"
+            "-DCMAKE_BUILD_TYPE=Release"
+        )
+        cc_cmd="zig cc -target $target"
+        cxx_cmd="zig c++ -target $target"
+    fi
 
     if [[ "$target" == *"windows"* ]]; then
         cmake_flags+=("-DCMAKE_SYSTEM_NAME=Windows")
         extra_c_flags="-lws2_32 -lgdi32 -luser32 -limm32 -lole32 -loleaut32 -lshell32 -lversion -luuid -lwinmm"
+    elif $is_darwin; then
+        cmake_flags+=(
+            "-DCMAKE_INSTALL_NAME_DIR=@rpath"
+            "-DCMAKE_BUILD_WITH_INSTALL_NAME_DIR=ON"
+        )
+        if ! $is_native; then
+            cmake_flags+=(
+                "-DCMAKE_SYSTEM_NAME=Darwin"
+                "-DCMAKE_INSTALL_NAME_TOOL=/bin/true"
+                "-DCMAKE_OTOOL=/bin/true"
+                "-DCMAKE_OBJC_COMPILER=zig;cc;-target;$target"
+                "-DCMAKE_OBJCXX_COMPILER=zig;c++;-target;$target"
+            )
+        fi
+        extra_c_flags="-pthread"
+    elif [[ "$target" == *"linux"* ]] && ! $is_native; then
+        cmake_flags+=("-DCMAKE_SYSTEM_NAME=Linux" "-DCMAKE_SYSTEM_PROCESSOR=x86_64")
+        extra_c_flags="-pthread -lm"
     else
         extra_c_flags="-pthread -lm"
     fi
@@ -169,9 +224,18 @@ build_lib() {
     case $lib_name in
         nuklear)
             local out_file="libnuklear.so"
-            if [[ "$target" == *"windows"* ]]; then out_file="nuklear.dll"; fi
-            zig cc -target "$target" -shared -fPIC -o "$out_dir/$out_file" \
-                nuklear_impl.c -O3 $extra_c_flags
+            if [[ "$target" == *"windows"* ]]; then
+                out_file="nuklear.dll"
+            elif [[ "$target" == *"darwin"* || "$target" == *"macos"* ]]; then
+                out_file="libnuklear.dylib"
+            fi
+            if $is_darwin; then
+                $cc_cmd -dynamiclib -fPIC -Wl,-install_name,@rpath/libnuklear.dylib \
+                    -o "$out_dir/$out_file" nuklear_impl.c -O3 $extra_c_flags
+            else
+                $cc_cmd -shared -fPIC -o "$out_dir/$out_file" \
+                    nuklear_impl.c -O3 $extra_c_flags
+            fi
             ;;
 
         lvgl)
@@ -182,7 +246,7 @@ build_lib() {
                 "-DLV_BUILD_EXAMPLES=0"   # <-- add this
                 "-DLV_BUILD_DEMOS=0"      # <-- add this
             )
-            if [[ "$target" == *"windows"* ]]; then
+            if [[ "$target" == *"windows"* || "$target" == *"darwin"* || "$target" == *"macos"* ]]; then
                 lvgl_flags+=(
                     "-DLV_USE_THORVG=0"
                     "-DCONFIG_LV_USE_THORVG_INTERNAL=n"
@@ -190,7 +254,7 @@ build_lib() {
                 )
             fi
             cmake -B build-$target "${lvgl_flags[@]}"
-            cmake --build build-$target --target lvgl --parallel "$(nproc)"
+            cmake --build build-$target --target lvgl --parallel "$JOBS"
             find build-$target \( -name "liblvgl.so*" -o -name "liblvgl.dll" -o -name "liblvgl.dylib*" \) \
                 -exec cp {} "$out_dir/" \;
             ;;
@@ -212,9 +276,18 @@ build_lib() {
                 )
             fi
             cmake -B build-$target "${sdl_flags[@]}"
-            cmake --build build-$target --target SDL2 --parallel "$(nproc)"
+            cmake --build build-$target --target SDL2 --parallel "$JOBS"
             find build-$target \( -name "libSDL2*.so*" -o -name "*SDL2*.dll" -o -name "libSDL2*.dylib*" \) \
                 -exec cp {} "$out_dir/" \;
+            if $is_darwin; then
+                pushd "$out_dir" > /dev/null
+                real="$(ls libSDL2-*.dylib 2>/dev/null | head -1)"
+                if [ -n "$real" ]; then
+                    ln -sf "$real" libSDL2-2.0.dylib
+                    ln -sf "$real" libSDL2.dylib
+                fi
+                popd > /dev/null
+            fi
             ;;
     esac
 
@@ -235,7 +308,6 @@ build_lib() {
 
 LIBS=("nuklear" "lvgl" "sdl2")
 
-rm -rf "$BIN_DIR"/*/nuklear "$BIN_DIR"/*/lvgl "$BIN_DIR"/*/sdl2
 
 for target in "${TARGETS[@]}"; do
     for lib in "${LIBS[@]}"; do

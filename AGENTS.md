@@ -39,3 +39,18 @@ rather than hardcoded English names so the `sw` build resolves
 `__anza__`, `__maneno__`, and friends correctly.
 
 Commit and push all completed changes.
+
+## Release packaging
+
+- Run `scripts/build-release.sh` on Linux to produce Linux and Windows
+  packages, and on macOS with `SWALANG_NATIVE=1` for macOS packages.
+- Default flavours are `minimal`, `core`, and `full`; default languages are
+  `en` and `sw`.
+- `build-shared-libs.sh` cross-compiles Linux and Windows libraries with Zig.
+- `build-ui-libs.sh` builds Linux libraries with the host compiler (host glibc),
+  Windows libraries with Zig, and macOS libraries with the host compiler when
+  `SWALANG_NATIVE=1`.
+- Keep UI libraries in `bin/<platform>/{sdl2,lvgl,nuklear}`. The `full`
+  flavour copies them; `core` deliberately excludes them.
+- Release artifacts go to `release_artifacts/` and include `.deb`, `.tar.gz`,
+  `.zip`, `.exe`, and `.pkg` variants as appropriate.

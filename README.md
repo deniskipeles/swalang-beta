@@ -37,10 +37,28 @@ scripts/build-ui-libs.sh
 scripts/build-interpreter.sh
 ```
 
+To build release archives and installers for every supported platform and
+language flavour, run the release script on each host OS:
+
+```bash
+# Linux host: builds Linux and Windows artifacts
+scripts/build-release.sh
+
+# macOS host: builds macOS artifacts from bin/arm64-darwin
+scripts/build-release.sh
+```
+
+The artifacts are written to `release_artifacts/`. Each package is produced in
+`minimal`, `core`, and `full` flavours, and in both `en` and `sw` language
+variants. Linux gets `.deb` plus `.tar.gz`/`.zip`, Windows gets an NSIS `.exe`
+plus `.zip`, and macOS gets a `.pkg` plus `.tar.gz`/`.zip`.
+
 ### Run a Script
 
 ```bash
 ./bin/swalang examples/en/01_hello_world.py
+# Swahili build:
+./bin/swalang examples/sw/01_hello_world.py
 ```
 
 ## License

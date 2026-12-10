@@ -85,50 +85,78 @@ LV_STATE_SCROLLED = 0x0040
 LV_STATE_DISABLED = 0x0080
 LV_STATE_ANY      = 0xFFFF
 
-# --- Event codes ---
-LV_EVENT_ALL              = 0
-LV_EVENT_PRESSED          = 1
-LV_EVENT_PRESSING         = 2
-LV_EVENT_PRESS_LOST       = 3
-LV_EVENT_SHORT_CLICKED    = 4
-LV_EVENT_LONG_PRESSED     = 5
-LV_EVENT_LONG_PRESSED_REPEAT = 6
-LV_EVENT_CLICKED          = 7
-LV_EVENT_RELEASED         = 8
-LV_EVENT_SCROLL_BEGIN     = 9
-LV_EVENT_SCROLL_END       = 10
-LV_EVENT_SCROLL           = 11
-LV_EVENT_GESTURE          = 12
-LV_EVENT_KEY              = 13
-LV_EVENT_FOCUSED          = 14
-LV_EVENT_DEFOCUSED        = 15
-LV_EVENT_LEAVE            = 16
-LV_EVENT_HIT_TEST         = 17
-LV_EVENT_COVER_CHECK      = 18
-LV_EVENT_REFR_EXT_DRAW_SIZE = 19
-LV_EVENT_DRAW_MAIN_BEGIN  = 20
-LV_EVENT_DRAW_MAIN        = 21
-LV_EVENT_DRAW_MAIN_END    = 22
-LV_EVENT_DRAW_POST_BEGIN  = 23
-LV_EVENT_DRAW_POST        = 24
-LV_EVENT_DRAW_POST_END    = 25
-LV_EVENT_VALUE_CHANGED    = 28
-LV_EVENT_INSERT           = 29
-LV_EVENT_REFRESH          = 30
-LV_EVENT_READY            = 31
-LV_EVENT_CANCEL           = 32
-LV_EVENT_DELETE           = 33
-LV_EVENT_CHILD_CHANGED    = 34
-LV_EVENT_CHILD_CREATED    = 35
-LV_EVENT_CHILD_DELETED    = 36
-LV_EVENT_SCREEN_UNLOAD_START = 37
-LV_EVENT_SCREEN_LOAD_START   = 38
-LV_EVENT_SCREEN_LOADED       = 39
-LV_EVENT_SCREEN_UNLOADED     = 40
-LV_EVENT_SIZE_CHANGED        = 41
-LV_EVENT_STYLE_CHANGED       = 42
-LV_EVENT_LAYOUT_CHANGED      = 43
-LV_EVENT_GET_SELF_SIZE       = 44
+# --- Event codes (LVGL v9.5) ---
+LV_EVENT_ALL                     = 0
+LV_EVENT_PRESSED                 = 1
+LV_EVENT_PRESSING                = 2
+LV_EVENT_PRESS_LOST              = 3
+LV_EVENT_SHORT_CLICKED           = 4
+LV_EVENT_SINGLE_CLICKED          = 5
+LV_EVENT_DOUBLE_CLICKED          = 6
+LV_EVENT_TRIPLE_CLICKED          = 7
+LV_EVENT_LONG_PRESSED            = 8
+LV_EVENT_LONG_PRESSED_REPEAT     = 9
+LV_EVENT_CLICKED                 = 10
+LV_EVENT_RELEASED                = 11
+LV_EVENT_SCROLL_BEGIN            = 12
+LV_EVENT_SCROLL_THROW_BEGIN      = 13
+LV_EVENT_SCROLL_END              = 14
+LV_EVENT_SCROLL                  = 15
+LV_EVENT_GESTURE                 = 16
+LV_EVENT_KEY                     = 17
+LV_EVENT_ROTARY                  = 18
+LV_EVENT_FOCUSED                 = 19
+LV_EVENT_DEFOCUSED               = 20
+LV_EVENT_LEAVE                   = 21
+LV_EVENT_HIT_TEST                = 22
+LV_EVENT_INDEV_RESET             = 23
+LV_EVENT_HOVER_OVER              = 24
+LV_EVENT_HOVER_LEAVE             = 25
+LV_EVENT_COVER_CHECK             = 26
+LV_EVENT_REFR_EXT_DRAW_SIZE      = 27
+LV_EVENT_DRAW_MAIN_BEGIN         = 28
+LV_EVENT_DRAW_MAIN               = 29
+LV_EVENT_DRAW_MAIN_END           = 30
+LV_EVENT_DRAW_POST_BEGIN         = 31
+LV_EVENT_DRAW_POST              = 32
+LV_EVENT_DRAW_POST_END           = 33
+LV_EVENT_DRAW_TASK_ADDED         = 34
+LV_EVENT_VALUE_CHANGED           = 35
+LV_EVENT_INSERT                  = 36
+LV_EVENT_REFRESH                 = 37
+LV_EVENT_READY                   = 38
+LV_EVENT_CANCEL                  = 39
+LV_EVENT_STATE_CHANGED           = 40
+LV_EVENT_CREATE                  = 41
+LV_EVENT_DELETE                  = 42
+LV_EVENT_CHILD_CHANGED           = 43
+LV_EVENT_CHILD_CREATED           = 44
+LV_EVENT_CHILD_DELETED           = 45
+LV_EVENT_SCREEN_UNLOAD_START     = 46
+LV_EVENT_SCREEN_LOAD_START       = 47
+LV_EVENT_SCREEN_LOADED           = 48
+LV_EVENT_SCREEN_UNLOADED         = 49
+LV_EVENT_SIZE_CHANGED            = 50
+LV_EVENT_STYLE_CHANGED           = 51
+LV_EVENT_LAYOUT_CHANGED          = 52
+LV_EVENT_GET_SELF_SIZE           = 53
+LV_EVENT_INVALIDATE_AREA         = 54
+LV_EVENT_RESOLUTION_CHANGED      = 55
+LV_EVENT_COLOR_FORMAT_CHANGED    = 56
+LV_EVENT_REFR_REQUEST            = 57
+LV_EVENT_REFR_START              = 58
+LV_EVENT_REFR_READY              = 59
+LV_EVENT_RENDER_START            = 60
+LV_EVENT_RENDER_READY            = 61
+LV_EVENT_FLUSH_START             = 62
+LV_EVENT_FLUSH_FINISH            = 63
+LV_EVENT_FLUSH_WAIT_START        = 64
+LV_EVENT_FLUSH_WAIT_FINISH       = 65
+LV_EVENT_UPDATE_LAYOUT_COMPLETED = 66
+LV_EVENT_VSYNC                   = 67
+LV_EVENT_VSYNC_REQUEST           = 68
+LV_EVENT_PREPROCESS              = 0x8000
+LV_EVENT_MARKED_DELETING         = 0x10000
 
 # --- Input device types ---
 LV_INDEV_TYPE_NONE    = 0
@@ -1860,22 +1888,24 @@ class InputDevice:
         """
         Write x, y, state into lv_indev_data_t.
         
-        Layout in LVGL v9:
-          0: int32 point.x
-          4: int32 point.y
-          8: uint32 btn_id
-         12: uint32 key
-         16: uint32 dir
-         20: int16 enc_diff
-         24: uint32 state (LV_INDEV_STATE_PR/REL)
-         28: bool continue_reading
+        Layout in LVGL v9.5 (64-bit):
+          0:  gesture_type[6] (6 * 4 bytes)
+         24:  gesture_data[6] (6 * 8 bytes)
+         72:  uint32 state (LV_INDEV_STATE_PR/REL)
+         76:  int32 point.x
+         80:  int32 point.y
+         84:  uint32 key
+         88:  uint32 btn_id
+         92:  int16 enc_diff
+         96:  uint32 timestamp
+        100:  bool continue_reading
         """
-        ffi.write_memory_with_offset(data_ptr, 0, ffi.c_int32, x)
-        ffi.write_memory_with_offset(data_ptr, 4, ffi.c_int32, y)
-        ffi.write_memory_with_offset(data_ptr, 24, ffi.c_uint32, state)
-        
+        ffi.write_memory_with_offset(data_ptr, 72, ffi.c_uint32, state)
+        ffi.write_memory_with_offset(data_ptr, 76, ffi.c_int32, x)
+        ffi.write_memory_with_offset(data_ptr, 80, ffi.c_int32, y)
+
         # Ensure 'continue_reading' is False to prevent infinite loops
-        ffi.write_memory_with_offset(data_ptr, 28, ffi.c_uint8, 0)
+        ffi.write_memory_with_offset(data_ptr, 100, ffi.c_uint8, 0)
 
     def delete(self):
         if self.ptr:
