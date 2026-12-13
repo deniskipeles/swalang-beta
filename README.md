@@ -26,6 +26,8 @@ Comprehensive documentation can be found in the [docs/](docs/) directory:
 - [Data Persistence](docs/data_persistence.md)
 - [Building Applications](docs/building_applications.md)
 - [Contributing Guide](docs/contributing.md)
+- [Developer Docs (internals)](docs/swalang-dev/README.md)
+- [Language Maintenance](docs/language-maintainance/README.md)
 
 ## Quick Start
 
