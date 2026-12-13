@@ -10,11 +10,11 @@ const (
 
 // internal/lexer/lexer.go
 const (
-	LexerIndentationTabError          = "indentation tab error"
-	LexerUnterminatedMultilineComment = "Unterminated multiline comment"
-	LexerIndentationDedentError       = "indentation dedent error"
-	LexerUnterminatedStringOrBytes    = "Unterminated string/bytes"
-	LexerIllegalCharacter             = "illegal character" // Generic message for unrecognized char
+	LexerIndentationTabError          = "kosa la tabo ya ujongezaji"
+	LexerUnterminatedMultilineComment = "Maoni ya mistari mingi hayajakamilika"
+	LexerIndentationDedentError       = "kosa la kupunguza ujongezaji"
+	LexerUnterminatedStringOrBytes    = "Mfuatano wa herufi au baiti haujakamilika"
+	LexerIllegalCharacter             = "herufi haramu" // Generic message for unrecognized char
 )
 
 // internal/lexer/token.go

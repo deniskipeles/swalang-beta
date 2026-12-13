@@ -190,9 +190,9 @@ const (
 
 // error strings
 const (
-	Kosa la SifaColon = "Kosa la SifaColon:"
-	ErrorKeyword        = "Error"
-	ExceptionKeyword    = "Exception"
+	AttributeErrorColon = "Kosa la Sifa:"
+	ErrorKeyword        = "Kosa"
+	ExceptionKeyword    = "Isipokuwa"
 )
 
 // Rune Numbers

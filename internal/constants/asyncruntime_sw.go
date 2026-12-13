@@ -4,6 +4,6 @@ package constants
 
 // internal/asyncruntime/runtime.go
 const (
-	AsyncRuntimeGoAsyncFunctionNotFound = "registered Go async function '%s' not found"
-	AsyncRuntimeEventLoopNotInitialized = "asyncruntime.Runtime has no EventLoop initialized"
+	AsyncRuntimeGoAsyncFunctionNotFound = "kazi ya sambamba ya Go iliyosajiliwa '%s' haijapatikana"
+	AsyncRuntimeEventLoopNotInitialized = "asyncruntime.Runtime haina EventLoop iliyoanzishwa"
 )

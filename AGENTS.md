@@ -93,3 +93,23 @@ Commit and push all completed changes.
   as a tuple.
 - LVGL getters return Swalang strings, not bytes; use the `_text_value` helper
   in `stdlib/lvgl/__init__.py` rather than calling `.decode()` directly.
+
+## Localisation of `internal/constants` (en / sw builds)
+
+- `*_en.go` is the source of truth. Every `*_sw.go` must declare **exactly the
+  same Go identifiers in the same order**; only string *values* change.
+- Never run a search/replace over an `_sw.go` file: it also rewrites
+  identifiers (`...TypeError`, `...ImportError`, `...SyntaxError`) and breaks
+  `go build -tags sw`. Regenerate from `_en.go` instead, substituting values by
+  identifier.
+- Values that are protocol, not prose, stay identical to `_en.go`: opcode and
+  object-type tags, token-type names, codec names, C/FFI type names, library
+  paths, HTTP header/attribute names, builtin method names (`append`, `keys`),
+  and the `*English` dunder variants.
+- Check any change with: identical identifier list per file, identical
+  non-assignment lines, identical `%` verb multiset per constant, and no
+  English prose left in values.
+- `internal/vm`, `internal/lsp` and `internal/compiler` still hardcode English
+  dunders (`__init__`, `__enter__`, `__exit__`, `__contains__`, `self`), while
+  `internal/object` reads them from constants. That mismatch predates the
+  localisation work and is the next thing to unify for the `sw` build.
