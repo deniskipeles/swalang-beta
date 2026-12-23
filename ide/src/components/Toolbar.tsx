@@ -23,6 +23,8 @@ interface Props {
 export function Toolbar(props: Props) {
   const available = props.info?.runtimes.filter((entry) => entry.available) ?? [];
   const runtimeMissing = props.info !== null && available.length < 4;
+  const servers = props.info?.languageServers ?? [];
+  const lspMissing = props.info !== null && servers.filter((entry) => entry.available).length < servers.length;
 
   return (
     <header className="toolbar">
@@ -89,8 +91,12 @@ export function Toolbar(props: Props) {
       <div className="toolbar-fill" />
 
       <div className="toolbar-group">
-        <button className="ghost" onClick={props.onShowDocs} title="Browse bundled documentation">
-          Docs
+        <button
+          className="ghost docs-button"
+          onClick={props.onShowDocs}
+          title="Swalang documentation, bundled offline (F1)"
+        >
+          <span aria-hidden="true">📖</span> Swalang Docs
         </button>
         <button
           className="ghost icon"
@@ -104,6 +110,11 @@ export function Toolbar(props: Props) {
       {runtimeMissing && (
         <span className="badge warn" title="Only some of the four runtimes are available">
           {available.length}/4 runtimes
+        </span>
+      )}
+      {lspMissing && (
+        <span className="badge warn" title="The language servers are missing from the bundle">
+          no language server
         </span>
       )}
     </header>

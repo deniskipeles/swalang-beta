@@ -3,6 +3,7 @@ import Editor, { type OnMount } from "@monaco-editor/react";
 import * as monaco from "monaco-editor";
 
 import { LANGUAGE_ID } from "../lib/monaco";
+import { trackDocument } from "../lib/lsp";
 import type { Diagnostic } from "../lib/output";
 
 export interface Tab {
@@ -29,9 +30,15 @@ interface Props {
   onRun: () => void;
 }
 
+/** Documents that are not on disk yet still need a stable URI for the server. */
+export function documentPath(tab: Pick<Tab, "id" | "path">): string {
+  return tab.path ?? `/swalang-studio/scratch/${tab.id}.py`;
+}
+
 export function EditorPane(props: Props) {
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const active = props.tabs.find((tab) => tab.id === props.activeId) ?? null;
+  const untrack = useRef<(() => void) | null>(null);
 
   const mount: OnMount = (editor) => {
     editorRef.current = editor;
@@ -40,7 +47,21 @@ export function EditorPane(props: Props) {
     });
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => props.onRun());
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => props.onSave());
+
+    const model = editor.getModel();
+    if (model && active) {
+      untrack.current?.();
+      untrack.current = trackDocument(documentPath(active), model);
+    }
   };
+
+  useEffect(
+    () => () => {
+      untrack.current?.();
+      untrack.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     const model = editorRef.current?.getModel();

@@ -43,7 +43,8 @@ Commit and push all completed changes.
 ## Swalang Studio (`ide/`)
 
 `ide/` is a Tauri 2 desktop IDE (`swalang-studio`) that bundles all four
-runtimes, `stdlib/`, `docs/`, and `examples/`.
+runtimes, both language servers (`swalang-lsp` for `en` and `sw`), `stdlib/`,
+`docs/`, and `examples/`.
 
 - `npm install && npm run resources` rebuilds `runtime/{en,sw}/{interpreter,vm}`
   with `go build -tags`, copies the payloads into `src-tauri/resources/`, and
@@ -59,6 +60,20 @@ runtimes, `stdlib/`, `docs/`, and `examples/`.
   from `internal/constants/keywords_{en,sw}.go` and `builtins_{en,sw}.go`, so
   editor highlighting follows the lexer tables, including Swahili builtin names
   such as `andika`, `urefu`, and `pengo`.
+- The editor talks to the bundled `swalang-lsp` through `src-tauri/src/lsp.rs`
+  (JSON-RPC over stdio, Content-Length framing) and `lsp_bridge.rs` (document
+  sync, diagnostics channel, Tauri commands); Monaco providers live in
+  `src/lib/lsp.ts`, and the LSP<->Monaco conversions in `src/lib/lspProtocol.ts`
+  are unit tested without importing Monaco.
+- The integrated terminal (`src-tauri/src/terminal.rs`) uses `portable-pty` and
+  streams through a Tauri `Channel`; the UI is xterm.js in
+  `src/components/TerminalPane.tsx`. Panel tabs are Output/Terminal, `Ctrl+` `
+  toggles them.
+- Verification without a display server: `Xvfb :99` + `xdotool key` reaches the
+  webview (pointer events are dropped, so click-driven flows cannot be tested),
+  `import -window <id>` + `tesseract` reads the rendered UI, and the app takes a
+  file argument (`swalang-studio path/to/app.py`) so a document opens on startup
+  and the LSP can be observed with `pgrep -af swalang-lsp`.
 - Generated artifacts (`src-tauri/resources/`, `dist/`, `src-tauri/target/`) are
   git-ignored; never commit binaries.
 

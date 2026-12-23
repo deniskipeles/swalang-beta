@@ -7,18 +7,31 @@
 mod docs;
 mod examples;
 mod fsapi;
+pub mod lsp;
+mod lsp_bridge;
 mod resources;
 mod runner;
+pub mod terminal;
 
 use tauri::Manager;
 
 use fsapi::Workspace;
+use lsp_bridge::LspState;
 use resources::Resources;
 use runner::RunState;
+use terminal::TerminalState;
 
 #[tauri::command]
 fn runtime_info(bundle: tauri::State<'_, Resources>) -> resources::RuntimeInfo {
     bundle.info()
+}
+
+/// File passed on the command line (`swalang-studio path/to/app.py`), if any.
+#[tauri::command]
+fn launch_path() -> Option<String> {
+    let candidate = std::env::args().nth(1)?;
+    let path = std::fs::canonicalize(&candidate).ok()?;
+    path.is_file().then(|| path.display().to_string())
 }
 
 pub fn run() {
@@ -27,6 +40,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(RunState::default())
         .manage(Workspace::default())
+        .manage(LspState::default())
+        .manage(TerminalState::default())
         .setup(|app| {
             let resource_dir = app.path().resource_dir().ok();
             // A missing bundle must not abort startup: the UI reports it and
@@ -46,6 +61,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             runtime_info,
+            launch_path,
             fsapi::set_project_root,
             fsapi::project_root,
             fsapi::grant_path,
@@ -60,6 +76,20 @@ pub fn run() {
             runner::run_program,
             runner::stop_program,
             runner::is_running,
+            lsp_bridge::lsp_status,
+            lsp_bridge::lsp_set_workspace,
+            lsp_bridge::lsp_open,
+            lsp_bridge::lsp_change,
+            lsp_bridge::lsp_close,
+            lsp_bridge::lsp_request,
+            lsp_bridge::lsp_diagnostics,
+            lsp_bridge::lsp_restart,
+            terminal::terminal_start,
+            terminal::terminal_write,
+            terminal::terminal_resize,
+            terminal::terminal_stop,
+            terminal::terminal_close,
+            terminal::terminal_status,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Swalang Studio");

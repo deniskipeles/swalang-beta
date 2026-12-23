@@ -28,6 +28,16 @@ for lang in en sw; do
   done
 done
 
+echo "==> swalang language servers"
+for lang in en sw; do
+  out="$RES/runtime/$lang/lsp/swalang-lsp"
+  mkdir -p "$(dirname "$out")"
+  CGO_ENABLED=0 "$GO_BIN" build -tags="$lang" -trimpath -ldflags="-s -w" \
+    -o "$out" "$REPO_ROOT/cmd/lsp"
+  chmod +x "$out"
+  echo "    $out"
+done
+
 echo "==> stdlib, docs, examples"
 rm -rf "$RES/stdlib" "$RES/docs" "$RES/examples"
 cp -r "$REPO_ROOT/stdlib" "$RES/stdlib"
@@ -62,15 +72,26 @@ for path in sorted(res.glob("runtime/*/*/swalang")):
         "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
     })
 
+servers = []
+for path in sorted(res.glob("runtime/*/lsp/swalang-lsp*")):
+    rel = path.relative_to(res)
+    servers.append({
+        "language": rel.parts[1],
+        "file": rel.as_posix(),
+        "size": path.stat().st_size,
+        "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+    })
+
 manifest = {
     "product": "Swalang Studio",
     "swalangVersion": version,
     "builtAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
     "goVersion": go,
     "runtimes": runtimes,
+    "languageServers": servers,
 }
 (res / "runtime-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-print(f"    {len(runtimes)} runtimes, version {version}")
+print(f"    {len(runtimes)} runtimes, {len(servers)} language servers, version {version}")
 PY
 
 du -sh "$RES"

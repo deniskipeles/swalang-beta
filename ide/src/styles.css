@@ -558,6 +558,71 @@ kbd {
   font-weight: 600;
 }
 
+.panel-tab {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 2px 2px 4px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-faint);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel-tab:hover {
+  color: var(--text-dim);
+}
+
+.panel-tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.docs-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ---------- terminal ---------- */
+
+.terminal-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg);
+}
+
+.terminal-host {
+  flex: 1;
+  min-height: 0;
+  padding: 6px 10px;
+}
+
+.terminal-host .xterm {
+  height: 100%;
+}
+
+.terminal-error {
+  margin: 0;
+  padding: 6px 14px;
+  color: var(--red);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.terminal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
 .badge {
   display: inline-flex;
   align-items: center;
@@ -945,6 +1010,28 @@ kbd {
 
 .status-bar .sep {
   opacity: 0.4;
+}
+
+.lsp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lsp-status .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.lsp-status.on {
+  color: var(--green);
+}
+
+.lsp-status.on .dot {
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(52, 211, 153, 0.7);
 }
 
 .status-fill {

@@ -13,11 +13,20 @@ Bundled payload:
 | Standard library | `stdlib/` | `stdlib/` |
 | Documentation | `docs/` | `docs/` |
 | Example programs | `examples/` | `examples/` |
+| Language servers, English and Swahili | `internal/lsp`, tags `en`/`sw` | `runtime/{en,sw}/lsp/swalang-lsp` |
 
 ## Features
 
 - Monaco editor with a Swalang grammar derived from the lexer constants of both
   keyword sets, so English and Swahili files highlight identically.
+- Real language server, the same `swalang-lsp` that the VS Code extension uses,
+  speaking JSON-RPC over stdio to a Rust client. Diagnostics arrive as you type
+  (debounced), and completion, hover, go to definition, references, document
+  highlights, document/workspace symbols and rename are served by the server for
+  the selected dialect. The status bar shows whether the server is up.
+- Integrated terminal: a real PTY (`portable-pty`) running the user's shell in the
+  project folder, rendered with xterm.js. ``Ctrl+` `` toggles the panel; the
+  terminal keeps running while you edit and can be restarted or cleared.
 - Swahili/English toggle and interpreter/VM toggle in the toolbar; the runtime is
   chosen per run and examples switch the language automatically.
 - Streaming output panel: stdout and stderr are read incrementally (multi-byte
@@ -31,7 +40,10 @@ Bundled payload:
   `docs/language-maintainance/`, `docs/stdlib/`).
 - Bundled examples sidebar.
 - Dark and light themes; `Ctrl+Enter` runs, `Ctrl+S` saves, `Ctrl+N`/`Ctrl+O`
-  create and open files.
+  create and open files, `F1` or the **Swalang Docs** toolbar button opens the
+  bundled documentation.
+- `swalang-studio path/to/app.py` opens that file on startup, which makes the app
+  usable as a file-association target.
 
 ## Requirements
 
@@ -61,12 +73,15 @@ npm run tauri build    # writes src-tauri/target/release/bundle/deb/*.deb
 ## Tests
 
 ```bash
-npm test                        # 38 frontend unit tests (vitest, jsdom)
-cd src-tauri && cargo test      # 12 backend unit tests + 9 runtime integration tests
+npm test                        # 50 frontend unit tests (vitest, jsdom)
+cd src-tauri && cargo test      # 16 backend unit tests + 16 integration tests
 ```
 
-The integration tests in `src-tauri/tests/runtimes.rs` run the real bundled
-binaries: all four variants print hello in their own language, the interpreter
+The integration tests run the real bundled binaries. `tests/lsp_session.rs`
+starts the language server and asserts completion, hover, symbols, Swahili
+keywords and published diagnostics; `tests/terminal.rs` drives a PTY through
+`bash -l` (echo, working directory, exit code, resize, close).
+`tests/runtimes.rs` covers the runtimes: all four variants print hello in their own language, the interpreter
 and the VM produce identical output on a set of examples, the Swahili runtime
 rejects English keywords, errors exit non-zero, stdin reaches `input()`, and the
 docs/stdlib/manifest payloads are present with valid digests. They skip with a
@@ -86,16 +101,23 @@ ide/
 ├── src/                       # React + Monaco frontend
 │   ├── lib/api.ts             # typed bindings for the Rust commands
 │   ├── lib/monaco.ts          # grammar, themes, completions
+│   ├── lib/lsp.ts             # Monaco providers over the Rust LSP bridge
+│   ├── lib/lspProtocol.ts     # LSP <-> Monaco conversions (unit tested)
 │   ├── lib/output.ts          # ANSI stripping, line merging, error extraction
 │   ├── lib/docs.ts            # doc sections, link rewriting, outline
-│   └── components/            # toolbar, editor, output, explorer, docs, examples
+│   └── components/            # toolbar, editor, output, terminal, explorer, docs, examples
 └── src-tauri/
     ├── src/resources.rs       # locates the bundle, reports the four runtimes
     ├── src/runner.rs          # spawns a runtime, streams output over a Channel
     ├── src/fsapi.rs           # project folder, guarded file IO, scratch buffers
     ├── src/docs.rs            # docs index, page loading, search
     ├── src/examples.rs        # bundled example index
-    └── tests/runtimes.rs      # end-to-end tests against the real binaries
+    ├── src/lsp.rs             # JSON-RPC client over stdio (Content-Length framing)
+    ├── src/lsp_bridge.rs      # document sync, diagnostics channel, Tauri commands
+    ├── src/terminal.rs        # PTY sessions streamed over a Channel
+    ├── tests/runtimes.rs      # end-to-end tests against the real binaries
+    ├── tests/lsp_session.rs   # language server over a real pipe
+    └── tests/terminal.rs      # shell sessions over a real PTY
 ```
 
 The runtime is resolved at startup from, in order: `SWALANG_IDE_RESOURCES`, the

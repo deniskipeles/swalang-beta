@@ -27,6 +27,15 @@ pub struct RuntimeEntry {
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct LanguageServerEntry {
+    pub language: String,
+    pub path: String,
+    pub available: bool,
+    pub size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RuntimeInfo {
     pub resources_root: String,
     pub stdlib_path: String,
@@ -37,6 +46,7 @@ pub struct RuntimeInfo {
     pub built_at: String,
     pub go_version: String,
     pub runtimes: Vec<RuntimeEntry>,
+    pub language_servers: Vec<LanguageServerEntry>,
 }
 
 #[derive(Debug, serde::Deserialize)]
@@ -113,6 +123,19 @@ impl Resources {
         Ok(self.root.join("runtime").join(language).join(engine).join(name))
     }
 
+    /// Path of the bundled `swalang-lsp` for a keyword set.
+    pub fn lsp_binary(&self, language: &str) -> Result<PathBuf, String> {
+        if !LANGUAGES.contains(&language) {
+            return Err(format!("unknown language {language:?}"));
+        }
+        let name = if cfg!(windows) {
+            "swalang-lsp.exe"
+        } else {
+            "swalang-lsp"
+        };
+        Ok(self.root.join("runtime").join(language).join("lsp").join(name))
+    }
+
     pub fn info(&self) -> RuntimeInfo {
         let manifest: Manifest = std::fs::read_to_string(self.root.join("runtime-manifest.json"))
             .ok()
@@ -138,6 +161,18 @@ impl Resources {
             }
         }
 
+        let mut language_servers = Vec::new();
+        for language in LANGUAGES {
+            let path = self.lsp_binary(language).expect("validated constants");
+            let meta = std::fs::metadata(&path);
+            language_servers.push(LanguageServerEntry {
+                language: language.to_string(),
+                path: path.display().to_string(),
+                available: meta.is_ok(),
+                size_bytes: meta.map(|m| m.len()).unwrap_or(0),
+            });
+        }
+
         RuntimeInfo {
             resources_root: self.root.display().to_string(),
             stdlib_path: self.stdlib().display().to_string(),
@@ -150,6 +185,7 @@ impl Resources {
             built_at: manifest.built_at.unwrap_or_default(),
             go_version: manifest.go_version.unwrap_or_default(),
             runtimes,
+            language_servers,
         }
     }
 }
@@ -193,6 +229,14 @@ mod tests {
     }
 
     #[test]
+    fn lsp_layout_is_language_then_lsp() {
+        let res = Resources::from_root("/bundle");
+        let path = res.lsp_binary("sw").unwrap();
+        assert!(path.ends_with("runtime/sw/lsp/swalang-lsp"), "{}", path.display());
+        assert!(res.lsp_binary("de").is_err());
+    }
+
+    #[test]
     fn info_reports_all_four_runtimes_even_when_missing() {
         let tmp = std::env::temp_dir().join("swalang-ide-info-test");
         let _ = std::fs::remove_dir_all(&tmp);
@@ -200,6 +244,8 @@ mod tests {
         let info = Resources::from_root(&tmp).info();
         assert_eq!(info.runtimes.len(), 4);
         assert!(info.runtimes.iter().all(|r| !r.available));
+        assert_eq!(info.language_servers.len(), 2);
+        assert!(info.language_servers.iter().all(|s| !s.available));
         assert_eq!(info.version, env!("CARGO_PKG_VERSION"));
         let _ = std::fs::remove_dir_all(&tmp);
     }

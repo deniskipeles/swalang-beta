@@ -13,8 +13,10 @@ import { EditorPane, type Tab } from "./components/EditorPane";
 import { ExamplesPane } from "./components/ExamplesPane";
 import { DocsPane } from "./components/DocsPane";
 import { FileTree } from "./components/FileTree";
-import { OutputPane, chunkText, type RunStatus } from "./components/OutputPane";
+import { OutputPane, chunkText, type BottomTab, type RunStatus } from "./components/OutputPane";
+import { TerminalPane } from "./components/TerminalPane";
 import { Toolbar } from "./components/Toolbar";
+import { registerLspProviders, setLspDialect } from "./lib/lsp";
 
 type SidebarTab = "files" | "docs" | "examples";
 type Language = "en" | "sw";
@@ -37,6 +39,7 @@ export default function App() {
   const [tree, setTree] = useState<TreeNode[]>([]);
   const [examples, setExamples] = useState<ExampleEntry[]>([]);
   const [examplesError, setExamplesError] = useState<string | null>(null);
+  const [examplesLoaded, setExamplesLoaded] = useState(false);
   const [tabs, setTabs] = useState<Tab[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   // Examples are bundled, so they give a new user something to run immediately.
@@ -52,6 +55,8 @@ export default function App() {
   );
   const [toast, setToast] = useState<string | null>(null);
   const [outputHeight, setOutputHeight] = useState(240);
+  const [panel, setPanel] = useState<BottomTab>("output");
+  const [lspServers, setLspServers] = useState<string[]>([]);
 
   const activeTab = useMemo(() => tabs.find((tab) => tab.id === activeId) ?? null, [tabs, activeId]);
   const diagnostics = useMemo(
@@ -62,6 +67,30 @@ export default function App() {
   const notify = useCallback((message: string) => {
     setToast(message);
   }, []);
+
+  useEffect(() => {
+    registerLspProviders();
+  }, []);
+
+  useEffect(() => {
+    setLspDialect(language);
+  }, [language]);
+
+  useEffect(() => {
+    if (!isTauri()) return undefined;
+    void api.lspSetWorkspace(project?.root ?? null).catch(() => undefined);
+    const timer = setInterval(() => {
+      void api
+        .lspStatus()
+        .then((status) => setLspServers(status.servers.filter((s) => s.running).map((s) => s.language)))
+        .catch(() => setLspServers([]));
+    }, 4000);
+    void api
+      .lspStatus()
+      .then((status) => setLspServers(status.servers.filter((s) => s.running).map((s) => s.language)))
+      .catch(() => setLspServers([]));
+    return () => clearInterval(timer);
+  }, [project?.root]);
 
   useEffect(() => {
     if (!toast) return;
@@ -96,7 +125,8 @@ export default function App() {
     api
       .listExamples()
       .then(setExamples)
-      .catch((err: Error) => setExamplesError(err.message));
+      .catch((err: Error) => setExamplesError(err.message))
+      .finally(() => setExamplesLoaded(true));
   }, []);
 
   const appendChunk = useCallback((chunk: OutputChunk) => {
@@ -140,6 +170,28 @@ export default function App() {
     },
     [addTab, notify, tabs],
   );
+
+  // A file passed on the command line opens once the example index has loaded,
+  // so a Swahili example also selects the Swahili runtime.
+  const [launchFile, setLaunchFile] = useState<string | null>(null);
+  useEffect(() => {
+    if (!isTauri()) return;
+    void api.launchPath().then(setLaunchFile).catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    if (!launchFile || !examplesLoaded) return;
+    const tail = launchFile.slice(launchFile.lastIndexOf("/examples/") + 1);
+    const example =
+      examples.find(
+        (entry) => entry.path === launchFile || entry.path.endsWith(tail),
+      ) ?? null;
+    const hint: Language | null = example ? (example.language === "sw" ? "sw" : "en") : null;
+    if (hint) setLanguage(hint);
+    void api.grantPath(launchFile).catch(() => undefined);
+    void openPath(launchFile, { hint, kind: example ? "example" : "file" });
+    setLaunchFile(null);
+  }, [examples, examplesLoaded, launchFile, openPath]);
 
   const saveTab = useCallback(async (tab: Tab) => {
     if (!tab.path) return;
@@ -350,8 +402,18 @@ export default function App() {
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
+      if (event.key === "F1") {
+        event.preventDefault();
+        setSidebar("docs");
+        return;
+      }
       const mod = event.ctrlKey || event.metaKey;
       if (!mod) return;
+      if (event.key === "`") {
+        event.preventDefault();
+        setPanel((current) => (current === "terminal" ? "output" : "terminal"));
+        return;
+      }
       const key = event.key.toLowerCase();
       if (key === "enter") {
         event.preventDefault();
@@ -471,6 +533,11 @@ export default function App() {
               onStdin={setStdin}
               onClear={() => setChunks([])}
               onStop={() => void stopRun()}
+              tab={panel}
+              onTab={setPanel}
+              terminal={
+                <TerminalPane cwd={project?.root ?? null} theme={theme} active={panel === "terminal"} />
+              }
             />
           </div>
         </main>
@@ -485,6 +552,17 @@ export default function App() {
         <span className="sep">|</span>
         <span>
           Ln {cursor.line}, Col {cursor.column}
+        </span>
+        <span className="sep">|</span>
+        <span
+          className={`lsp-status ${lspServers.includes(language) ? "on" : "off"}`}
+          title={
+            lspServers.includes(language)
+              ? `swalang-lsp (${language}) is analysing this file`
+              : "The language server starts when you edit a file"
+          }
+        >
+          <span className="dot" /> LSP {lspServers.includes(language) ? "on" : "idle"}
         </span>
         <span className="status-fill" />
         <span title={info?.resourcesRoot}>{info ? `Swalang ${info.version}` : "runtime unknown"}</span>

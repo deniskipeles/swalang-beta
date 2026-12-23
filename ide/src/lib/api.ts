@@ -9,6 +9,13 @@ export interface RuntimeEntry {
   sizeBytes: number;
 }
 
+export interface LanguageServerEntry {
+  language: string;
+  path: string;
+  available: boolean;
+  sizeBytes: number;
+}
+
 export interface RuntimeInfo {
   resourcesRoot: string;
   stdlibPath: string;
@@ -19,6 +26,7 @@ export interface RuntimeInfo {
   builtAt: string;
   goVersion: string;
   runtimes: RuntimeEntry[];
+  languageServers: LanguageServerEntry[];
 }
 
 export interface ProjectInfo {
@@ -83,6 +91,46 @@ export interface RunRequest {
   timeoutMs?: number | null;
 }
 
+export interface TerminalEvent {
+  kind: "started";
+  shell: string;
+  cwd: string;
+}
+
+export type TerminalStreamEvent =
+  | TerminalEvent
+  | { kind: "data"; data: string }
+  | { kind: "exit"; code: number | null };
+
+export interface LanguageServerStatus {
+  language: string;
+  running: boolean;
+  error: string | null;
+}
+
+export interface LspStatus {
+  servers: LanguageServerStatus[];
+  workspace: string | null;
+}
+
+/** Shape of `textDocument/publishDiagnostics`. */
+export interface PublishDiagnostics {
+  uri: string;
+  version?: number;
+  diagnostics: Diagnostic[];
+}
+
+export interface Diagnostic {
+  range: {
+    start: { line: number; character: number };
+    end: { line: number; character: number };
+  };
+  severity?: number;
+  code?: string | number;
+  source?: string;
+  message: string;
+}
+
 export function isTauri(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
@@ -98,6 +146,7 @@ function guard<T>(promise: Promise<T>): Promise<T> {
 
 export const api = {
   runtimeInfo: () => guard(invoke<RuntimeInfo>("runtime_info")),
+  launchPath: () => guard(invoke<string | null>("launch_path")),
   projectRoot: () => guard(invoke<ProjectInfo | null>("project_root")),
   setProjectRoot: (path: string) => guard(invoke<ProjectInfo>("set_project_root", { path })),
   grantPath: (path: string) => guard(invoke<void>("grant_path", { path })),
@@ -117,4 +166,35 @@ export const api = {
   },
   stopProgram: () => guard(invoke<boolean>("stop_program")),
   isRunning: () => guard(invoke<boolean>("is_running")),
+
+  lspStatus: () => guard(invoke<LspStatus>("lsp_status")),
+  lspSetWorkspace: (root: string | null) =>
+    guard(invoke<void>("lsp_set_workspace", { root })),
+  lspOpen: (language: string, path: string, text: string) =>
+    guard(invoke<void>("lsp_open", { language, path, text })),
+  lspChange: (language: string, path: string, text: string) =>
+    guard(invoke<void>("lsp_change", { language, path, text })),
+  lspClose: (language: string, path: string) =>
+    guard(invoke<void>("lsp_close", { language, path })),
+  lspRequest: <T>(language: string, method: string, params: unknown) =>
+    guard(invoke<T>("lsp_request", { language, method, params })),
+  lspDiagnostics: (language: string, path: string) =>
+    guard(invoke<PublishDiagnostics | null>("lsp_diagnostics", { language, path })),
+  lspRestart: (language: string) => guard(invoke<void>("lsp_restart", { language })),
+
+  terminalStart: (
+    options: { cols: number; rows: number; cwd?: string | null },
+    onEvent: (event: TerminalStreamEvent) => void,
+  ) => {
+    const channel = new Channel<TerminalStreamEvent>();
+    channel.onmessage = onEvent;
+    return guard(invoke<number>("terminal_start", { options, onEvent: channel }));
+  },
+  terminalWrite: (id: number, data: string) =>
+    guard(invoke<void>("terminal_write", { id, data })),
+  terminalResize: (id: number, cols: number, rows: number) =>
+    guard(invoke<void>("terminal_resize", { id, cols, rows })),
+  terminalStop: (id: number) => guard(invoke<boolean>("terminal_stop", { id })),
+  terminalClose: (id: number) => guard(invoke<boolean>("terminal_close", { id })),
+  terminalStatus: () => guard(invoke<number[]>("terminal_status")),
 };

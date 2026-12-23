@@ -19,6 +19,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 const BIN: &str = if cfg!(windows) { "swalang.exe" } else { "swalang" };
+const BIN_LSP: &str = if cfg!(windows) { "swalang-lsp.exe" } else { "swalang-lsp" };
 
 struct Outcome {
     code: Option<i32>,
@@ -266,6 +267,20 @@ fn payloads_are_bundled_for_the_ide() {
     let runtimes = value["runtimes"].as_array().expect("runtimes array");
     assert_eq!(runtimes.len(), 4, "manifest lists {} runtimes", runtimes.len());
     for entry in runtimes {
+        let file = entry["file"].as_str().expect("file");
+        assert!(root.join(file).is_file(), "manifest references missing {file}");
+        assert_eq!(entry["sha256"].as_str().map(str::len), Some(64), "bad digest for {file}");
+    }
+
+    let servers = value["languageServers"].as_array().expect("languageServers array");
+    assert_eq!(servers.len(), 2, "manifest lists {} language servers", servers.len());
+    for language in ["en", "sw"] {
+        assert!(
+            root.join("runtime").join(language).join("lsp").join(BIN_LSP).is_file(),
+            "language server for {language} is bundled"
+        );
+    }
+    for entry in servers {
         let file = entry["file"].as_str().expect("file");
         assert!(root.join(file).is_file(), "manifest references missing {file}");
         assert_eq!(entry["sha256"].as_str().map(str::len), Some(64), "bad digest for {file}");
