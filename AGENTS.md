@@ -40,6 +40,28 @@ rather than hardcoded English names so the `sw` build resolves
 
 Commit and push all completed changes.
 
+## Swalang Studio (`ide/`)
+
+`ide/` is a Tauri 2 desktop IDE (`swalang-studio`) that bundles all four
+runtimes, `stdlib/`, `docs/`, and `examples/`.
+
+- `npm install && npm run resources` rebuilds `runtime/{en,sw}/{interpreter,vm}`
+  with `go build -tags`, copies the payloads into `src-tauri/resources/`, and
+  writes `runtime-manifest.json`. Re-run it after changing Go code or docs.
+- `npm run tauri dev` for the hot-reloading app, `npm run tauri build` for a
+  `.deb` under `src-tauri/target/release/bundle/`.
+- Tests: `npm test` (vitest, frontend logic), `npm run test:rust`
+  (`cargo test`: command unit tests plus `src-tauri/tests/runtimes.rs`, which
+  executes the four real binaries and compares interpreter/VM output). Set
+  `SWALANG_REQUIRE_RUNTIMES=1` to fail instead of skipping when the bundle is
+  absent.
+- `ide/scripts/gen-keywords.py` regenerates `src/lib/keywords.generated.ts`
+  from `internal/constants/keywords_{en,sw}.go` and `builtins_{en,sw}.go`, so
+  editor highlighting follows the lexer tables, including Swahili builtin names
+  such as `andika`, `urefu`, and `pengo`.
+- Generated artifacts (`src-tauri/resources/`, `dist/`, `src-tauri/target/`) are
+  git-ignored; never commit binaries.
+
 ## Release packaging
 
 - Run `scripts/build-release.sh` on Linux to produce Linux and Windows
