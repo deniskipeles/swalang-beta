@@ -26,9 +26,10 @@ Consequences worth remembering:
 
 * A `sw` binary cannot parse `def`, and an `en` binary cannot parse `fafanua`.
   There is no runtime language switch and no alias table.
-* `stdlib/` is written in English. `sw` programs cannot import it as-is; the only
-  bundled `sw` example is `examples/sw/01_hello_world.py`. Treat "translate the
-  standard library" as a separate project, not a maintenance chore.
+* `stdlib/` is written in English and `maktaba_sanifu/` is its Swahili
+  translation. The `sw` build looks for `maktaba_sanifu/` and `.sw` modules;
+  the `en` build looks for `stdlib/` and `.py` modules. `scripts/gen-sw-stdlib.py`
+  regenerates `maktaba_sanifu/` from `stdlib/` after either side changes.
 * Because messages differ, tests must assert on `constants.*` values, never on
   English literals (see [testing.md](../swalang-dev/testing.md)).
 

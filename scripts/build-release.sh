@@ -197,7 +197,8 @@ setlocal
 set "PREFIX=%LOCALAPPDATA%\Swalang"
 if not "%SWALANG_PREFIX%"=="" set "PREFIX=%SWALANG_PREFIX%"
 xcopy /E /I /Y "%~dp0bin" "%PREFIX%\bin" >nul
-xcopy /E /I /Y "%~dp0stdlib" "%PREFIX%\stdlib" >nul
+if exist "%~dp0stdlib" xcopy /E /I /Y "%~dp0stdlib" "%PREFIX%\stdlib" >nul
+if exist "%~dp0maktaba_sanifu" xcopy /E /I /Y "%~dp0maktaba_sanifu" "%PREFIX%\maktaba_sanifu" >nul
 if exist "%~dp0lib" xcopy /E /I /Y "%~dp0lib" "%PREFIX%\lib" >nul
 echo.
 echo Swalang installed to %PREFIX%
@@ -213,7 +214,14 @@ BINDIR="${SWALANG_BIN_DIR:-$HOME/.local/bin}"
 SRC="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 mkdir -p "$PREFIX/bin" "$PREFIX/stdlib" "$PREFIX/lib" "$BINDIR"
 cp -R "$SRC/bin/." "$PREFIX/bin/"
-cp -R "$SRC/stdlib/." "$PREFIX/stdlib/"
+if [ -d "$SRC/stdlib" ]; then
+    mkdir -p "$PREFIX/stdlib"
+    cp -R "$SRC/stdlib/." "$PREFIX/stdlib/"
+fi
+if [ -d "$SRC/maktaba_sanifu" ]; then
+    mkdir -p "$PREFIX/maktaba_sanifu"
+    cp -R "$SRC/maktaba_sanifu/." "$PREFIX/maktaba_sanifu/"
+fi
 [ -d "$SRC/lib" ] && cp -R "$SRC/lib/." "$PREFIX/lib/"
 chmod +x "$PREFIX/bin/swalang" 2>/dev/null || true
 chmod +x "$PREFIX/bin/swalang-lsp" 2>/dev/null || true
@@ -334,11 +342,13 @@ main() {
             for flavour in $FLAVOURS; do
                 local name="swalang-${VERSION}-${label}-${lang}-${flavour}"
                 local stage="$STAGE_DIR/$name"
+                local stdlib_name="stdlib"
+                [ "$lang" = "sw" ] && stdlib_name="maktaba_sanifu"
                 log "==> $name"
                 rm -rf "$stage"
-                mkdir -p "$stage/bin" "$stage/stdlib"
+                mkdir -p "$stage/bin" "$stage/$stdlib_name"
                 build_binaries "$goos" "$goarch" "$lang" "$stage/bin"
-                cp -a "$PROJECT_ROOT/stdlib"/. "$stage/stdlib"/
+                cp -a "$PROJECT_ROOT/$stdlib_name"/. "$stage/$stdlib_name"/
                 cp "$PROJECT_ROOT/README.md" "$stage/README.md"
                 [ -f "$PROJECT_ROOT/LICENSE" ] && cp "$PROJECT_ROOT/LICENSE" "$stage/LICENSE"
                 if [ -d "$PROJECT_ROOT/examples/$lang" ]; then

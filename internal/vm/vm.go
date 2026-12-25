@@ -330,6 +330,19 @@ func (vm *VM) setGlobalName(name string, value object.Object) {
 	vm.globalSlots()[index] = value
 }
 
+// buildGlobalEnvironment materializes the VM's global slots as an environment
+// for builtins that need a name view, such as globals().
+func (vm *VM) buildGlobalEnvironment() *object.Environment {
+	env := object.NewEnvironment()
+	slots := vm.globalSlots()
+	for name, index := range vm.globalNames {
+		if index >= 0 && index < len(slots) && slots[index] != nil {
+			env.Set(name, slots[index])
+		}
+	}
+	return env
+}
+
 func (vm *VM) SetNativeModules(modules map[string]*object.Module) { vm.nativeModules = modules }
 
 func (vm *VM) initializeBuiltinGlobals() {
@@ -347,6 +360,7 @@ func NewWithGlobalsStore(bytecode *Bytecode, s []object.Object) *VM {
 	vm.initializeBuiltinGlobals()
 	*vm.nextGlobalIndex = nextGlobalSlot(bytecode.GlobalNames)
 	vm.setGlobalName("__name__", &object.String{Value: "__main__"})
+	vm.setGlobalName(consts.DunderName, &object.String{Value: consts.DunderMain})
 	return vm
 }
 func NewWithGlobalsStoreAndDir(bytecode *Bytecode, s []object.Object, scriptDir string) *VM {
@@ -354,10 +368,11 @@ func NewWithGlobalsStoreAndDir(bytecode *Bytecode, s []object.Object, scriptDir 
 	vm.setGlobalSlots(s)
 	vm.initializeBuiltinGlobals()
 	vm.currentScriptDir = scriptDir // <<< SET THE FIELD
-	vm.importer = NewImporter(vm, filepath.Join(scriptDir, "__main__.py"))
+	vm.importer = NewImporter(vm, filepath.Join(scriptDir, "__main__"+consts.PyExtension))
 	vm.searchPaths = vm.importer.searchPaths
 	*vm.nextGlobalIndex = nextGlobalSlot(bytecode.GlobalNames)
 	vm.setGlobalName("__name__", &object.String{Value: "__main__"})
+	vm.setGlobalName(consts.DunderName, &object.String{Value: consts.DunderMain})
 	vm.setGlobalName("__file__", &object.String{Value: scriptDir})
 	return vm
 }
@@ -2944,6 +2959,9 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 	}
 
 	if class, ok := obj.(*object.Class); ok {
+		if attrName == consts.CLASS_OBJECT_DUNDER_NAME_ATTR || attrName == consts.CLASS_OBJECT_NAME_ATTR || attrName == "__name__" || attrName == "__jina__" || attrName == "jina" {
+			return vm.push(&object.String{Value: class.Name})
+		}
 		searchClasses := class.MRO
 		if len(searchClasses) == 0 {
 			searchClasses = []*object.Class{class}

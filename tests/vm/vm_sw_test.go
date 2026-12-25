@@ -20,7 +20,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	stdlib, err := filepath.Abs("../../stdlib")
+	stdlib, err := filepath.Abs("../../maktaba_sanifu")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "resolve stdlib path: %v\n", err)
 		os.Exit(1)
@@ -163,7 +163,7 @@ isipokuwa Plain kama error:
 func TestVMSwahiliModulesDefaultsAndFileIO(t *testing.T) {
 	t.Run("module import and non-literal default argument", func(t *testing.T) {
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "defaults.py"), []byte("THAMANI = 7\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "defaults.sw"), []byte("THAMANI = 7\n"), 0o644); err != nil {
 			t.Fatalf("write module: %v", err)
 		}
 		runVMInDir(t, `leta defaults

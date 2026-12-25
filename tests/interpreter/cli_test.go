@@ -154,7 +154,11 @@ func TestCLIFullLanguage(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
-			writeScript(t, dir, "helper.py", tt.helper)
+			helperName := "helper.py"
+			if tt.lang == "sw" {
+				helperName = "helper.sw"
+			}
+			writeScript(t, dir, helperName, tt.helper)
 			script := writeScript(t, dir, "full.py", tt.script)
 
 			got := runCLI(t, tt.lang, dir, "", script)
@@ -216,22 +220,25 @@ andika(sys.argv[3])
 
 func TestCLIRuntimeError(t *testing.T) {
 	tests := []struct {
-		name   string
-		lang   string
-		script string
-		symbol string
+		name      string
+		lang      string
+		script    string
+		traceback string
+		nameError string
 	}{
 		{
-			name:   "english",
-			lang:   "en",
-			script: "print(missing_name)\n",
-			symbol: "missing_name",
+			name:      "english",
+			lang:      "en",
+			script:    "print(missing_name)\n",
+			traceback: "Traceback (most recent call last):",
+			nameError: "name 'missing_name' is not defined",
 		},
 		{
-			name:   "swahili",
-			lang:   "sw",
-			script: "andika(jina_lisilopo)\n",
-			symbol: "jina_lisilopo",
+			name:      "swahili",
+			lang:      "sw",
+			script:    "andika(jina_lisilopo)\n",
+			traceback: "Njia ya kurudi nyuma (mwito wa mwisho uliopita):",
+			nameError: "jina 'jina_lisilopo' halijafafanuliwa",
 		},
 	}
 
@@ -248,9 +255,9 @@ func TestCLIRuntimeError(t *testing.T) {
 				t.Errorf("unexpected stdout: %q", got.stdout)
 			}
 			for _, want := range []string{
-				"Traceback (most recent call last):",
+				tt.traceback,
 				script,
-				"name '" + tt.symbol + "' is not defined",
+				tt.nameError,
 			} {
 				if !strings.Contains(got.stderr, want) {
 					t.Errorf("stderr does not contain %q:\n%s", want, got.stderr)
@@ -265,9 +272,11 @@ func TestCLIParserError(t *testing.T) {
 		name   string
 		lang   string
 		script string
+		header string
+		detail string
 	}{
-		{name: "english", lang: "en", script: "if True\n"},
-		{name: "swahili", lang: "sw", script: "ikiwa Kweli\n"},
+		{name: "english", lang: "en", script: "if True\n", header: "Parser errors encountered:", detail: "expected next token to be :"},
+		{name: "swahili", lang: "sw", script: "ikiwa Kweli\n", header: "Makosa ya mchanganuzi yametokea:", detail: "ilitegemewa tokeni inayofuata iwe :"},
 	}
 
 	for _, tt := range tests {
@@ -282,10 +291,10 @@ func TestCLIParserError(t *testing.T) {
 			if got.stdout != "" {
 				t.Errorf("unexpected stdout: %q", got.stdout)
 			}
-			if !strings.Contains(got.stderr, "Parser errors encountered:") {
+			if !strings.Contains(got.stderr, tt.header) {
 				t.Errorf("stderr does not contain parser error header:\n%s", got.stderr)
 			}
-			if !strings.Contains(got.stderr, "expected next token to be :") {
+			if !strings.Contains(got.stderr, tt.detail) {
 				t.Errorf("stderr does not contain parser detail:\n%s", got.stderr)
 			}
 		})
@@ -337,7 +346,11 @@ andika(__faili__)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
-			modulePath := writeScript(t, dir, filepath.Join("package_under_test", "__init__.py"), tt.module)
+			initName := "__init__.py"
+			if tt.lang == "sw" {
+				initName = "__init__.sw"
+			}
+			modulePath := writeScript(t, dir, filepath.Join("package_under_test", initName), tt.module)
 
 			got := runCLI(t, tt.lang, dir, "", "-m", "package_under_test", "argument")
 			if got.exitCode != 0 {
@@ -509,19 +522,28 @@ func TestCLIModuleWithoutName(t *testing.T) {
 
 func TestCLIRepl(t *testing.T) {
 	tests := []struct {
-		name  string
-		lang  string
-		stdin string
+		name         string
+		lang         string
+		stdin        string
+		welcome      string
+		goodbye      string
+		runtimeError string
 	}{
 		{
-			name:  "english",
-			lang:  "en",
-			stdin: "missing_name\n1 + 2\nprint(\"repl-ok\")\n",
+			name:         "english",
+			lang:         "en",
+			stdin:        "missing_name\n1 + 2\nprint(\"repl-ok\")\n",
+			welcome:      "Welcome to Swalang REPL!",
+			goodbye:      "Goodbye!",
+			runtimeError: "Runtime Error:",
 		},
 		{
-			name:  "swahili",
-			lang:  "sw",
-			stdin: "jina_lisilopo\n1 + 2\nandika(\"repl-ok\")\n",
+			name:         "swahili",
+			lang:         "sw",
+			stdin:        "jina_lisilopo\n1 + 2\nandika(\"repl-ok\")\n",
+			welcome:      "Karibu kwenye Swalang REPL!",
+			goodbye:      "Kwaheri!",
+			runtimeError: "Kosa la Wakati wa Uendeshaji:",
 		},
 	}
 
@@ -531,12 +553,12 @@ func TestCLIRepl(t *testing.T) {
 			if got.exitCode != 0 {
 				t.Fatalf("exit code = %d, want 0: %s", got.exitCode, got.stderr)
 			}
-			for _, want := range []string{"Welcome to Swalang REPL!", "3", "repl-ok", "Goodbye!"} {
+			for _, want := range []string{tt.welcome, "3", "repl-ok", tt.goodbye} {
 				if !strings.Contains(got.stdout, want) {
 					t.Errorf("stdout does not contain %q:\n%s", want, got.stdout)
 				}
 			}
-			if !strings.Contains(got.stderr, "Runtime Error:") {
+			if !strings.Contains(got.stderr, tt.runtimeError) {
 				t.Errorf("stderr does not contain REPL runtime error:\n%s", got.stderr)
 			}
 		})

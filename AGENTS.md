@@ -38,6 +38,18 @@ files). Magic-method lookups in the VM must use `constants.Dunder*`
 rather than hardcoded English names so the `sw` build resolves
 `__anza__`, `__maneno__`, and friends correctly.
 
+## Swahili standard library (`maktaba_sanifu/`)
+
+`stdlib/` is the English source of truth. `maktaba_sanifu/` is its Swahili
+translation: every `.py` becomes `.sw` and `__init__.py` becomes
+`__init__.sw`. The `sw` build resolves `maktaba_sanifu/` automatically;
+`SWALANG_STDLIB_PATH` can point at it when running from a source checkout.
+
+- Regenerate with `python3 scripts/gen-sw-stdlib.py` after changing `stdlib/`.
+- Do not hand-edit generated files; update the generator instead.
+- Keep module-level protocols identical across both trees (module names,
+  public API names, native-library paths, and `*English` dunder twins).
+
 Commit and push all completed changes.
 
 ## Swalang Studio (`ide/`)

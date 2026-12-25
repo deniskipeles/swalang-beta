@@ -62,7 +62,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	if isPackage {
 		debugf("    Importer: Found package '%s' at '%s'\n", moduleName, foundPath)
 		// Load the __init__.py file for packages
-		foundPath = filepath.Join(foundPath, "__init__.py")
+		foundPath = filepath.Join(foundPath, consts.Init_DOT_Py)
 		// Check if __init__.py actually exists
 		if _, statErr := os.Stat(foundPath); os.IsNotExist(statErr) {
 			// Found directory, but no __init__.py - treat as namespace package? Or error?
@@ -167,7 +167,7 @@ func (imp *Importer) findModule(moduleName string) (string, bool, error) {
 	// Convert module name to potential file/dir names
 	modulePathParts := strings.Split(moduleName, ".") // For future dotted handling
 	baseName := modulePathParts[len(modulePathParts)-1]
-	moduleFilename := baseName + ".py"
+	moduleFilename := baseName + consts.PyExtension
 	packageDirname := baseName
 
 	for _, dir := range imp.searchPaths {
@@ -239,13 +239,20 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 	}
 	if moduleSymbols != nil {
 		store := moduleSymbols.Store()
-		if sym, ok := store["__name__"]; ok {
-			imp.vm.ensureGlobal(sym.Index)
-			imp.vm.globalSlots()[sym.Index] = &object.String{Value: moduleName}
+		metadata := []struct {
+			name  string
+			value string
+		}{
+			{"__name__", moduleName},
+			{consts.DunderName, moduleName},
+			{"__file__", absPath},
+			{consts.DunderFile, absPath},
 		}
-		if sym, ok := store["__file__"]; ok {
-			imp.vm.ensureGlobal(sym.Index)
-			imp.vm.globalSlots()[sym.Index] = &object.String{Value: absPath}
+		for _, entry := range metadata {
+			if sym, ok := store[entry.name]; ok {
+				imp.vm.ensureGlobal(sym.Index)
+				imp.vm.globalSlots()[sym.Index] = &object.String{Value: entry.value}
+			}
 		}
 		for name, sym := range store {
 			if class, ok := object.BuiltinExceptionClasses[name]; ok && sym.Scope == GlobalScope {
@@ -411,10 +418,10 @@ func standardLibraryPath() string {
 		}
 		return path
 	}
-	candidates := []string{"stdlib"}
+	candidates := []string{consts.STDLIB_DIR_NAME}
 	if exe, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exe)
-		candidates = append(candidates, filepath.Join(filepath.Dir(exeDir), "stdlib"), filepath.Join(exeDir, "stdlib"))
+		candidates = append(candidates, filepath.Join(filepath.Dir(exeDir), consts.STDLIB_DIR_NAME), filepath.Join(exeDir, consts.STDLIB_DIR_NAME))
 	}
 	for _, candidate := range candidates {
 		if info, err := os.Stat(candidate); err == nil && info.IsDir() {

@@ -150,7 +150,7 @@ func (c *Class) HashKey() (HashKey, error) {
 
 // GetObjectAttribute for Class - uses MRO to find class/static methods and variables
 func (c *Class) GetObjectAttribute(ctx ExecutionContext, name string) (Object, bool) {
-	if name == constants.CLASS_OBJECT_DUNDER_NAME_ATTR || name == constants.CLASS_OBJECT_NAME_ATTR {
+	if name == constants.CLASS_OBJECT_DUNDER_NAME_ATTR || name == constants.CLASS_OBJECT_NAME_ATTR || name == "__name__" {
 		return &String{Value: c.Name}, true
 	}
 	for _, currentClassInMRO := range c.MRO {

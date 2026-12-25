@@ -429,6 +429,7 @@ func loadAndExecuteModule(absPath, foundModuleName string, tokenForError lexer.T
 		moduleEnv.Set(name, class)
 	}
 	moduleEnv.Set(constants.DunderName, &object.String{Value: foundModuleName})
+	moduleEnv.Set(constants.DunderNameEnglish, &object.String{Value: foundModuleName})
 
 	moduleObj := &object.Module{Name: foundModuleName, Path: absPath, Env: moduleEnv}
 

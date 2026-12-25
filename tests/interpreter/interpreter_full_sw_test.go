@@ -105,7 +105,7 @@ d["a"] == 1 na d["b"] == 2 na d["c"] == 3 na urefu(d) == 3
 	})
 
 	t.Run("empty dict", func(t *testing.T) {
-		assertSwString(t, `aina({})`, "<class 'kamusi'>")
+		assertSwString(t, `aina({})`, "<darasa 'kamusi'>")
 		assertSwInt(t, `urefu({})`, 0)
 	})
 
@@ -126,7 +126,7 @@ d["outer"]["inner"][1]
 	})
 
 	t.Run("empty set", func(t *testing.T) {
-		assertSwString(t, `aina(seti())`, "<class 'seti'>")
+		assertSwString(t, `aina(seti())`, "<darasa 'seti'>")
 		assertSwInt(t, `urefu(seti())`, 0)
 	})
 
@@ -206,10 +206,10 @@ l
 	t.Run("membership and errors", func(t *testing.T) {
 		assertSwBool(t, "2 katika [1, 2, 3]", true)
 		assertSwBool(t, "4 sio katika [1, 2, 3]", true)
-		assertSwError(t, "[1][5]", "IndexError")
-		assertSwError(t, "l = []\nl.pop()", "IndexError")
-		assertSwError(t, "[1].remove(2)", "ValueError")
-		assertSwError(t, "[1].index(2)", "ValueError")
+		assertSwError(t, "[1][5]", "Kosa la Kiashiria")
+		assertSwError(t, "l = []\nl.pop()", "Kosa la Kiashiria")
+		assertSwError(t, "[1].remove(2)", "Kosa la Thamani")
+		assertSwError(t, "[1].index(2)", "Kosa la Thamani")
 	})
 }
 
@@ -228,7 +228,7 @@ func TestSwahiliTupleMethods(t *testing.T) {
 	})
 
 	t.Run("index error", func(t *testing.T) {
-		assertSwError(t, "(1, 2)[5]", "IndexError")
+		assertSwError(t, "(1, 2)[5]", "Kosa la Kiashiria")
 	})
 }
 
@@ -274,8 +274,8 @@ d["a"] + d["b"]
 	})
 
 	t.Run("errors", func(t *testing.T) {
-		assertSwError(t, `{}["missing"]`, "KeyError")
-		assertSwError(t, `{[]: 1}`, "TypeError")
+		assertSwError(t, `{}["missing"]`, "Kosa la Ufunguo")
+		assertSwError(t, `{[]: 1}`, "Kosa la Aina")
 	})
 }
 
@@ -323,7 +323,7 @@ urefu(s)
 		assertSwBool(t, "{1, 2}.issubset({1, 2, 3})", true)
 		assertSwBool(t, "{1, 2, 3}.issuperset({1, 2})", true)
 		assertSwBool(t, "{1, 2}.issubset({1})", false)
-		assertSwError(t, "{1}.remove(2)", "KeyError")
+		assertSwError(t, "{1}.remove(2)", "Kosa la Ufunguo")
 	})
 }
 
@@ -365,7 +365,7 @@ func TestSwahiliStringMethods(t *testing.T) {
 		assertSwBool(t, `"abc" == "abc"`, true)
 		assertSwBool(t, `"abc" != "abd"`, true)
 		assertSwBool(t, `"abc" < "abd"`, true)
-		assertSwError(t, `"a"[5]`, "IndexError")
+		assertSwError(t, `"a"[5]`, "Kosa la Kiashiria")
 	})
 }
 
@@ -938,7 +938,7 @@ x
 	})
 
 	t.Run("uncaught exception", func(t *testing.T) {
-		assertSwError(t, `ibua ValueError("kosa")`, "ValueError")
+		assertSwError(t, `ibua ValueError("kosa")`, "Kosa la Thamani")
 	})
 
 	t.Run("hakikisha true", func(t *testing.T) {
@@ -946,7 +946,7 @@ x
 	})
 
 	t.Run("hakikisha false", func(t *testing.T) {
-		assertSwError(t, "hakikisha 1 == 2", "AssertionError")
+		assertSwError(t, "hakikisha 1 == 2", "Kosa la Kudai")
 	})
 
 	t.Run("catch hakikisha", func(t *testing.T) {
@@ -980,19 +980,19 @@ func TestSwahiliBuiltins(t *testing.T) {
 
 	t.Run("aina", func(t *testing.T) {
 		cases := map[string]string{
-			"aina(1)":           "<class 'nambakamili'>",
-			"aina(1.0)":         "<class 'nambadesimali'>",
-			`aina("a")`:         "<class 'maneno'>",
-			"aina(Kweli)":       "<class 'ukweli'>",
-			"aina(Tupu)":        "<class 'NoneType'>",
-			"aina([])":          "<class 'orodha'>",
-			"aina(())":          "<class 'safu'>",
-			"aina({})":          "<class 'kamusi'>",
-			"aina(seti())":      "<class 'seti'>",
-			`aina(b"a")`:        "<class 'baiti'>",
-			"aina(pengo(3))":    "<class 'pengo'>",
-			"aina(urefu)":       "<class 'builtin_function_or_method'>",
-			"aina(lambda x: x)": "<class 'function'>",
+			"aina(1)":           "<darasa 'nambakamili'>",
+			"aina(1.0)":         "<darasa 'nambadesimali'>",
+			`aina("a")`:         "<darasa 'maneno'>",
+			"aina(Kweli)":       "<darasa 'ukweli'>",
+			"aina(Tupu)":        "<darasa 'AinaTupu'>",
+			"aina([])":          "<darasa 'orodha'>",
+			"aina(())":          "<darasa 'safu'>",
+			"aina({})":          "<darasa 'kamusi'>",
+			"aina(seti())":      "<darasa 'seti'>",
+			`aina(b"a")`:        "<darasa 'baiti'>",
+			"aina(pengo(3))":    "<darasa 'pengo'>",
+			"aina(urefu)":       "<darasa 'builtin_function_or_method'>",
+			"aina(lambda x: x)": "<darasa 'function'>",
 		}
 		for input, want := range cases {
 			assertSwString(t, input, want)
@@ -1026,7 +1026,7 @@ func TestSwahiliBuiltins(t *testing.T) {
 		assertSwString(t, "maneno(123)", "123")
 		assertSwString(t, "maneno(1.5)", "1.5")
 		assertSwString(t, "maneno([1, 2])", "[1, 2]")
-		assertSwString(t, "maneno(Tupu)", "None")
+		assertSwString(t, "maneno(Tupu)", "Tupu")
 	})
 
 	t.Run("container constructors", func(t *testing.T) {
@@ -1055,9 +1055,9 @@ func TestSwahiliBuiltins(t *testing.T) {
 		assertSwInt(t, "kiwango_juu([3, 1, 2])", 3)
 		assertSwInt(t, "kiwango_chini(3, 1, 2)", 1)
 		assertSwInt(t, "kiwango_juu(3, 1, 2)", 3)
-		assertSwError(t, `kiwango_chini(1, "a")`, "TypeError")
-		assertSwError(t, `kiwango_juu("a", 1)`, "TypeError")
-		assertSwError(t, "kiwango_chini([[1], [2]])", "TypeError")
+		assertSwError(t, `kiwango_chini(1, "a")`, "Kosa la Aina")
+		assertSwError(t, `kiwango_juu("a", 1)`, "Kosa la Aina")
+		assertSwError(t, "kiwango_chini([[1], [2]])", "Kosa la Aina")
 	})
 
 	t.Run("base conversions", func(t *testing.T) {
@@ -1121,15 +1121,15 @@ ina_sifa(k, "x") na pata_sifa(k, "x") == 1
 	})
 
 	t.Run("safu_ya_baiti", func(t *testing.T) {
-		assertSwString(t, `aina(safu_ya_baiti(b"ab"))`, "<class 'BYTEARRAY'>")
+		assertSwString(t, `aina(safu_ya_baiti(b"ab"))`, "<darasa 'BYTEARRAY'>")
 	})
 
 	t.Run("errors", func(t *testing.T) {
-		assertSwError(t, "urefu(1)", "TypeError")
-		assertSwError(t, `nambakamili("abc")`, "ValueError")
-		assertSwError(t, "pengo(0, 10, 0)", "ValueError")
-		assertSwError(t, "kiwango_chini([])", "ValueError")
-		assertSwError(t, "1()", "TypeError")
+		assertSwError(t, "urefu(1)", "Kosa la Aina")
+		assertSwError(t, `nambakamili("abc")`, "Kosa la Thamani")
+		assertSwError(t, "pengo(0, 10, 0)", "Kosa la Thamani")
+		assertSwError(t, "kiwango_chini([])", "Kosa la Thamani")
+		assertSwError(t, "1()", "Kosa la Aina")
 	})
 }
 
@@ -1289,7 +1289,7 @@ fafanua ongeza(a, b):
 
 THAMANI = 7
 `
-		if err := os.WriteFile(filepath.Join(dir, "hesabu.py"), []byte(module), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "hesabu.sw"), []byte(module), 0o644); err != nil {
 			t.Fatalf("failed to write module: %v", err)
 		}
 
@@ -1302,7 +1302,7 @@ hesabu.ongeza(2, 3)
 
 	t.Run("sifa ya moduli", func(t *testing.T) {
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "constmod.py"), []byte("THAMANI = 7\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "constmod.sw"), []byte("THAMANI = 7\n"), 0o644); err != nil {
 			t.Fatalf("failed to write module: %v", err)
 		}
 		assertSwInt(t, "leta constmod\nconstmod.THAMANI", 7, helpers.EvalOptions{ScriptDir: dir})
@@ -1316,7 +1316,7 @@ fafanua zidisha(a, b):
 
 PI = 3
 `
-		if err := os.WriteFile(filepath.Join(dir, "zana.py"), []byte(module), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "zana.sw"), []byte(module), 0o644); err != nil {
 			t.Fatalf("failed to write module: %v", err)
 		}
 
@@ -1329,14 +1329,14 @@ zidisha(PI, 4)
 
 	t.Run("leta kama", func(t *testing.T) {
 		dir := t.TempDir()
-		if err := os.WriteFile(filepath.Join(dir, "aliasmod.py"), []byte("THAMANI = 9\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "aliasmod.sw"), []byte("THAMANI = 9\n"), 0o644); err != nil {
 			t.Fatalf("failed to write module: %v", err)
 		}
 		assertSwInt(t, "leta aliasmod kama am\nam.THAMANI", 9, helpers.EvalOptions{ScriptDir: dir})
 	})
 
 	t.Run("moduli haipo", func(t *testing.T) {
-		assertSwError(t, "leta moduli_isiyokuwepo_xyz", "ModuleNotFoundError")
+		assertSwError(t, "leta moduli_isiyokuwepo_xyz", "Moduli Haijapatikana")
 	})
 }
 
@@ -1358,7 +1358,7 @@ andika([1, 2])
 `
 	assertSwNull(t, input)
 
-	want := "habari\na b c\n1\nTrue\nNone\n[1, 2]\n"
+	want := "habari\na b c\n1\nTrue\nTupu\n[1, 2]\n"
 	if out.String() != want {
 		t.Errorf("print output mismatch\ngot:  %q\nwant: %q", out.String(), want)
 	}

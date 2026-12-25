@@ -150,7 +150,7 @@ pub async fn run_program(
         command.arg(arg);
     }
     command.current_dir(script.parent().unwrap_or(std::path::Path::new(".")));
-    command.env("SWALANG_STDLIB_PATH", bundle.stdlib());
+    command.env("SWALANG_STDLIB_PATH", bundle.stdlib_for(&request.language));
     command.stdin(std::process::Stdio::piped());
     command.stdout(std::process::Stdio::piped());
     command.stderr(std::process::Stdio::piped());

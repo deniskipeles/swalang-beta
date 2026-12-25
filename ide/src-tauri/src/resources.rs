@@ -100,6 +100,15 @@ impl Resources {
         self.root.join("stdlib")
     }
 
+    /// Each language build resolves its own standard library directory.
+    pub fn stdlib_for(&self, language: &str) -> PathBuf {
+        if language == "sw" {
+            self.root.join("maktaba_sanifu")
+        } else {
+            self.stdlib()
+        }
+    }
+
     pub fn docs(&self) -> PathBuf {
         self.root.join("docs")
     }

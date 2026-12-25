@@ -127,7 +127,7 @@ const (
 	MinusOperator   = "-"
 	Underscore      = "_"
 
-	PyExtension = ".py"
+	PyExtension = ".sw"
 
 	SlashAsteriskComment = "/*...*/"
 	IndentLiteral        = "INDENT"

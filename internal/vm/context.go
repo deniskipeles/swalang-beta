@@ -53,6 +53,19 @@ func (vc *VMContext) GetCurrentEnvironment() *object.Environment {
 	return nil
 }
 
+// GetGlobalEnvironment returns the module-level environment for globals().
+func (vc *VMContext) GetGlobalEnvironment() *object.Environment {
+	if vc.env != nil {
+		return vc.env.Root()
+	}
+	if vc.vm.frameIndex >= 0 {
+		if env := vc.vm.currentFrame().Env; env != nil {
+			return env.Root()
+		}
+	}
+	return vc.vm.buildGlobalEnvironment()
+}
+
 // GetAsyncRuntime returns the global async runtime. The VM does not currently
 // have an integrated event loop, so this returns nil.
 func (vc *VMContext) GetAsyncRuntime() object.AsyncRuntimeAPI {

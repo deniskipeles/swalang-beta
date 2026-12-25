@@ -127,6 +127,14 @@ func (ic *InterpreterContext) GetCurrentEnvironment() *object.Environment {
 	return ic.Env
 }
 
+// GetGlobalEnvironment returns the outermost environment for globals().
+func (ic *InterpreterContext) GetGlobalEnvironment() *object.Environment {
+	if ic == nil || ic.Env == nil {
+		return nil
+	}
+	return ic.Env.Root()
+}
+
 // GetAsyncRuntime provides access to the global async runtime.
 func (ic *InterpreterContext) GetAsyncRuntime() object.AsyncRuntimeAPI {
 	if SwalangAsyncRuntime == nil {

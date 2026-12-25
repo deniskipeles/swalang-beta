@@ -467,6 +467,9 @@ func pyCallableFn(ctx object.ExecutionContext, args ...object.Object) object.Obj
 		//		}
 		//	}
 	}
+	if callable, ok := obj.(object.CallableObject); ok && callable.IsCallable() {
+		return object.TRUE
+	}
 	return object.FALSE
 }
 
@@ -711,11 +714,11 @@ func pyVarsFn(ctx object.ExecutionContext, args ...object.Object) object.Object 
 }
 
 func pyGlobalsFn(ctx object.ExecutionContext, args ...object.Object) object.Object {
-	env := ctx.GetCurrentEnvironment()
+	env := ctx.GetGlobalEnvironment()
 	if env == nil {
 		return object.NewDict(map[string]object.Object{})
 	}
-	return object.NewDict(env.Root().Items())
+	return object.NewDict(env.Items())
 }
 
 func pyLocalsFn(ctx object.ExecutionContext, args ...object.Object) object.Object {

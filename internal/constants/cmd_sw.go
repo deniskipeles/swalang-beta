@@ -33,7 +33,7 @@ const (
 
 // cmd/vm/main.go
 const (
-	CmdVMUsageFormat            = "Matumizi: %s <jina_la_faili.py> [hoja...]\n"
+	CmdVMUsageFormat            = "Matumizi: %s <jina_la_faili.sw> [hoja...]\n"
 	CmdVMCurrentDir             = "."
 	CmdVMAbsolutePathWarning    = "Onyo: haikuweza kubaini njia kamili ya '%s': %v. Inatumia saraka ya njia ya karibu.\n"
 	CmdVMReadFileError          = "Kosa kusoma faili '%s': %v\n"

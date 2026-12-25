@@ -116,6 +116,8 @@ func newCompilerWithGlobalOffset(offset int) *Compiler {
 	// these slots before executing the unit.
 	symbolTable.Define("__name__")
 	symbolTable.Define("__file__")
+	symbolTable.Define(consts.DunderName)
+	symbolTable.Define(consts.DunderFile)
 	// --- END FIX ---
 
 	return &Compiler{

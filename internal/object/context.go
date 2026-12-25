@@ -25,6 +25,7 @@ type ExecutionContext interface {
 
 	GetAsyncRuntime() AsyncRuntimeAPI
 	GetCurrentEnvironment() *Environment
+	GetGlobalEnvironment() *Environment
 	NewChildContext(env *Environment) ExecutionContext
 
 	SetSuperContext(self Object, class *Class)

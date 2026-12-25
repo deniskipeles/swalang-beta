@@ -39,8 +39,9 @@ for lang in en sw; do
 done
 
 echo "==> stdlib, docs, examples"
-rm -rf "$RES/stdlib" "$RES/docs" "$RES/examples"
+rm -rf "$RES/stdlib" "$RES/maktaba_sanifu" "$RES/docs" "$RES/examples"
 cp -r "$REPO_ROOT/stdlib" "$RES/stdlib"
+cp -r "$REPO_ROOT/maktaba_sanifu" "$RES/maktaba_sanifu"
 cp -r "$REPO_ROOT/docs" "$RES/docs"
 cp -r "$REPO_ROOT/examples" "$RES/examples"
 find "$RES" -name '__pycache__' -type d -prune -exec rm -rf {} +

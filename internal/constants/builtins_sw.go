@@ -253,7 +253,7 @@ const (
 	BuiltinsTypeType        = "aina"
 
 	BuiltinsFunctionType = "function"
-	BuiltinsObjectType   = "object"
+	BuiltinsObjectType   = "kitu"
 	BuiltinsFileType     = "file"
 	BuiltinsModuleType   = "module"
 )

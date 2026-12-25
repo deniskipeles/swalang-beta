@@ -184,8 +184,8 @@ const (
 	NoModuleNamed_STRINGFORMATER                                                                 = "Hakuna moduli yenye jina '%s'"
 	CouldNotDetermineAbsolutePathForModule_STRINGFORMATER                                        = "Haikuweza kubaini njia kamili ya moduli '%s'"
 
-	Init_DOT_Py                   = "__init__.py"
-	DOT_Py                        = ".py"
+	Init_DOT_Py                   = "__init__.sw"
+	DOT_Py                        = ".sw"
 	PluginPathEnvironmentVariable = "SWALANG_PLUGIN_PATH"
 	PluginsDirectory              = "plugins"
 	DOT_OurLanguageDirectory      = ".swalang"
@@ -198,9 +198,9 @@ const (
 // Standard Library Path (from interpreter/stdlib_path.go)
 const (
 	SWALANG_STDLIB_PATH_ENV       = "SWALANG_STDLIB_PATH"
-	STDLIB_DIR_NAME               = "stdlib"
-	STDLIB_LIB_FALLBACK_PATH      = "lib/stdlib"
-	STDLIB_INTERNAL_FALLBACK_PATH = "internal/stdlib"
+	STDLIB_DIR_NAME               = "maktaba_sanifu"
+	STDLIB_LIB_FALLBACK_PATH      = "lib/maktaba_sanifu"
+	STDLIB_INTERNAL_FALLBACK_PATH = "internal/maktaba_sanifu"
 )
 
 // internal/interpreter/run_module.go

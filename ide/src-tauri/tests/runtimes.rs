@@ -58,12 +58,20 @@ fn repo_root() -> PathBuf {
         .to_path_buf()
 }
 
+fn stdlib_dir(root: &Path, language: &str) -> PathBuf {
+    if language == "sw" {
+        root.join("maktaba_sanifu")
+    } else {
+        root.join("stdlib")
+    }
+}
+
 fn run(root: &Path, language: &str, engine: &str, script: &Path, stdin: Option<&str>) -> Outcome {
     let binary = root.join("runtime").join(language).join(engine).join(BIN);
     let mut child = Command::new(&binary)
         .arg(script)
         .current_dir(script.parent().unwrap_or(Path::new(".")))
-        .env("SWALANG_STDLIB_PATH", root.join("stdlib"))
+        .env("SWALANG_STDLIB_PATH", stdlib_dir(root, language))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -234,14 +242,21 @@ fn stdin_reaches_input() {
 #[test]
 fn bundled_stdlib_is_present() {
     let Some(root) = require_bundle() else { return };
-    let stdlib = root.join("stdlib");
-    assert!(stdlib.is_dir(), "stdlib missing at {}", stdlib.display());
-    for module in ["asyncio", "json", "time.py", "string_utils.py"] {
-        assert!(
-            stdlib.join(module).exists(),
-            "stdlib is missing {module} ({})",
-            stdlib.display()
-        );
+    for (language, dir, extension) in [("en", "stdlib", "py"), ("sw", "maktaba_sanifu", "sw")] {
+        let stdlib = root.join(dir);
+        assert!(stdlib.is_dir(), "{language} stdlib missing at {}", stdlib.display());
+        for module in [
+            "asyncio".to_string(),
+            "json".to_string(),
+            format!("time.{extension}"),
+            format!("string_utils.{extension}"),
+        ] {
+            assert!(
+                stdlib.join(&module).exists(),
+                "{language} stdlib is missing {module} ({})",
+                stdlib.display()
+            );
+        }
     }
 }
 

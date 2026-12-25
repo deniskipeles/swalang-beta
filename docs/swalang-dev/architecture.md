@@ -113,10 +113,13 @@ interface, never through a concrete engine type.
 `import` first consults the native module registry (`sys`, `_ffi`,
 `swalang_importlib`), then tries to load a Go plugin from `SWALANG_PLUGIN_PATH`
 (a plugin registers itself, so the registry is checked again). Only then does it
-look for a `.py` file, in this order: the stdlib root (`SWALANG_STDLIB_PATH`,
-else `stdlib` next to the executable, `./stdlib`, `lib/stdlib`,
-`internal/stdlib`), `modules/` (installed third-party packages), `lib/` (project
-modules), the directory of the current script, and the working directory.
+look for a source file, in this order: the stdlib root (`SWALANG_STDLIB_PATH`,
+else `stdlib` or `maktaba_sanifu` next to the executable, `./stdlib` or
+`./maktaba_sanifu`, `lib/stdlib` or `lib/maktaba_sanifu`, `internal/stdlib` or
+`internal/maktaba_sanifu`), `modules/` (installed third-party packages), `lib/`
+(project modules), the directory of the current script, and the working
+directory. The `en` build resolves `.py` files; the `sw` build resolves `.sw`
+files.
 
 Pure-Swalang modules are lexed and parsed at import time by
 `internal/interpreter`'s dynamic loader, which also sets `__jina__` / `__faili__`

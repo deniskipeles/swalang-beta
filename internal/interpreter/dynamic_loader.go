@@ -109,6 +109,7 @@ func pyLoadModuleFromPathFn(ctx object.ExecutionContext, args ...object.Object) 
 		moduleEnv.Set(name, class)
 	}
 	moduleEnv.Set(constants.DunderName, &object.String{Value: moduleName})
+	moduleEnv.Set(constants.DunderNameEnglish, &object.String{Value: moduleName})
 
 	moduleObj := &object.Module{
 		Name: moduleName,

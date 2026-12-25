@@ -3,6 +3,7 @@ package object
 import (
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/deniskipeles/swalang/internal/constants"
 )
@@ -332,6 +333,53 @@ func init() {
 	BuiltinExceptionClasses[TemplateErrorClass.Name] = TemplateErrorClass
 	BuiltinExceptionClasses[StopIterationClass.Name] = StopIterationClass
 
+	// Localised exception names may contain spaces, which cannot be used as
+	// identifiers. Register a CamelCase alias such as "KosaLaAina" so
+	// programs can still catch those classes by name.
+	names := make([]string, 0, len(BuiltinExceptionClasses))
+	for name := range BuiltinExceptionClasses {
+		names = append(names, name)
+	}
+	for _, name := range names {
+		if alias := exceptionIdentifierAlias(name); alias != "" {
+			BuiltinExceptionClasses[alias] = BuiltinExceptionClasses[name]
+		}
+	}
+
+	// Keep the English names available in localised builds so programs and
+	// libraries written with the canonical Python spelling keep working.
+	englishAliases := map[string]*Class{
+		"SyntaxError":         SyntaxErrorClass,
+		"TypeError":           TypeErrorClass,
+		"ValueError":          ValueErrorClass,
+		"NameError":           NameErrorClass,
+		"IndexError":          IndexErrorClass,
+		"KeyError":            KeyErrorClass,
+		"AttributeError":      AttributeErrorClass,
+		"ZeroDivisionError":   ZeroDivisionErrorClass,
+		"AssertionError":      AssertionErrorClass,
+		"ImportError":         ImportErrorClass,
+		"ModuleImportError":   ModuleImportErrorClass,
+		"ModuleNotFoundError": ModuleNotFoundErrorClass,
+		"RuntimeError":        RuntimeErrorClass,
+	}
+	for name, class := range englishAliases {
+		BuiltinExceptionClasses[name] = class
+	}
+
 	// Update the singleton STOP_ITERATION error object with its class
 	STOP_ITERATION.ErrorClass = StopIterationClass
+}
+
+func exceptionIdentifierAlias(name string) string {
+	fields := strings.Fields(name)
+	if len(fields) < 2 {
+		return ""
+	}
+	var b strings.Builder
+	for _, field := range fields {
+		b.WriteString(strings.ToUpper(field[:1]))
+		b.WriteString(field[1:])
+	}
+	return b.String()
 }
