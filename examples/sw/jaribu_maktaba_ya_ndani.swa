@@ -1,7 +1,7 @@
 # pylearn/examples/test_stdlib.py
 # kutoka concurrent leta futures
 leta http kama http_module
-leta  http.pata
+kutoka http leta pata
 
 leta concurrent.futures
 kutoka concurrent.futures leta ThreadPoolExecutor, TestThreadPoolExecutor
@@ -17,9 +17,9 @@ test = TestThreadPoolExecutor()
 andika(test.getName())
 
 
-andika(umbiza_maneno("Reversing '{s2}': {string_utils.reverse(s2)}"))
-andika(umbiza_maneno("Is '{s2}' a palindrome? {string_utils.is_palindrome(s2)}"))
-andika(umbiza_maneno("Is '{s1}' a palindrome? {string_utils.is_palindrome(s1)}"))
+andika(format_str("Reversing '{s2}': {string_utils.reverse(s2)}"))
+andika(format_str("Is '{s2}' a palindrome? {string_utils.is_palindrome(s2)}"))
+andika(format_str("Is '{s1}' a palindrome? {string_utils.is_palindrome(s1)}"))
 
-res = http_module.pata("https://jsonplaceholder.typicode.com/todos/1")
+res = pata("https://jsonplaceholder.typicode.com/todos/1")
 andika(res.json())

@@ -6,7 +6,7 @@ fafanua countdown(anza):
     wakati current > 0:
         imepokelewa = zalisha current          # <-- zalisha pauses here
         ikiwa imepokelewa:
-            andika(umbiza_maneno("Imepokelewa {imepokelewa} kutoka caller"))
+            andika(format_str("Imepokelewa {imepokelewa} kutoka caller"))
             current = imepokelewa            # caller can change the next value
         current = current - 1
     andika("Generator exhausted")
@@ -18,7 +18,7 @@ gen = countdown(5)
 andika("First next():", next(gen))          # -> 5
 
 # Now we can tuma values back katika
-andika("tuma(10) :", gen.tuma(10))          # -> 10
-andika("tuma(2)  :", gen.tuma(2))           # -> 2
+andika("tuma(10) :", gen.send(10))          # -> 10
+andika("tuma(2)  :", gen.send(2))           # -> 2
 andika("next()   :", next(gen))             # -> 1
 andika("next()   :", next(gen))             # raises StopIteration

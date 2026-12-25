@@ -1,7 +1,7 @@
 # examples/imported_module.py
 
-andika(f("--- Inside imported_module.py ---"))
-andika(f("The value of __jina__ ni: {__jina__}"))
+andika(format_str("--- Inside imported_module.py ---"))
+andika(format_str("The value of __jina__ ni: {__jina__}"))
 
 fafanua module_function():
     andika("This ni a function kutoka the imported module.")

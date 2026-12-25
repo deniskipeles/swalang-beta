@@ -40,14 +40,14 @@ fafanua run_cjson_tests():
         cjson.pakia_maneno('{"key": "value",}') # Invalid JSON pamoja trailing comma
         hakikisha Uongo, "Test 3 Failed: Invalid JSON should ibua CJSONError"
     isipokuwa cjson.CJSONError kama e:
-        andika(umbiza_maneno("Caught expected parsing kosa: {e}"))
+        andika(format_str("Caught expected parsing kosa: {e}"))
 
     jaribu:
         # A function kitu ni sio serializable
         cjson.tupa_maneno({"func": cjson.pakia_maneno})
         hakikisha Uongo, "Test 3 Failed: Non-serializable aina should ibua CJSONError"
     isipokuwa cjson.CJSONError kama e:
-        andika(umbiza_maneno("Caught expected serialization kosa: {e}"))
+        andika(format_str("Caught expected serialization kosa: {e}"))
 
     andika("Test 3 PASSED.\n")
 

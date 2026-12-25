@@ -5,7 +5,7 @@ request_finished = Uongo
 
 fafanua handle_response(conn, jibu):
     kote request_finished
-    andika(umbiza_maneno("✅ Mwasilishaji Responded! \n{jibu.kiwiliwili}"))
+    andika(format_str("✅ Mwasilishaji Responded! \n{jibu.kiwiliwili}"))
     request_finished = Kweli
 
 mgr = mongoose.Manager()
@@ -18,7 +18,7 @@ jaribu:
     wakati sio request_finished:
         mgr.uliza(100)
 
-isipokuwa Isipokuwa kama e:
+isipokuwa Exception kama e:
     andika(e)
 mwishowe:
     mgr.free()

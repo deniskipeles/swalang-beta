@@ -1,5 +1,5 @@
 """
-template/__init__.sw — Production-ready templating engine for Swalang.
+template/__anza__.sw — Production-ready templating engine for Swalang.
 
 Syntax is a strict subset of Jinja2 so templates are portable:
 

@@ -1555,6 +1555,16 @@ ainisha Context:
     fafanua ptr(nafsi):
         rudisha nafsi._ctx_buf
 
+
+    fafanua anza(nafsi, *args, **kwargs):
+        rudisha nafsi.init(*args, **kwargs)
+
+    fafanua safisha(nafsi, *args, **kwargs):
+        rudisha nafsi.clear(*args, **kwargs)
+
+    fafanua lebo(nafsi, *args, **kwargs):
+        rudisha nafsi.label(*args, **kwargs)
+
 # ==============================================================================
 #  SDL2 Command Renderer
 # ==============================================================================

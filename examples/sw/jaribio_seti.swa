@@ -1,10 +1,10 @@
 # examples/set_test.py
 
 z = seti({1,2,3,4})
-z.jumlisha(1)
-z.jumlisha(2)
-z.jumlisha(3)
-z.jumlisha(4)
+z.add(1)
+z.add(2)
+z.add(3)
+z.add(4)
 andika(z)
 andika(aina(z))
 

@@ -601,6 +601,10 @@ ainisha Manager:
             ffi.free(buf)
         nafsi._tls_store = []
 
+
+    fafanua uliza(nafsi, *args, **kwargs):
+        rudisha nafsi.poll(*args, **kwargs)
+
 # ==============================================================================
 #  Public Helpers
 # ==============================================================================

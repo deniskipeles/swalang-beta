@@ -11,6 +11,5 @@ sd[5] = "bar"
 sd["foo"]
 jaribu:
   andika(maneno(sd.foo))
-isipokuwa:
-  # andika(Er)
+isipokuwa Exception:# andika(Er)
   andika(maneno(sd["foo"]))

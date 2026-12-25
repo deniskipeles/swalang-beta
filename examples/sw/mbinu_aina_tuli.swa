@@ -140,6 +140,6 @@ ainisha MyClass:
 
     @mbinu_aina
     fafanua my_cm(cls, arg):
-        andika(umbiza_maneno("Called kutoka ainisha: {cls.jina} pamoja arg: {arg}"))
+        andika(format_str("Called kutoka ainisha: {cls.jina} pamoja arg: {arg}"))
 
 MyClass.my_cm(123)

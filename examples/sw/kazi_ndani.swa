@@ -95,7 +95,7 @@ andika("another_animal.class_var_animal (parent):", another_animal.class_var_ani
 # Test accessing attribute sio onyesha anywhere
 jaribu:
     andika(my_dog.non_existent_attr)
-isipokuwa: # Generic isipokuwa kwa now
+isipokuwa Exception:# Generic isipokuwa kwa now
     andika("Caught kosa trying to access my_dog.non_existent_attr (expected)")
 
 andika("--- Imeisha Jaribio Single Inheritance ---")

@@ -90,7 +90,7 @@ fafanua _basename(value):
 fafanua _name_from_path(path):
     path = _strip_trailing_slash(path)
     base = _basename(path)
-    ikiwa base == "__init__.sw":
+    ikiwa base == "__anza__.sw":
         rudisha _basename(os.path.dirname(path))
     ikiwa base.endswith(".sw") au base.endswith(".zip"):
         rudisha base[:-3] ikiwa base.endswith(".sw") ingine base[:-4]
@@ -557,7 +557,7 @@ fafanua install(target, name=Tupu, upgrade=Uongo, force=Uongo):
 
         ikiwa os.path.isdir(source):
             destination = os.path.join(MODULES_DIR, module_name)
-        ikiwaingine os.path.basename(source) == "__init__.sw":
+        ikiwaingine os.path.basename(source) == "__anza__.sw":
             destination = os.path.join(MODULES_DIR, module_name)
         ikiwaingine source.endswith(".sw"):
             destination = os.path.join(MODULES_DIR, module_name + ".sw")

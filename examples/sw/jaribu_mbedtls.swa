@@ -15,11 +15,11 @@ HMAC256_SECRET_MSG  = "8b5f48702995c1598c573db1e21866a9b825d4a794d169d7060a03605
 
 fafanua _assert_eq(got, expected, lebo):
     ikiwa got != expected:
-        andika(umbiza_maneno("   FAIL  {lebo}"))
-        andika(umbiza_maneno("   got      : {got}"))
-        andika(umbiza_maneno("   expected : {expected}"))
-        hakikisha Uongo, umbiza_maneno("{lebo} mismatch")
-    andika(umbiza_maneno("   OK    {lebo}"))
+        andika(format_str("   FAIL  {lebo}"))
+        andika(format_str("   got      : {got}"))
+        andika(format_str("   expected : {expected}"))
+        hakikisha Uongo, format_str("{lebo} mismatch")
+    andika(format_str("   OK    {lebo}"))
 
 fafanua _hex(raw_bytes):
     """Pure-Pylearn baiti → heksadesimali string (no stdlib needed)."""
@@ -266,7 +266,7 @@ fafanua test_random_length():
     rng = mbedtls.Random()
     kwa n katika [1, 16, 32, 64, 256]:
         raw = rng.soma(n)
-        _assert_eq(urefu(raw), n, umbiza_maneno("random.soma({n}) length"))
+        _assert_eq(urefu(raw), n, format_str("random.soma({n}) length"))
     rng.free()
     andika("Test 20 PASSED.\n")
 

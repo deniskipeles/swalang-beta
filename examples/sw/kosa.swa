@@ -2,27 +2,27 @@
 
 fafanua kosa(value):
     ikiwa value == 1:
-        ibua Isipokuwa('One')
+        ibua Exception('One')
     ikiwaingine value == 2:
-        ibua Isipokuwa('Two')
+        ibua Exception('Two')
     ikiwaingine value == 3:
-        ibua Isipokuwa('Three')
+        ibua Exception('Three')
     ikiwaingine value == 4:
-        ibua Isipokuwa('Four')
+        ibua Exception('Four')
     ingine:
         andika('no kosa here')
 jaribu:
     e = kosa(1)
-isipokuwa Isipokuwa kama e:
+isipokuwa Exception kama e:
     andika(e)
 
-# --- Isipokuwa Classes ---
-ainisha CustomError(Isipokuwa):
+# --- Exception Classes ---
+ainisha CustomError(Exception):
     """Base isipokuwa kwa curl errors"""
     fafanua __anza__(nafsi, namba, ujumbe):
         nafsi.namba = namba
         nafsi.ujumbe = ujumbe
-        bora().__anza__(umbiza_maneno("Curl kosa {namba}: {ujumbe}"))
+        bora().__anza__(format_str("Curl kosa {namba}: {ujumbe}"))
 
 fafanua custom(thamani):
     ikiwa thamani == 1:
@@ -32,10 +32,10 @@ fafanua custom(thamani):
 
 jaribu:
     e = custom(1)
-isipokuwa Isipokuwa kama e:
+isipokuwa Exception kama e:
     andika(e)
 
 fafanua issues_will_happen(thamani):
-    ibua Isipokuwa(thamani)
+    ibua Exception(thamani)
 
 issues_will_happen("HEY!!!!")

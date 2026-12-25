@@ -1154,6 +1154,12 @@ ainisha Server:
     fafanua stop(nafsi):
         """Ask a running server loop to exit after the current poll."""
         nafsi._running = Uongo
+    fafanua njia(nafsi, *args, **kwargs):
+        rudisha nafsi.route(*args, **kwargs)
+
+    fafanua ws_njia(nafsi, *args, **kwargs):
+        rudisha nafsi.ws_route(*args, **kwargs)
+
     fafanua endesha(nafsi, *args, **kwargs):
         rudisha nafsi.run(*args, **kwargs)
 

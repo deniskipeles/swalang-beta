@@ -316,6 +316,13 @@ ainisha Hash:
             nafsi._ctx = Tupu
             nafsi._freed = Kweli
 
+
+    fafanua sasisha(nafsi, *args, **kwargs):
+        rudisha nafsi.update(*args, **kwargs)
+
+    fafanua funga(nafsi, *args, **kwargs):
+        rudisha nafsi.free(*args, **kwargs)
+
 # ==============================================================================
 #  HMAC (Pure Swalang Implementation using Hash)
 # ==============================================================================
@@ -420,6 +427,13 @@ ainisha HMAC:
                 nafsi._inner_hash.free()
                 nafsi._inner_hash = Tupu
             nafsi._freed = Kweli
+
+
+    fafanua sasisha(nafsi, *args, **kwargs):
+        rudisha nafsi.update(*args, **kwargs)
+
+    fafanua funga(nafsi, *args, **kwargs):
+        rudisha nafsi.free(*args, **kwargs)
 
 # ==============================================================================
 #  AES-CBC Cipher
@@ -666,6 +680,13 @@ ainisha Random:
                 ffi.free(nafsi._entropy)
                 nafsi._entropy = Tupu
             nafsi._freed = Kweli
+
+
+    fafanua soma(nafsi, *args, **kwargs):
+        rudisha nafsi.read(*args, **kwargs)
+
+    fafanua funga(nafsi, *args, **kwargs):
+        rudisha nafsi.free(*args, **kwargs)
 
 # ==============================================================================
 #  X.509 Certificate Store

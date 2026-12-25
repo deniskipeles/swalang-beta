@@ -23,7 +23,7 @@ andika(aina(multiline_tuple))
 x=(1,2,3)
 y=(1,2,3)
 andika(x,y)
-andika(y.hesabu(2))
+andika(y.count(2))
 
 x = multiline_tuple
 kwa i katika x:

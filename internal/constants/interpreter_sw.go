@@ -184,7 +184,7 @@ const (
 	NoModuleNamed_STRINGFORMATER                                                                 = "Hakuna moduli yenye jina '%s'"
 	CouldNotDetermineAbsolutePathForModule_STRINGFORMATER                                        = "Haikuweza kubaini njia kamili ya moduli '%s'"
 
-	Init_DOT_Py                   = "__init__.sw"
+	Init_DOT_Py                   = "__anza__.sw"
 	DOT_Py                        = ".sw"
 	PluginPathEnvironmentVariable = "SWALANG_PLUGIN_PATH"
 	PluginsDirectory              = "plugins"

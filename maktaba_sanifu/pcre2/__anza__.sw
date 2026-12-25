@@ -1,5 +1,5 @@
 """
-pcre2/__init__.sw — Production-ready PCRE2 regular expression wrapper for Swalang.
+pcre2/__anza__.sw — Production-ready PCRE2 regular expression wrapper for Swalang.
 
 New in this version:
   - finditer()       — iterator of Match objects (essential for template parsing)

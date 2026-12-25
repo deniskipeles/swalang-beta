@@ -42,7 +42,7 @@ rather than hardcoded English names so the `sw` build resolves
 
 `stdlib/` is the English source of truth. `maktaba_sanifu/` is its Swahili
 translation: every `.py` becomes `.sw` and `__init__.py` becomes
-`__init__.sw`. The `sw` build resolves `maktaba_sanifu/` automatically;
+`__anza__.sw`. The `sw` build resolves `maktaba_sanifu/` automatically;
 `SWALANG_STDLIB_PATH` can point at it when running from a source checkout.
 
 - Regenerate with `python3 scripts/gen-sw-stdlib.py` after changing `stdlib/`.

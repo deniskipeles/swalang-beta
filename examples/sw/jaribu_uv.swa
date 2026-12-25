@@ -13,10 +13,10 @@ counter = 0
 fafanua on_interval():
     kote counter
     counter = counter + 1
-    andika(umbiza_maneno("[{time.time()}] 🔄 Interval ticked! ({counter})"))
+    andika(format_str("[{time.time()}] 🔄 Interval ticked! ({counter})"))
 
 fafanua on_timeout():
-    andika(umbiza_maneno("\n[{time.time()}] 🛑 Timeout reached! Stopping interval timer..."))
+    andika(format_str("\n[{time.time()}] 🛑 Timeout reached! Stopping interval timer..."))
     interval_timer.simama()
 
 # 2. Create Timers attached to the loop

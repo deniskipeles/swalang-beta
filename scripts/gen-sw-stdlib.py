@@ -7,8 +7,8 @@ implicit ``self`` parameter, and magic method names. Module names, public API
 identifiers and protocol strings stay unchanged so code written for one tree
 keeps working with the other.
 
-The Swahili loader resolves ``.sw`` files and ``__init__.sw`` packages, so the
-generated tree uses those extensions instead of ``.py``.
+The Swahili loader resolves ``.sw`` files and ``__anza__.sw`` packages, so
+the generated tree uses those names instead of ``.py`` and ``__init__.py``.
 
 Run from the repository root:
 
@@ -260,6 +260,16 @@ CLASS_METHOD_ALIASES = {
             "ni_faili": "isfile",
             "pata_ukubwa": "getsize",
         },
+        "File": {
+            "soma": "read",
+            "soma_zote": "readlines",
+            "andika": "write",
+            "andika_zote": "writelines",
+            "tafuta": "seek",
+            "eleza": "tell",
+            "funga": "close",
+            "safisha": "flush",
+        },
     },
     "sqlite/__init__.py": {
         "Cursor": {
@@ -269,14 +279,57 @@ CLASS_METHOD_ALIASES = {
             "pata_zote": "fetchall",
         },
         "Connection": {
+            "kashifa": "cursor",
             "tekeleza": "execute",
+            "idhinisha": "commit",
             "funga": "close",
         },
     },
     "http/__init__.py": {
         "Server": {
+            "njia": "route",
+            "ws_njia": "ws_route",
             "endesha": "run",
             "simamisha": "stop",
+        },
+    },
+    "mbedtls/__init__.py": {
+        "Hash": {
+            "sasisha": "update",
+            "funga": "free",
+        },
+        "HMAC": {
+            "sasisha": "update",
+            "funga": "free",
+        },
+        "Random": {
+            "soma": "read",
+            "funga": "free",
+        },
+    },
+    "mongoose/__init__.py": {
+        "Manager": {
+            "uliza": "poll",
+        },
+    },
+    "sdl2/__init__.py": {
+        "Event": {
+            "uliza": "poll",
+        },
+        "Renderer": {
+            "safisha": "clear",
+            "onyesha": "present",
+        },
+        "Texture": {
+            "sasisha": "update",
+            "haribu": "destroy",
+        },
+    },
+    "nuklear/__init__.py": {
+        "Context": {
+            "anza": "init",
+            "safisha": "clear",
+            "lebo": "label",
         },
     },
     "uv/__init__.py": {
@@ -372,7 +425,7 @@ def _translate_expression(expr: str) -> str:
         for col, end_col, replacement in sorted(row_edits, reverse=True):
             line = line[:col] + replacement + line[end_col:]
         lines[row - 1] = line
-    return re.sub(r"\.py\b", ".sw", "".join(lines))
+    return re.sub(r"__init__\.sw\b", "__anza__.sw", re.sub(r"\.py\b", ".sw", "".join(lines)))
 
 
 def _translate_braced_parts(text: str) -> str:
@@ -508,7 +561,7 @@ def translate_source(src: str) -> str:
         for col, end_col, replacement in sorted(row_edits, reverse=True):
             line = line[:col] + replacement + line[end_col:]
         lines[row - 1] = line
-    return re.sub(r"\.py\b", ".sw", "".join(lines))
+    return re.sub(r"__init__\.sw\b", "__anza__.sw", re.sub(r"\.py\b", ".sw", "".join(lines)))
 
 
 def insert_method_aliases(src: str, class_name: str, aliases: dict[str, str]) -> str:
@@ -559,7 +612,8 @@ def main() -> int:
         shutil.rmtree(DST)
     for path in sorted(SRC.rglob("*.py")):
         rel = path.relative_to(SRC)
-        out = DST / rel.with_suffix(".sw")
+        out_name = "__anza__.sw" if rel.name == "__init__.py" else rel.with_suffix(".sw").name
+        out = DST / rel.parent / out_name
         out.parent.mkdir(parents=True, exist_ok=True)
         translated = translate_source(path.read_text(encoding="utf-8"))
         out.write_text(apply_aliases(rel.as_posix(), translated), encoding="utf-8")

@@ -8,10 +8,10 @@ leta ffi
 # On some systems, you may need the full njia like '/lib/x86_64-linux-gnu/libc.so.6'
 jaribu:
     libc = ffi.CDLL("/lib/x86_64-linux-gnu/libc.so.6")
-isipokuwa Isipokuwa:
+isipokuwa Exception:
     jaribu:
         libc = ffi.CDLL("libc.dylib")
-    isipokuwa Isipokuwa:
+    isipokuwa Exception:
         # Fallback kwa systems where just 'c' works, au other names.
         libc = ffi.CDLL("c")
 
@@ -28,17 +28,17 @@ ujumbe = "Hujambo kutoka C! The magic number ni %d\n"
 number = 42
 bytes_written = printf(ujumbe, number)
 
-andika(umbiza_maneno("(Pylearn: printf returned that it wrote {bytes_written} baiti)"))
+andika(format_str("(Pylearn: printf returned that it wrote {bytes_written} baiti)"))
 andika("")
 
 
 # --- 2. Define na call 'thamani_kamili' ---
 # Signature: nambakamili thamani_kamili(nambakamili n)
-c_abs = libc.thamani_kamili([ffi.c_int32], ffi.c_int32)
+c_abs = libc.abs([ffi.c_int32], ffi.c_int32)
 
 neg_val = -123
 abs_val = c_abs(neg_val)
 
-andika(umbiza_maneno("The absolute value of {neg_val} ni {abs_val}."))
+andika(format_str("The absolute value of {neg_val} ni {abs_val}."))
 hakikisha abs_val == 123
 andika("Assertion successful!")

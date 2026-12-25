@@ -1082,6 +1082,31 @@ ainisha File:
         rudisha format_str("<os.File {state} '{nafsi._path}' mode='{nafsi._mode}'>")
 
 
+
+    fafanua soma(nafsi, *args, **kwargs):
+        rudisha nafsi.read(*args, **kwargs)
+
+    fafanua soma_zote(nafsi, *args, **kwargs):
+        rudisha nafsi.readlines(*args, **kwargs)
+
+    fafanua andika(nafsi, *args, **kwargs):
+        rudisha nafsi.write(*args, **kwargs)
+
+    fafanua andika_zote(nafsi, *args, **kwargs):
+        rudisha nafsi.writelines(*args, **kwargs)
+
+    fafanua tafuta(nafsi, *args, **kwargs):
+        rudisha nafsi.seek(*args, **kwargs)
+
+    fafanua eleza(nafsi, *args, **kwargs):
+        rudisha nafsi.tell(*args, **kwargs)
+
+    fafanua funga(nafsi, *args, **kwargs):
+        rudisha nafsi.close(*args, **kwargs)
+
+    fafanua safisha(nafsi, *args, **kwargs):
+        rudisha nafsi.flush(*args, **kwargs)
+
 fafanua open(path_str, mode='r'):
     """
     Open a file and return a File object.

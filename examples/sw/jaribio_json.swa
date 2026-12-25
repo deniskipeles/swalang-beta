@@ -85,7 +85,7 @@ jaribu:
         pita
     json.tupa_maneno(my_func)
     andika("  KOSA: json.tupa_maneno(function) did sio ibua kosa!")
-isipokuwa Isipokuwa kama e: # Generic isipokuwa
+isipokuwa Exception kama e: # Generic isipokuwa
     # In Python this ni TypeError. Your Pylearn might have a generic runtime kosa au specific JSON kosa.
     # Example: Check the kosa ujumbe ikiwa possible (requires 'kama e' na kosa kitu introspection)
     andika("  Successfully caught kosa kwa json.tupa_maneno(function) (expected).")
@@ -138,7 +138,7 @@ andika("\nTesting: pakia_maneno invalid JSON")
 jaribu:
     json.pakia_maneno("this != valid json {")
     andika("  KOSA: json.pakia_maneno(invalid_json) did sio ibua kosa!")
-isipokuwa Isipokuwa kama e: # Generic isipokuwa
+isipokuwa Exception kama e: # Generic isipokuwa
     # In Python this ni JSONDecodeError.
     andika("  Successfully caught kosa kwa json.pakia_maneno(invalid_json) (expected).")
 
@@ -146,7 +146,7 @@ andika("\nTesting: pakia_maneno pamoja wrong ingiza aina")
 jaribu:
     json.pakia_maneno(12345) # Should be a string
     andika("  KOSA: json.pakia_maneno(integer) did sio ibua kosa!")
-isipokuwa Isipokuwa kama e: # Generic isipokuwa
+isipokuwa Exception kama e: # Generic isipokuwa
     # In Python this ni TypeError:
     andika("  Successfully caught kosa kwa json.pakia_maneno(integer) (expected).")
 

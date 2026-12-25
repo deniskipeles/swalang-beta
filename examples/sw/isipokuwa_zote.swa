@@ -20,9 +20,9 @@ fafanua test_type_error():
     andika("--- 1. Jaribio TypeError ---")
     jaribu:
         tokeo = "hujambo" + 5
-        andika(umbiza_maneno("FAILURE: This line should sio be reached. Tokeo: {tokeo}"))
+        andika(format_str("FAILURE: This line should sio be reached. Tokeo: {tokeo}"))
     isipokuwa TypeError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught TypeError: {e}"))
+        andika(format_str("MAFANIKIO: Caught TypeError: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -36,7 +36,7 @@ fafanua test_value_error():
         # For now, we ibua it manually to test the `isipokuwa` clause.
         ibua ValueError("a custom value kosa ujumbe")
     isipokuwa ValueError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught ValueError: {e}"))
+        andika(format_str("MAFANIKIO: Caught ValueError: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -48,7 +48,7 @@ fafanua test_name_error():
         andika(an_undefined_variable)
         andika("FAILURE: This line should sio be reached.")
     isipokuwa NameError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught NameError: {e}"))
+        andika(format_str("MAFANIKIO: Caught NameError: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -59,9 +59,9 @@ fafanua test_index_error():
     my_list = [10, 20, 30]
     jaribu:
         kitu = my_list[100]
-        andika(umbiza_maneno("FAILURE: This line should sio be reached. Kitu: {kitu}"))
+        andika(format_str("FAILURE: This line should sio be reached. Kitu: {kitu}"))
     isipokuwa IndexError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught IndexError: {e}"))
+        andika(format_str("MAFANIKIO: Caught IndexError: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -72,9 +72,9 @@ fafanua test_key_error():
     my_dict = {"a": 1}
     jaribu:
         value = my_dict["b"]
-        andika(umbiza_maneno("FAILURE: This line should sio be reached. Value: {value}"))
+        andika(format_str("FAILURE: This line should sio be reached. Value: {value}"))
     isipokuwa KeyError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught KeyError: {e}"))
+        andika(format_str("MAFANIKIO: Caught KeyError: {e}"))
     andika("")
 
 
@@ -86,9 +86,9 @@ fafanua test_attribute_error():
     obj = MyObject()
     jaribu:
         thamani = obj.non_existent_attribute
-        andika(umbiza_maneno("FAILURE: This line should sio be reached. Value: {thamani}"))
+        andika(format_str("FAILURE: This line should sio be reached. Value: {thamani}"))
     isipokuwa AttributeError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught AttributeError: {e}"))
+        andika(format_str("MAFANIKIO: Caught AttributeError: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -100,14 +100,14 @@ fafanua test_import_error():
         leta a_module_that_really_does_not_exist
         andika("FAILURE: This line should sio be reached.")
     isipokuwa ImportError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught ImportError: {e}"))
+        andika(format_str("MAFANIKIO: Caught ImportError: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
 # 8. Multiple 'isipokuwa' Clauses & Specificity
 # ----------------------------------------------------------------------
 fafanua test_multiple_excepts(case):
-    andika(umbiza_maneno("--- 8. Jaribio Multiple Excepts (case: {case}) ---"))
+    andika(format_str("--- 8. Jaribio Multiple Excepts (case: {case}) ---"))
     jaribu:
         ikiwa case == "key":
             d = {}
@@ -119,11 +119,11 @@ fafanua test_multiple_excepts(case):
             andika("No kosa raised katika this case.")
 
     isipokuwa KeyError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught KeyError kama expected: {e}"))
+        andika(format_str("MAFANIKIO: Caught KeyError kama expected: {e}"))
     isipokuwa IndexError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught IndexError kama expected: {e}"))
-    isipokuwa Isipokuwa kama e:
-        andika(umbiza_maneno("FAILURE: Caught generic Isipokuwa, but a specific one should have matched: {e}"))
+        andika(format_str("MAFANIKIO: Caught IndexError kama expected: {e}"))
+    isipokuwa Exception kama e:
+        andika(format_str("FAILURE: Caught generic Exception, but a specific one should have matched: {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -134,7 +134,7 @@ fafanua test_tuple_except():
     jaribu:
         tokeo = 1 / "string"
     isipokuwa (ValueError, TypeError) kama e:
-        andika(umbiza_maneno("MAFANIKIO: Caught kosa katika safu (ValueError, TypeError): {e}"))
+        andika(format_str("MAFANIKIO: Caught kosa katika safu (ValueError, TypeError): {e}"))
     andika("")
 
 # ----------------------------------------------------------------------
@@ -151,7 +151,7 @@ fafanua test_nested_except():
             andika("Inner isipokuwa (TypeError) - should sio be hit.")
         andika("This line katika outer jaribu should sio be printed.")
     isipokuwa ValueError kama e:
-        andika(umbiza_maneno("MAFANIKIO: Outer isipokuwa caught the kosa kutoka the inner jaribu: {e}"))
+        andika(format_str("MAFANIKIO: Outer isipokuwa caught the kosa kutoka the inner jaribu: {e}"))
     andika("")
 
 

@@ -271,8 +271,14 @@ ainisha Connection:
             nafsi.db_ptr = Tupu
 
 
+    fafanua kashifa(nafsi, *args, **kwargs):
+        rudisha nafsi.cursor(*args, **kwargs)
+
     fafanua tekeleza(nafsi, *args, **kwargs):
         rudisha nafsi.execute(*args, **kwargs)
+
+    fafanua idhinisha(nafsi, *args, **kwargs):
+        rudisha nafsi.commit(*args, **kwargs)
 
     fafanua funga(nafsi, *args, **kwargs):
         rudisha nafsi.close(*args, **kwargs)

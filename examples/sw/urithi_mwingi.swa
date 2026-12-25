@@ -117,39 +117,39 @@ andika("d.common_method():", d.common_method())
 
 andika("\n--- Jaribio bora() kutoka a specific point ---")
 ainisha A:
-    fafanua f(nafsi):
+    fafanua format_str(nafsi):
         andika("A.f")
         rudisha "A"
 
 ainisha B(A):
-    fafanua f(nafsi):
-        andika("B.f, calling bora(B, nafsi).f()")
-        # rudisha "B -> " + bora(B, nafsi).f() # bora(B, nafsi) starts search *after* B katika nafsi's MRO (i.e., at A)
+    fafanua format_str(nafsi):
+        andika("B.f, calling bora(B, nafsi).format_str()")
+        # rudisha "B -> " + bora(B, nafsi).format_str() # bora(B, nafsi) starts search *after* B katika nafsi's MRO (i.e., at A)
         rudisha "B -> " + "A" # Simplified
 
 ainisha C(A):
-    fafanua f(nafsi):
-        andika("C.f, calling bora(C, nafsi).f()")
-        # rudisha "C -> " + bora(C, nafsi).f()
+    fafanua format_str(nafsi):
+        andika("C.f, calling bora(C, nafsi).format_str()")
+        # rudisha "C -> " + bora(C, nafsi).format_str()
         rudisha "C -> " + "A" # Simplified
 
 ainisha D(B, C): # MRO: D, B, C, A, kitu
-    fafanua f(nafsi):
-        andika("D.f, calling bora(D, nafsi).f()")
-        # s_d = bora(D, nafsi).f() # Calls B.f
+    fafanua format_str(nafsi):
+        andika("D.f, calling bora(D, nafsi).format_str()")
+        # s_d = bora(D, nafsi).format_str() # Calls B.f
 
-        andika("D.f, calling bora(B, nafsi).f()") # Anza search after B katika D's MRO (i.e. at C)
-        # s_b = bora(B, nafsi).f() # Calls C.f
+        andika("D.f, calling bora(B, nafsi).format_str()") # Anza search after B katika D's MRO (i.e. at C)
+        # s_b = bora(B, nafsi).format_str() # Calls C.f
 
-        andika("D.f, calling bora(C, nafsi).f()") # Anza search after C katika D's MRO (i.e. at A)
-        # s_c = bora(C, nafsi).f() # Calls A.f
+        andika("D.f, calling bora(C, nafsi).format_str()") # Anza search after C katika D's MRO (i.e. at A)
+        # s_c = bora(C, nafsi).format_str() # Calls A.f
         # rudisha "D -> " + s_d + " | D via B's bora: " + s_b + " | D via C's bora: " + s_c
         rudisha "D -> B -> A | D via B's bora: C -> A | D via C's bora: A" # Simplified
 
 
 andika("\n--- D(B, C) bora() tests ---")
 inst_d = D()
-andika("inst_d.f():", inst_d.f())
+andika("inst_d.format_str():", inst_d.format_str())
 # Expected ikiwa bora(aina, obj) works:
 # D -> B -> A | D via B's bora: C -> A | D via C's bora: A
 

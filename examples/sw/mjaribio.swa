@@ -23,18 +23,18 @@ kwa k katika pengo(10):
 
 fafanua kosa(value):
     ikiwa value == 1:
-        ibua Isipokuwa('One')
+        ibua Exception('One')
     ikiwaingine value == 2:
-        ibua Isipokuwa('Two')
+        ibua Exception('Two')
     ikiwaingine value == 3:
-        ibua Isipokuwa('Three')
+        ibua Exception('Three')
     ikiwaingine value == 4:
-        ibua Isipokuwa('Four')
+        ibua Exception('Four')
     ingine:
         andika('no kosa here')
 jaribu:
     e = kosa(1)
-isipokuwa Isipokuwa kama e:
+isipokuwa Exception kama e:
     andika(e)
 list_x = [i+2 kwa i katika pengo(10)]
 andika(list_x)
@@ -87,8 +87,8 @@ obj = {
 }
 andika(obj)
 x = 'hujambo'
-andika(x.gawa(''))
-andika(obj.__urefu__())
+andika(x.split(''))
+andika(urefu(obj))
 andika(1 sio katika obj)
 
 
@@ -339,7 +339,7 @@ andika("power",1**1)
 andika("modulo  ",1%1)
 # jaribu:
 #     andika("gawa",1/0)
-# isipokuwa Isipokuwa kama e:
+# isipokuwa Exception kama e:
 #     andika(e)
 
 f_string = f"""

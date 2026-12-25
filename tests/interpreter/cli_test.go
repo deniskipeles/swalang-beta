@@ -348,7 +348,7 @@ andika(__faili__)
 			dir := t.TempDir()
 			initName := "__init__.py"
 			if tt.lang == "sw" {
-				initName = "__init__.sw"
+				initName = "__anza__.sw"
 			}
 			modulePath := writeScript(t, dir, filepath.Join("package_under_test", initName), tt.module)
 

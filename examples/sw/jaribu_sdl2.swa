@@ -19,9 +19,9 @@ box_dy = 4
 wakati inaendesha:
     # 1. Handle Events
     wakati ev.uliza():
-        ikiwa ev.aina == sdl2.SDL_QUIT:
+        ikiwa ev.type == sdl2.SDL_QUIT:
             inaendesha = Uongo
-        ikiwaingine ev.aina == sdl2.SDL_KEYDOWN:
+        ikiwaingine ev.type == sdl2.SDL_KEYDOWN:
             ikiwa ev.scancode == sdl2.SDL_SCANCODE_ESCAPE:
                 inaendesha = Uongo
 
@@ -38,7 +38,7 @@ wakati inaendesha:
     # 3. Rendering
     # Background (Dark Purple)
     ren.set_draw_color(45, 20, 85, 255)
-    ren.futa()
+    ren.safisha()
 
     # Bouncing Box (Cyan)
     ren.set_draw_color(0, 255, 255, 255)

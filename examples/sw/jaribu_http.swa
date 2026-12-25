@@ -8,15 +8,15 @@ andika("===========================================")
 andika("\n1. Jaribio HTTP Mteja (PATA)...")
 jaribu:
     resp = http.pata("http://ip-api.com/json")
-    andika(umbiza_maneno("👉 Hali: {resp.status_code}"))
-    andika(umbiza_maneno("👉 JSON Jibu: {resp.json()}"))
-isipokuwa Isipokuwa kama e:
-    andika(umbiza_maneno("HTTP Mteja Kosa: {e}"))
+    andika(format_str("👉 Hali: {resp.status_code}"))
+    andika(format_str("👉 JSON Jibu: {resp.json()}"))
+isipokuwa Exception kama e:
+    andika(format_str("HTTP Mteja Kosa: {e}"))
 
 andika("\n2. Jaribio HTTP Mwasilishaji & WebSockets...")
 andika("Starting mwasilishaji on bandari 5000...")
 
-programu = http.Mwasilishaji(bandari=5000)
+programu = http.Mwasilishaji(port=5000)
 
 @programu.njia("/")
 fafanua index(req):
@@ -32,9 +32,9 @@ fafanua ws_handler(conn, tokeo, msg):
         andika("🟢 WebSocket Mteja Imeunganishwa!")
         mongoose.ws_send(conn, "Karibu to Swalang WebSocket Mwasilishaji!")
     ikiwaingine tokeo == "MSG":
-        andika(umbiza_maneno("📩 WS Imepokelewa: {msg.data}"))
+        andika(format_str("📩 WS Imepokelewa: {msg.data}"))
         # Mwangwi back
-        mongoose.ws_send(conn, umbiza_maneno("Mwangwi: {msg.data}"))
+        mongoose.ws_send(conn, format_str("Mwangwi: {msg.data}"))
     ikiwaingine tokeo == "FUNGA":
         andika("🔴 WebSocket Mteja Imekatika")
 

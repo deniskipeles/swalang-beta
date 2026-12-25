@@ -938,6 +938,10 @@ ainisha Event:
             ffi.free(nafsi._buf)
             nafsi._buf = Tupu
 
+
+    fafanua uliza(nafsi, *args, **kwargs):
+        rudisha nafsi.poll(*args, **kwargs)
+
 # ==============================================================================
 #  Window class
 # ==============================================================================
@@ -1298,6 +1302,13 @@ ainisha Renderer:
             _SDL_DestroyRenderer(nafsi.ptr)
             nafsi.ptr = Tupu
 
+
+    fafanua safisha(nafsi, *args, **kwargs):
+        rudisha nafsi.clear(*args, **kwargs)
+
+    fafanua onyesha(nafsi, *args, **kwargs):
+        rudisha nafsi.present(*args, **kwargs)
+
 # ==============================================================================
 #  Texture class
 # ==============================================================================
@@ -1387,6 +1398,13 @@ ainisha Texture:
         ikiwa nafsi.ptr:
             _SDL_DestroyTexture(nafsi.ptr)
             nafsi.ptr = Tupu
+
+
+    fafanua sasisha(nafsi, *args, **kwargs):
+        rudisha nafsi.update(*args, **kwargs)
+
+    fafanua haribu(nafsi, *args, **kwargs):
+        rudisha nafsi.destroy(*args, **kwargs)
 
 # ==============================================================================
 #  Surface class

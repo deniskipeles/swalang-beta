@@ -2,10 +2,10 @@ leta asyncio
 leta time
 
 sambamba fafanua leta_data(id, delay):
-    andika(umbiza_maneno("Task {id}: Starting leta..."))
+    andika(format_str("Task {id}: Starting leta..."))
     subiri asyncio.sleep(delay)
-    andika(umbiza_maneno("Task {id}: Imeisha!"))
-    rudisha umbiza_maneno("Data kutoka {id}")
+    andika(format_str("Task {id}: Imeisha!"))
+    rudisha format_str("Data kutoka {id}")
 
 sambamba fafanua programu_kuu():
     andika("🚀 Starting Asyncio Test!")
@@ -20,5 +20,5 @@ sambamba fafanua programu_kuu():
 
     end = time.time()
 
-    andika(umbiza_maneno("\n✅ All tasks finished katika {end - anza} seconds!"))
-    andika(umbiza_maneno("Results: {results}"))
+    andika(format_str("\n✅ All tasks finished katika {end - anza} seconds!"))
+    andika(format_str("Results: {results}"))

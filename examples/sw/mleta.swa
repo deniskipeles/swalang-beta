@@ -96,7 +96,7 @@ jaribu:
     ingine:
         andika("Importer: Failed to pakia hisabati_yangu module (math ni Tupu au an kosa occurred before assignment).")
 
-isipokuwa Isipokuwa kama e: # Generic Pylearn isipokuwa
+isipokuwa Exception kama e: # Generic Pylearn isipokuwa
     andika("Importer: An kosa occurred during leta au usage:", 'e')
 
 andika("Importer: Script finished.")
@@ -144,11 +144,11 @@ ainisha LoggingMiddleware(BaseHTTPMiddleware):
     fafanua dispatch(nafsi, ombi, call_next):
         andika(ombi)
         hujambo = "hujambo"
-        andika(f("Ombi (Logging): {ombi['url']} {hujambo}"))
+        andika(format_str("Ombi (Logging): {ombi['url']} {hujambo}"))
         # jibu = bora().dispatch(ombi, call_next) # Needs zero-arg bora()
         # For now, pamoja two-arg bora:
         jibu = bora(LoggingMiddleware, nafsi).dispatch(ombi, call_next)
-        andika(f("Jibu (Logging): ..."))
+        andika(format_str("Jibu (Logging): ..."))
         rudisha jibu
 
 programu = {"ombi":"hi","jibu":"bye","url":"http://google.com"}

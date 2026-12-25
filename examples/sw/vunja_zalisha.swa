@@ -15,12 +15,12 @@ result1 = next(gen)
 andika("   Returned:", result1)
 
 andika("2. Calling tuma(10)...")
-result2 = gen.tuma(10)
+result2 = gen.send(10)
 andika("   Returned:", result2)
 
 andika("3. Calling tuma(20)...")
 jaribu:
-    result3 = gen.tuma(20)
+    result3 = gen.send(20)
     andika("   Returned:", result3)
-isipokuwa Isipokuwa:
+isipokuwa Exception:
     andika("   Generator exhausted")

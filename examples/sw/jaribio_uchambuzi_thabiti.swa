@@ -26,7 +26,7 @@ ainisha RobustClass:
         # A blank line at the anza of the mbinu kiwiliwili.
 
         andika("  - Inside ainisha salimia mbinu")
-        rudisha umbiza_maneno("Hujambo kutoka {nafsi.value} RobustClass")
+        rudisha format_str("Hujambo kutoka {nafsi.value} RobustClass")
 
         # A blank line at the end of the mbinu kiwiliwili.
 
@@ -50,7 +50,7 @@ fafanua robust_function(a):
     rudisha y
 
 tokeo = robust_function(4)
-andika(umbiza_maneno("  - Tokeo of robust_function: {tokeo}"))
+andika(format_str("  - Tokeo of robust_function: {tokeo}"))
 
 
 # 3. Test inside If/Elif/Else blocks
@@ -75,7 +75,7 @@ ingine:
 andika("\n[4] Jaribio For Loop Block:")
 kwa i katika pengo(2):
 
-    andika(umbiza_maneno("  - For loop iteration {i}"))
+    andika(format_str("  - For loop iteration {i}"))
 
     # Comment katika kwa loop.
 
@@ -85,7 +85,7 @@ andika("\n[5] Jaribio While Loop Block:")
 counter = 2
 wakati counter > 0:
 
-    andika(umbiza_maneno("  - While loop counter: {counter}"))
+    andika(format_str("  - While loop counter: {counter}"))
 
     counter = counter - 1
     # Another comment.

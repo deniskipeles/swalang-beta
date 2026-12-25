@@ -7,7 +7,7 @@ conn = sqlite.unganisha("./examples/users.db")
 cur = conn.kashifa()
 
 # Tekeleza SQL
-cur.tekeleza("CREATE TABLE IF NOT IPO users (jina MAANDISHI, score INTEGER)")
+cur.tekeleza("CREATE TABLE IF NOT EXISTS users (jina TEXT, score INTEGER)")
 # cur.tekeleza("INSERT INTO users VALUES (?, ?)", ("Alice", 100))
 # cur.tekeleza("INSERT INTO users VALUES (?, ?)", ("Bob", 95))
 # conn.idhinisha()
@@ -15,11 +15,11 @@ cur.tekeleza("CREATE TABLE IF NOT IPO users (jina MAANDISHI, score INTEGER)")
 # Leta results
 cur.tekeleza("SELECT * FROM users WHERE score > ?", (90,))
 # user = cur.pata_moja() # Fetches ('Alice', 100)
-# andika(f("User: {user[0]}, Score: {user[1]}"))
+# andika(format_str("User: {user[0]}, Score: {user[1]}"))
 users = cur.pata_zote() # Fetches ('Alice', 100)
 andika(users)
 kwa user katika users:
-    andika(umbiza_maneno("User: {user[0]}, Score: {user[1]}"))
+    andika(format_str("User: {user[0]}, Score: {user[1]}"))
 
 
 # Funga the unganisho

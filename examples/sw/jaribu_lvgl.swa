@@ -82,8 +82,8 @@ clicks = 0
 fafanua btn_clicked(event_ptr):
     kote clicks
     clicks = clicks + 1
-    andika(umbiza_maneno("👉 Kitufe ibonyezwe! Total: {clicks}"))
-    lbl.set_text(umbiza_maneno("Ibonyezwe {clicks} times"))
+    andika(format_str("👉 Kitufe ibonyezwe! Total: {clicks}"))
+    lbl.set_text(format_str("Ibonyezwe {clicks} times"))
 
 btn.on(lvgl.LV_EVENT_CLICKED, btn_clicked)
 
@@ -98,16 +98,16 @@ inaendesha = Kweli
 wakati inaendesha:
     # 1. Gather SDL Events
     wakati ev.uliza():
-        ikiwa ev.aina == sdl2.SDL_QUIT:
+        ikiwa ev.type == sdl2.SDL_QUIT:
             inaendesha = Uongo
-        ikiwaingine ev.aina == sdl2.SDL_MOUSEMOTION:
+        ikiwaingine ev.type == sdl2.SDL_MOUSEMOTION:
             mouse_x = ev.x
             mouse_y = ev.y
-        ikiwaingine ev.aina == sdl2.SDL_MOUSEBUTTONDOWN:
+        ikiwaingine ev.type == sdl2.SDL_MOUSEBUTTONDOWN:
             mouse_x = ev.x
             mouse_y = ev.y
             mouse_pressed = Kweli
-        ikiwaingine ev.aina == sdl2.SDL_MOUSEBUTTONUP:
+        ikiwaingine ev.type == sdl2.SDL_MOUSEBUTTONUP:
             mouse_x = ev.x
             mouse_y = ev.y
             mouse_pressed = Uongo
@@ -119,7 +119,7 @@ wakati inaendesha:
     lvgl.timer_handler()
 
     # 4. Wasilisha the updated Texture to the screen
-    ren.futa()
+    ren.safisha()
     ren.copy(texture)
     ren.onyesha()
 

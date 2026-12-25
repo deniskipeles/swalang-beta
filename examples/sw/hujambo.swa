@@ -31,7 +31,7 @@ kwa kitu katika vitu:
 
 # Dictionary
 my_dict = {"a": 1, "b": "foo"}
-andika("Dictionary:", my_dict.pata("a"), my_dict.pata("b"), my_dict.pata("c", "default_value"))
+andika("Dictionary:", my_dict.get("a"), my_dict.get("b"), my_dict.get("c", "default_value"))
 # andika("Dict value kwa 'a':", my_dict["a"]) # Uncomment when kamusi indexing ni fully tested
 
 # Simple wakati loop
@@ -72,7 +72,7 @@ ainisha Binadamu:
 
 h = Binadamu("Alice", 30)
 andika(h.jitambulishe())
-andika(urefu(h.jina,""))
+andika(urefu(h.jina))
 andika("Imeisha pamoja classes.")
 
 # TODO: to be implemented to achieve the go native iteration speed/looping
