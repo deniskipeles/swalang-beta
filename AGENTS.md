@@ -109,6 +109,21 @@ runtimes, both language servers (`swalang-lsp` for `en` and `sw`), `stdlib/`,
 - Release artifacts go to `release_artifacts/` and include `.deb`, `.tar.gz`,
   `.zip`, `.exe`, and `.pkg` variants as appropriate.
 
+## Docker images
+
+- `Dockerfile` builds `linux/amd64` images with `SWALANG_LANG=en|sw` and
+  `SWALANG_FLAVOUR=minimal|core|full`. It copies native libraries from
+  `bin/x86_64-linux`; an absent directory is allowed.
+- `scripts/build-docker.sh` builds the full language/flavour matrix and tags
+  `<repo>:<version>-<lang>-<flavour>` plus moving tags. Set
+  `SWALANG_DOCKER_PUSH=1` to push with buildx.
+- `docker-compose.yml` exposes one service per flavour. Use
+  `SWALANG_LANG=sw SWALANG_STDLIB_DIR=maktaba_sanifu` for the Swahili images.
+- `.github/workflows/docker.yaml` builds the native libraries, then publishes
+  the images to GHCR on version tags.
+- Keep `SWALANG_STDLIB_PATH` and `LD_LIBRARY_PATH` working for both languages;
+  images run with `/opt/swalang` as the working directory.
+
 ## Bundled third-party modules
 
 - `modules/bliss/` is a pure-Swalang machine-learning toolkit (matrices,

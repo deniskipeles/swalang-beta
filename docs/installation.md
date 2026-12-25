@@ -93,12 +93,29 @@ Useful environment variables:
 | `SWALANG_NATIVE` | `0` | Use the host C compiler in the native library scripts. |
 | `SWALANG_SKIP_DEPS` | `0` | Skip automatic libffi builds. |
 
+## Docker Images
+
+Docker images are built in the same `en`/`sw` languages and `minimal`, `core`,
+and `full` flavours as the release archives:
+
+```bash
+scripts/build-docker.sh
+docker run --rm swalang:en-minimal /opt/swalang/examples/en/01_hello_world.py
+docker run --rm swalang:sw-full /opt/swalang/examples/sw/01_hello_world.sw
+```
+
+Set `SWALANG_DOCKER_PUSH=1` and `SWALANG_DOCKER_REPO=ghcr.io/<owner>/swalang`
+to publish the matrix. See [Docker Images](docker.md) for tags, native-library
+requirements, and Compose usage.
+
 ## Verifying the Installation
 
 Run the "Hello World" example to ensure everything is working correctly:
 
 ```bash
 ./bin/swalang examples/en/01_hello_world.py
+# Swahili build:
+./bin/swalang examples/sw/01_hello_world.sw
 ```
 
 ## Troubleshooting

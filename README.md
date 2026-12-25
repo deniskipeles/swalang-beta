@@ -25,6 +25,7 @@ Comprehensive documentation can be found in the [docs/](docs/) directory:
 - [Web Services](docs/web_services.md)
 - [Data Persistence](docs/data_persistence.md)
 - [Building Applications](docs/building_applications.md)
+- [Docker Images](docs/docker.md)
 - [Contributing Guide](docs/contributing.md)
 - [Developer Docs (internals)](docs/swalang-dev/README.md)
 - [Language Maintenance](docs/language-maintainance/README.md)
@@ -56,12 +57,23 @@ The artifacts are written to `release_artifacts/`. Each package is produced in
 variants. Linux gets `.deb` plus `.tar.gz`/`.zip`, Windows gets an NSIS `.exe`
 plus `.zip`, and macOS gets a `.pkg` plus `.tar.gz`/`.zip`.
 
+Docker images use the same language and flavour matrix:
+
+```bash
+scripts/build-docker.sh
+docker run --rm swalang:en-minimal /opt/swalang/examples/en/01_hello_world.py
+docker run --rm swalang:sw-minimal /opt/swalang/examples/sw/01_hello_world.sw
+```
+
+See [Docker Images](docs/docker.md) for tags, native-library requirements, and
+publishing.
+
 ### Run a Script
 
 ```bash
 ./bin/swalang examples/en/01_hello_world.py
 # Swahili build:
-./bin/swalang examples/sw/01_hello_world.py
+./bin/swalang examples/sw/01_hello_world.sw
 ```
 
 ## License

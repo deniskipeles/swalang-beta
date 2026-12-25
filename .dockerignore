@@ -1,0 +1,17 @@
+.git
+.github
+.gitignore
+AGENTS.md
+.deps
+.extensions
+builds
+release_artifacts
+ide
+3rd-party
+tests
+docs
+vscode-ext
+scripts
+bin/*
+!bin/x86_64-linux
+!bin/x86_64-linux/**

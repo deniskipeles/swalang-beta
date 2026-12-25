@@ -1,0 +1,47 @@
+name: swalang
+
+x-swalang-build: &swalang-build
+  context: .
+  args:
+    SWALANG_LANG: ${SWALANG_LANG:-en}
+    SWALANG_STDLIB_DIR: ${SWALANG_STDLIB_DIR:-stdlib}
+    SWALANG_VERSION: ${SWALANG_VERSION:-dev}
+
+x-swalang-runtime: &swalang-runtime
+  working_dir: /opt/swalang
+  stdin_open: true
+  tty: true
+
+services:
+  minimal:
+    <<: *swalang-runtime
+    build:
+      <<: *swalang-build
+      args:
+        SWALANG_LANG: ${SWALANG_LANG:-en}
+        SWALANG_STDLIB_DIR: ${SWALANG_STDLIB_DIR:-stdlib}
+        SWALANG_VERSION: ${SWALANG_VERSION:-dev}
+        SWALANG_FLAVOUR: minimal
+    image: swalang:${SWALANG_LANG:-en}-minimal
+
+  core:
+    <<: *swalang-runtime
+    build:
+      <<: *swalang-build
+      args:
+        SWALANG_LANG: ${SWALANG_LANG:-en}
+        SWALANG_STDLIB_DIR: ${SWALANG_STDLIB_DIR:-stdlib}
+        SWALANG_VERSION: ${SWALANG_VERSION:-dev}
+        SWALANG_FLAVOUR: core
+    image: swalang:${SWALANG_LANG:-en}-core
+
+  full:
+    <<: *swalang-runtime
+    build:
+      <<: *swalang-build
+      args:
+        SWALANG_LANG: ${SWALANG_LANG:-en}
+        SWALANG_STDLIB_DIR: ${SWALANG_STDLIB_DIR:-stdlib}
+        SWALANG_VERSION: ${SWALANG_VERSION:-dev}
+        SWALANG_FLAVOUR: full
+    image: swalang:${SWALANG_LANG:-en}-full

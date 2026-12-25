@@ -155,7 +155,7 @@ build_binaries() {
         -o "$dest/swalang-lsp$suffix" ./cmd/lsp
 
     GOOS="$goos" GOARCH="$goarch" CGO_ENABLED=0 \
-        go build -trimpath -ldflags="-s -w" \
+        go build -tags="$lang" -trimpath -ldflags="-s -w" \
         -o "$dest/set-swalang$suffix" ./cmd/set-swalang
 }
 
