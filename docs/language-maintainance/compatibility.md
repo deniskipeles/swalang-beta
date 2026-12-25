@@ -31,6 +31,8 @@ Consequences worth remembering:
   `__anza__.sw` package entry files; the `en` build looks for `stdlib/`, `.py`
   modules and `__init__.py` package entry files. `scripts/gen-sw-stdlib.py`
   regenerates `maktaba_sanifu/` from `stdlib/` after either side changes.
+  Builtin names and method names are Swahili in the `sw` build; English
+  spellings are compatibility aliases, not the primary vocabulary.
 * Because messages differ, tests must assert on `constants.*` values, never on
   English literals (see [testing.md](../swalang-dev/testing.md)).
 

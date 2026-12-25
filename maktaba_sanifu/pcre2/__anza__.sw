@@ -98,7 +98,7 @@ fafanua _next_char_boundary(data, pos):
 #  Error class
 # ==============================================================================
 
-ainisha error(Exception):
+ainisha error(Isipokuwa):
     """Exception raised for PCRE2 errors."""
     fafanua __anza__(nafsi, code, pattern="", offset=0):
         nafsi.code    = code
@@ -109,16 +109,16 @@ ainisha error(Exception):
         jaribu:
             _pcre2_get_error_message(code, err_buf, 256)
             nafsi.message = ffi.string_at(err_buf)
-        isipokuwa Exception:
-            nafsi.message = format_str("PCRE2 error {code}")
+        isipokuwa Isipokuwa:
+            nafsi.message = umbiza_maneno("PCRE2 error {code}")
         mwishowe:
             ffi.free(err_buf)
 
         msg = nafsi.message
         ikiwa pattern na offset:
-            msg = format_str("{nafsi.message} at offset {offset} in pattern '{pattern}'")
+            msg = umbiza_maneno("{nafsi.message} at offset {offset} in pattern '{pattern}'")
         ikiwaingine pattern:
-            msg = format_str("{nafsi.message} in pattern '{pattern}'")
+            msg = umbiza_maneno("{nafsi.message} in pattern '{pattern}'")
         bora().__anza__(msg)
 
 # ==============================================================================
@@ -192,7 +192,7 @@ ainisha Match:
 
     fafanua _get_offsets(nafsi, index):
         ikiwa index >= nafsi._ov_count:
-            ibua KosaLaKiashiria(format_str("No such group: {index}"))
+            ibua KosaLaKiashiria(umbiza_maneno("No such group: {index}"))
         off   = index * 2 * 8
         start = ffi.read_memory_with_offset(nafsi._ovector, off,     ffi.c_uint64)
         end   = ffi.read_memory_with_offset(nafsi._ovector, off + 8, ffi.c_uint64)
@@ -294,7 +294,7 @@ ainisha Match:
 
     fafanua __uwakilishi__(nafsi):
         s, e = nafsi.span()
-        rudisha format_str("<pcre2.Match span=({s},{e}) match='{nafsi.group(0)}'>")
+        rudisha umbiza_maneno("<pcre2.Match span=({s},{e}) match='{nafsi.group(0)}'>")
 
 # ==============================================================================
 #  Template expansion helper
@@ -396,7 +396,7 @@ ainisha Pattern:
         """Translate a named group name to its numeric index."""
         idx = _pcre2_substring_number_from_name(nafsi._code, name.encode('utf-8'))
         ikiwa idx < 0:
-            ibua KosaLaKiashiria(format_str("No such group: '{name}'"))
+            ibua KosaLaKiashiria(umbiza_maneno("No such group: '{name}'"))
         rudisha idx
 
     fafanua _named_groups(nafsi):
@@ -475,7 +475,7 @@ ainisha Pattern:
 
         match_data = _pcre2_match_data_create_from_pattern(nafsi._code, Tupu)
         ikiwa sio match_data au sio pata_sifa(match_data, "Address", Tupu) au match_data.Address == 0:
-            ibua MemoryError("Could not create PCRE2 match_data")
+            ibua KosaLaKumbukumbu("Could not create PCRE2 match_data")
 
         rc = _pcre2_match(nafsi._code, subj_bytes, endpos, pos, options, match_data, Tupu)
 
@@ -668,7 +668,7 @@ ainisha Pattern:
             nafsi._code = Tupu
 
     fafanua __uwakilishi__(nafsi):
-        rudisha format_str("<pcre2.Pattern '{nafsi.pattern}' flags={nafsi.flags}>")
+        rudisha umbiza_maneno("<pcre2.Pattern '{nafsi.pattern}' flags={nafsi.flags}>")
 
 # ==============================================================================
 #  Module-level pattern cache + convenience functions
@@ -680,7 +680,7 @@ _CACHE_MAX = 256
 
 fafanua compile(pattern, flags=0):
     """Compile a pattern string and cache the result."""
-    key = format_str("{flags}:{pattern}")
+    key = umbiza_maneno("{flags}:{pattern}")
     ikiwa key katika _cache:
         rudisha _cache[key]
     p = Pattern(pattern, flags)
@@ -732,7 +732,7 @@ fafanua subn(pattern, repl, string, count=0, flags=0):
 
 fafanua split(pattern, string, maxsplit=0, flags=0):
     """Split string by pattern."""
-    rudisha compile(pattern, flags).split(string, maxsplit)
+    rudisha compile(pattern, flags).gawa(string, maxsplit)
 
 
 fafanua escape(pattern):

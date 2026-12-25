@@ -15,7 +15,7 @@ fafanua _load_library():
         candidates =["bin/x86_64-windows-gnu/yyjson/yyjson.dll", "yyjson.dll"]
     ikiwaingine platform == 'darwin':
         candidates = ["libyyjson.dylib"]
-    
+
     kwa name katika candidates:
         jaribu:
             rudisha ffi.CDLL(name)
@@ -25,7 +25,7 @@ fafanua _load_library():
 
 _lib = _load_library()
 
-ainisha YYJSONError(Exception):
+ainisha YYJSONError(Isipokuwa):
     pita
 
 # --- C Function Signatures ---
@@ -41,21 +41,21 @@ fafanua _parse_val(root_ptr, offset):
     """
     tag_obj = ffi.read_memory_with_offset(root_ptr, offset, ffi.c_uint64)
     tag = nambakamili(maneno(tag_obj))
-    
+
     # 3 bits for type
-    typ = tag & 7 
+    typ = tag & 7
     # 5 bits for subtype
-    subtype = (tag >> 3) & 31 
-    
+    subtype = (tag >> 3) & 31
+
     # By default, primitive values take exactly 16 bytes
     next_off = offset + 16
-    
+
     # For Collections (Array/Object), yyjson stores the total byte size
     # of the collection (including children) in the union field at offset + 8
     ikiwa typ == 6 au typ == 7:
         ofs_obj = ffi.read_memory_with_offset(root_ptr, offset + 8, ffi.c_uint64)
         next_off = offset + nambakamili(maneno(ofs_obj))
-    
+
     ikiwa typ == 2: # NULL
         rudisha Tupu, next_off
     ikiwaingine typ == 3: # BOOL
@@ -95,26 +95,26 @@ fafanua _parse_val(root_ptr, offset):
             val, curr_off = _parse_val(root_ptr, curr_off)
             obj[key] = val
         rudisha obj, next_off
-        
-    ibua YYJSONError(format_str("Unknown yyjson type tag: {typ} (Full tag: {tag})"))
+
+    ibua YYJSONError(umbiza_maneno("Unknown yyjson type tag: {typ} (Full tag: {tag})"))
 
 fafanua loads(json_string):
     ikiwa sio ni_sampuli(json_string, maneno):
         ibua KosaLaAina("JSON document must be a string")
-        
+
     json_bytes = json_string.encode('utf-8')
-    
+
     # Call yyjson_read_opts instead of yyjson_read
     doc_ptr = _yyjson_read_opts(json_bytes, urefu(json_bytes), 0, Tupu, Tupu)
     ikiwa sio doc_ptr au sio pata_sifa(doc_ptr, "Address", Tupu):
         ibua YYJSONError("Failed to parse JSON string")
-        
+
     jaribu:
         # The root yyjson_val pointer is the first member (offset 0) of the doc struct
         root_val_ptr = ffi.read_memory_with_offset(doc_ptr, 0, ffi.c_void_p)
         ikiwa sio root_val_ptr au sio pata_sifa(root_val_ptr, "Address", Tupu):
             rudisha Tupu
-            
+
         result, _ = _parse_val(root_val_ptr, 0)
         rudisha result
     mwishowe:
@@ -132,7 +132,7 @@ fafanua dumps(obj, indent=Uongo, _level=0):
         rudisha maneno(obj)
     ikiwaingine ni_sampuli(obj, maneno):
         s = obj.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r').replace('\t', '\\t')
-        rudisha format_str('"{s}"')
+        rudisha umbiza_maneno('"{s}"')
     ikiwaingine ni_sampuli(obj, orodha) au ni_sampuli(obj, safu):
         ikiwa urefu(obj) == 0: rudisha "[]"
         items =[]
@@ -154,16 +154,16 @@ fafanua dumps(obj, indent=Uongo, _level=0):
             k_esc = k.replace('\\', '\\\\').replace('"', '\\"').replace('\n', '\\n').replace('\r', '\\r').replace('\t', '\\t')
             v_str = dumps(v, indent, _level+1)
             ikiwa indent:
-                items.append(format_str('  "{k_esc}": {v_str}'))
+                items.append(umbiza_maneno('  "{k_esc}": {v_str}'))
             ingine:
-                items.append(format_str('"{k_esc}": {v_str}'))
+                items.append(umbiza_maneno('"{k_esc}": {v_str}'))
         ikiwa indent:
             pad = "  " * (_level + 1)
             end_pad = "  " * _level
             rudisha "{\n" + pad + (",\n" + pad).join(items) + "\n" + end_pad + "}"
         rudisha "{" + ", ".join(items) + "}"
     ingine:
-        ibua KosaLaAina(format_str("Object of type {aina(obj)} is not JSON serializable"))
+        ibua KosaLaAina(umbiza_maneno("Object of type {aina(obj)} is not JSON serializable"))
 
 # Majina ya Kiswahili
 tupa_maneno = dumps

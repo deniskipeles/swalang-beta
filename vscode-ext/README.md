@@ -5,7 +5,7 @@ This is the official Language Server Protocol (LSP) extension for **Swalang** (a
 ## Features
 - **Real-time Syntax Validation:** Detects errors as you type.
 - **Semantic Highlighting:** Highlights keywords, strings, numbers, variables, and comments natively using the Swalang compiler.
-- **Auto-Activation:** Activates automatically on `.swa` and `.py` files.
+- **Auto-Activation:** Activates automatically on `.sw` and `.py` files.
 
 ## Installation (Cloud IDEs like Lightning.ai)
 1. In the terminal, run `npm run build` inside the `vscode-ext` folder.

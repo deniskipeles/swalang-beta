@@ -436,7 +436,7 @@ ainisha Manager:
 
         ikiwa tls_cert na tls_key:
             ikiwa sio TLS_AVAILABLE:
-                ibua Exception("TLS requested but Mongoose was not compiled with TLS support")
+                ibua Isipokuwa("TLS requested but Mongoose was not compiled with TLS support")
             opts_ptr, bufs = _make_tls_opts(cert=tls_cert, key=tls_key, ca=tls_ca)
             tls_opts_ptr = opts_ptr
             nafsi._tls_store.append(opts_ptr)
@@ -462,17 +462,17 @@ ainisha Manager:
                     handler_func(c_ptr, "CLOSE", Tupu)
                 ikiwaingine ev == MG_EV_ERROR:
                     handler_func(c_ptr, "ERROR", "connection error")
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [mongoose] Listen handler error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [mongoose] Listen handler error: {e}"))
 
         cb = ffi.callback(c_handler, Tupu, [ffi.c_void_p, ffi.c_int32, ffi.c_void_p])
         nafsi.callbacks.append(cb)
 
         conn = _mg_http_listen(nafsi.mgr_ptr, url.encode('utf-8'), cb, Tupu)
         ikiwa sio _is_valid_ptr(conn):
-            ibua Exception(format_str("mg_http_listen failed for '{url}' — port in use or bad address?"))
+            ibua Isipokuwa(umbiza_maneno("mg_http_listen failed for '{url}' — port in use or bad address?"))
 
-        andika(format_str("🚀 Mongoose listening on {url}"))
+        andika(umbiza_maneno("🚀 Mongoose listening on {url}"))
         rudisha conn
 
     # ------------------------------------------------------------------
@@ -497,7 +497,7 @@ ainisha Manager:
 
         ikiwa url.startswith("https://"):
             ikiwa sio TLS_AVAILABLE:
-                ibua Exception("HTTPS requested but Mongoose was not compiled with TLS support")
+                ibua Isipokuwa("HTTPS requested but Mongoose was not compiled with TLS support")
             hostname = _extract_hostname(url)
             opts_ptr, bufs = _make_tls_opts(ca=tls_ca, name=hostname)
             tls_opts_ptr = opts_ptr
@@ -519,15 +519,15 @@ ainisha Manager:
                     handler_func(c_ptr, "CLOSE", Tupu)
                 ikiwaingine ev == MG_EV_ERROR:
                     handler_func(c_ptr, "ERROR", "connection error")
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [mongoose] Connect handler error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [mongoose] Connect handler error: {e}"))
 
         cb = ffi.callback(c_handler, Tupu, [ffi.c_void_p, ffi.c_int32, ffi.c_void_p])
         nafsi.callbacks.append(cb)
 
         conn = _mg_http_connect(nafsi.mgr_ptr, url.encode('utf-8'), cb, Tupu)
         ikiwa sio _is_valid_ptr(conn):
-            ibua Exception(format_str("mg_http_connect failed for '{url}'"))
+            ibua Isipokuwa(umbiza_maneno("mg_http_connect failed for '{url}'"))
         rudisha conn
 
     # ------------------------------------------------------------------
@@ -549,7 +549,7 @@ ainisha Manager:
 
         ikiwa url.startswith("wss://"):
             ikiwa sio TLS_AVAILABLE:
-                ibua Exception("WSS requested but Mongoose was not compiled with TLS support")
+                ibua Isipokuwa("WSS requested but Mongoose was not compiled with TLS support")
             hostname = _extract_hostname(url)
             opts_ptr, bufs = _make_tls_opts(ca=tls_ca, name=hostname)
             tls_opts_ptr = opts_ptr
@@ -573,15 +573,15 @@ ainisha Manager:
                     handler_func(c_ptr, "CLOSE", Tupu)
                 ikiwaingine ev == MG_EV_ERROR:
                     handler_func(c_ptr, "ERROR", "connection error")
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [mongoose] WS handler error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [mongoose] WS handler error: {e}"))
 
         cb = ffi.callback(c_handler, Tupu, [ffi.c_void_p, ffi.c_int32, ffi.c_void_p])
         nafsi.callbacks.append(cb)
 
         conn = _mg_ws_connect(nafsi.mgr_ptr, url.encode('utf-8'), cb, Tupu, b"")
         ikiwa sio _is_valid_ptr(conn):
-            ibua Exception(format_str("mg_ws_connect failed for '{url}'"))
+            ibua Isipokuwa(umbiza_maneno("mg_ws_connect failed for '{url}'"))
         rudisha conn
 
     # ------------------------------------------------------------------
@@ -627,7 +627,7 @@ fafanua http_reply(conn_ptr, status_code, headers, body):
     ikiwa sio ni_sampuli(body, (maneno, baiti)):
         body = maneno(body)
     body_bytes = body.encode('utf-8') ikiwa ni_sampuli(body, maneno) ingine body
-    
+
     # Use %.*s to prevent truncation on null bytes in binary bodies
     _mg_http_reply(conn_ptr, status_code, hdr_bytes, b"%.*s", urefu(body_bytes), body_bytes)
 
@@ -692,7 +692,7 @@ fafanua http_serve_file(conn_ptr, http_msg, file_path, extra_headers="", mime_ty
     opts_ptr, bufs = _make_serve_opts(".", extra_headers, mime_types)
     jaribu:
         _mg_http_serve_file(conn_ptr, http_msg.ptr, file_path.encode('utf-8'), opts_ptr)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         _free_serve_opts(opts_ptr, bufs)
@@ -704,7 +704,7 @@ fafanua http_serve_file(conn_ptr, http_msg, file_path, extra_headers="", mime_ty
 fafanua _extract_hostname(url):
     """Extract bare hostname from a URL string (no port, no path)."""
     ikiwa "://" katika url:
-        after = url.split("://")[1]
-        host_port = after.split("/")[0]
-        rudisha host_port.split(":")[0]
+        after = url.gawa("://")[1]
+        host_port = after.gawa("/")[0]
+        rudisha host_port.gawa(":")[0]
     rudisha ""

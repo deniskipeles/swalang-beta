@@ -16,7 +16,7 @@
       {
         "id": "swalang",
         "aliases": ["Swalang"],
-        "extensions": [".swa", ".sw"]
+        "extensions": [".sw"]
       }
     ]
   },

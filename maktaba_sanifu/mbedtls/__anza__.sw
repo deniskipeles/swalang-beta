@@ -33,7 +33,7 @@ _CTX_X509_CRT   = 8192
 #  Library Loading
 # ==============================================================================
 
-ainisha MbedError(Exception):
+ainisha MbedError(Isipokuwa):
     pita
 
 fafanua _try_load(names):
@@ -143,7 +143,7 @@ ikiwa CRYPTO_AVAILABLE:
     _drbg_random  = _lib_crypto.mbedtls_ctr_drbg_random(
         [ffi.c_void_p, ffi.c_char_p, ffi.c_uint64], ffi.c_int32)
     _drbg_random_ptr = _lib_crypto.get_address("mbedtls_ctr_drbg_random")
-    
+
     _entropy_func = _lib_crypto.mbedtls_entropy_func(
         [ffi.c_void_p, ffi.c_char_p, ffi.c_uint64], ffi.c_int32)
     _entropy_ptr = _lib_crypto.get_address("mbedtls_entropy_func")
@@ -184,7 +184,7 @@ ikiwa TLS_AVAILABLE:
     jaribu:
         _net_send_ptr = _lib_tls.get_address("mbedtls_net_send")
         _net_recv_ptr = _lib_tls.get_address("mbedtls_net_recv")
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         _net_send_ptr = Tupu
         _net_recv_ptr = Tupu
 
@@ -207,7 +207,7 @@ ikiwa X509_AVAILABLE:
 
 fafanua _check(ret, label):
     ikiwa ret != 0:
-        ibua MbedError(format_str("{label} failed with code {ret:#010x}"))
+        ibua MbedError(umbiza_maneno("{label} failed with code {ret:#010x}"))
 
 fafanua _require_crypto():
     ikiwa sio CRYPTO_AVAILABLE:
@@ -251,7 +251,7 @@ ainisha Hash:
 
         nafsi._info = _md_info_from_string(nafsi.name.encode("utf-8"))
         ikiwa nafsi._info.Address == 0:
-            ibua MbedError(format_str("Unknown hash algorithm: '{nafsi.name}'"))
+            ibua MbedError(umbiza_maneno("Unknown hash algorithm: '{nafsi.name}'"))
 
         size_val = _md_get_size(nafsi._info)
         nafsi.digest_size = nambakamili(maneno(size_val))
@@ -361,7 +361,7 @@ ainisha HMAC:
             key_hash = Hash(nafsi.algorithm, key)
             key = key_hash.digest()
             key_hash.free()
-            
+
         ikiwa urefu(key) < nafsi.block_size:
             # Keys shorter than block_size are zero-padded
             pad_len = nafsi.block_size - urefu(key)
@@ -374,14 +374,14 @@ ainisha HMAC:
         kwa i katika pengo(nafsi.block_size):
             ipad_list.append(key[i] ^ 0x36)
             opad_list.append(key[i] ^ 0x5c)
-            
+
         nafsi._ipad = baiti(ipad_list)
         nafsi._opad = baiti(opad_list)
-        
+
         # Step 3: Initialize the inner hash context
         nafsi._inner_hash = Hash(nafsi.algorithm)
         nafsi._inner_hash.update(nafsi._ipad) # Seed with inner pad
-        
+
         ikiwa data:
             nafsi.update(data)
 
@@ -393,7 +393,7 @@ ainisha HMAC:
     fafanua digest(nafsi):
         ikiwa nafsi._freed:
             ibua MbedError("HMAC context already freed")
-            
+
         # Get the digest of the current inner hash state: H(K_ipad || text)
         inner_digest = nafsi._inner_hash.digest() # This also resets _inner_hash to H(K_ipad)
                                                   # for the next incremental use.
@@ -404,7 +404,7 @@ ainisha HMAC:
         outer_hash.update(inner_digest)
         result = outer_hash.digest()
         outer_hash.free()
-        
+
         # After computing the final digest, we must re-seed the _inner_hash
         # to its initial K_ipad state, so that subsequent digest() calls work correctly.
         # This mimics mbedtls_md_hmac_reset after mbedtls_md_hmac_finish.
@@ -825,7 +825,7 @@ ainisha TLSClient:
         """Perform the TLS handshake. Call after set_fd/set_bio."""
         ret = _ssl_handshake(nafsi._ssl)
         ikiwa ret != 0:
-            ibua MbedError(format_str("TLS handshake failed: {ret:#010x}"))
+            ibua MbedError(umbiza_maneno("TLS handshake failed: {ret:#010x}"))
 
     fafanua get_verify_result(nafsi):
         """Return the peer certificate verification flags (0 = ok)."""
@@ -836,7 +836,7 @@ ainisha TLSClient:
         data = _to_bytes(data)
         ret  = _ssl_write(nafsi._ssl, data, urefu(data))
         ikiwa ret < 0:
-            ibua MbedError(format_str("TLS write failed: {ret:#010x}"))
+            ibua MbedError(umbiza_maneno("TLS write failed: {ret:#010x}"))
         rudisha ret
 
     fafanua read(nafsi, size=4096):
@@ -845,7 +845,7 @@ ainisha TLSClient:
         jaribu:
             ret = _ssl_read(nafsi._ssl, buf, size)
             ikiwa ret < 0:
-                ibua MbedError(format_str("TLS read failed: {ret:#010x}"))
+                ibua MbedError(umbiza_maneno("TLS read failed: {ret:#010x}"))
             rudisha ffi.buffer_to_bytes(buf, ret)
         mwishowe:
             ffi.free(buf)

@@ -17,7 +17,7 @@ fafanua _load_library():
         candidates = ["bin/x86_64-windows-gnu/sqlite3/sqlite3.dll", "sqlite3.dll"]
     ikiwaingine platform == 'darwin':
         candidates = ["libsqlite3.dylib"]
-    
+
     kwa name katika candidates:
         jaribu:
             rudisha ffi.CDLL(name)
@@ -69,7 +69,7 @@ _sqlite3_bind_null = _lib.sqlite3_bind_null([ffi.c_void_p, ffi.c_int32], ffi.c_i
 _sqlite3_changes = _lib.sqlite3_changes([ffi.c_void_p], ffi.c_int32)
 _sqlite3_last_insert_rowid = _lib.sqlite3_last_insert_rowid([ffi.c_void_p], ffi.c_int64)
 
-ainisha Error(Exception):
+ainisha Error(Isipokuwa):
     pita
 
 ainisha Cursor:
@@ -86,7 +86,7 @@ ainisha Cursor:
         ikiwa res != SQLITE_OK na res != SQLITE_ROW na res != SQLITE_DONE:
             # FIX: errmsg returns a native string directly
             err_msg = _sqlite3_errmsg(nafsi.db_ptr)
-            ibua Error(format_str("SQLite error {res}: {err_msg}"))
+            ibua Error(umbiza_maneno("SQLite error {res}: {err_msg}"))
 
     fafanua execute(nafsi, sql, parameters=Tupu):
         ikiwa nafsi.stmt_ptr:
@@ -101,7 +101,7 @@ ainisha Cursor:
             nafsi.stmt_ptr = ffi.read_memory(stmt_ptr_ptr, ffi.c_void_p)
         mwishowe:
             ffi.free(stmt_ptr_ptr)
-        
+
         ikiwa sio nafsi.stmt_ptr au nafsi.stmt_ptr.Address == 0:
             ibua Error("Failed to prepare statement. Syntax error in SQL?")
 
@@ -110,7 +110,7 @@ ainisha Cursor:
                 ibua KosaLaAina("Parameters must be a tuple")
             expected = _sqlite3_bind_parameter_count(nafsi.stmt_ptr)
             ikiwa urefu(parameters) != expected:
-                ibua Error(format_str("Incorrect number of bindings supplied. The current statement uses {expected}, and there are {urefu(parameters)} supplied."))
+                ibua Error(umbiza_maneno("Incorrect number of bindings supplied. The current statement uses {expected}, and there are {urefu(parameters)} supplied."))
             kwa i katika pengo(urefu(parameters)):
                 val = parameters[i]
                 idx = i + 1
@@ -126,11 +126,11 @@ ainisha Cursor:
                     blob = baiti(val)
                     nafsi._check(_sqlite3_bind_blob(nafsi.stmt_ptr, idx, blob, urefu(blob), SQLITE_TRANSIENT))
                 ingine:
-                    ibua KosaLaAina(format_str("Unsupported parameter type: {aina(val)}"))
+                    ibua KosaLaAina(umbiza_maneno("Unsupported parameter type: {aina(val)}"))
 
         res = _sqlite3_step(nafsi.stmt_ptr)
         nafsi._check(res)
-        
+
         nafsi.lastrowid = _sqlite3_last_insert_rowid(nafsi.db_ptr)
 
         count = _sqlite3_column_count(nafsi.stmt_ptr)
@@ -153,13 +153,13 @@ ainisha Cursor:
         ikiwaingine res == SQLITE_DONE:
             _sqlite3_finalize(nafsi.stmt_ptr)
             nafsi.stmt_ptr = Tupu
-            
+
         rudisha nafsi
 
     fafanua _fetch_row(nafsi):
         ikiwa sio nafsi.stmt_ptr:
             rudisha Tupu
-        
+
         count = _sqlite3_column_count(nafsi.stmt_ptr)
         row = []
         kwa i katika pengo(count):
@@ -198,14 +198,14 @@ ainisha Cursor:
             _sqlite3_finalize(nafsi.stmt_ptr)
             nafsi.stmt_ptr = Tupu
             rudisha Tupu
-            
+
         nafsi._check(res)
         rudisha nafsi._fetch_row()
 
     fafanua fetchall(nafsi):
         ikiwa sio nafsi.stmt_ptr:
             rudisha []
-            
+
         rows = []
         ikiwa nafsi._first_row_ready:
             rows.append(nafsi._fetch_row())
@@ -217,7 +217,7 @@ ainisha Cursor:
                 vunja
             nafsi._check(res)
             rows.append(nafsi._fetch_row())
-            
+
         _sqlite3_finalize(nafsi.stmt_ptr)
         nafsi.stmt_ptr = Tupu
         rudisha rows
@@ -248,7 +248,7 @@ ainisha Connection:
         jaribu:
             res = _sqlite3_open(database, db_ptr_ptr)
             ikiwa res != SQLITE_OK:
-                ibua Error(format_str("Failed to open database: {res}"))
+                ibua Error(umbiza_maneno("Failed to open database: {res}"))
             nafsi.db_ptr = ffi.read_memory(db_ptr_ptr, ffi.c_void_p)
         mwishowe:
             ffi.free(db_ptr_ptr)

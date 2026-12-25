@@ -710,7 +710,7 @@ ainisha Color:
         rudisha Color(nafsi.r, nafsi.g, nafsi.b, a)
 
     fafanua __uwakilishi__(nafsi):
-        rudisha format_str("Color({nafsi.r},{nafsi.g},{nafsi.b},{nafsi.a})")
+        rudisha umbiza_maneno("Color({nafsi.r},{nafsi.g},{nafsi.b},{nafsi.a})")
 
 # Common colors
 WHITE   = Color(255, 255, 255)
@@ -843,7 +843,7 @@ ainisha FontAtlas:
             h = read_int_buf(hb)
             raw = ffi.buffer_to_bytes(img_ptr, w * h * 4)
             rudisha (raw, w, h)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             ffi.free(wb)
@@ -1078,8 +1078,8 @@ ainisha Context:
         ikiwa sio ina_sifa(nafsi, "_event_bridge"):
             nafsi._event_bridge = NuklearSDLInput(nafsi)
         nafsi._event_bridge.feed(event)
-        
-        # If this is the last event and we are about to end input, 
+
+        # If this is the last event and we are about to end input,
         # apply any accumulated scroll data.
         ikiwa event.type == 0x403: # SDL_MOUSEWHEEL
             nafsi.input_scroll(nafsi._event_bridge._scroll_x, nafsi._event_bridge._scroll_y)
@@ -1529,7 +1529,7 @@ ainisha Context:
     fafanua free(nafsi):
         ikiwa nafsi._freed:
             rudisha Tupu
-            
+
         # Free edit buffers
         kwa name katika nafsi._edit_bufs:
             data = nafsi._edit_bufs[name]
@@ -1537,18 +1537,18 @@ ainisha Context:
             lbuf = data[1]
             ffi.free(cbuf)
             ffi.free(lbuf)
-            
+
         nafsi._edit_bufs = {}
-        
+
         ikiwa nafsi._ctx_buf:
             _nk_free(nafsi._ctx_buf)
             ffi.free(nafsi._ctx_buf)
             nafsi._ctx_buf = Tupu
-            
+
         ikiwa nafsi._pool_buf:
             ffi.free(nafsi._pool_buf)
             nafsi._pool_buf = Tupu
-            
+
         nafsi._freed = Kweli
 
     @sifa

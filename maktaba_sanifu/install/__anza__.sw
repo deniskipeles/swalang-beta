@@ -22,7 +22,7 @@ MODULES_DIR = "modules"
 LOCKFILE = "swalang.lock"
 
 
-ainisha InstallError(Exception):
+ainisha InstallError(Isipokuwa):
     pita
 
 
@@ -45,7 +45,7 @@ fafanua _split_url_parts(url):
         marker = url.find("://")
         scheme = url[:marker]
         rest = url[marker + 3:]
-    rest = rest.split("#")[0].split("?")[0]
+    rest = rest.gawa("#")[0].gawa("?")[0]
     ikiwa "/" katika rest:
         slash = rest.find("/")
         rudisha scheme, rest[:slash], rest[slash:]
@@ -98,13 +98,13 @@ fafanua _name_from_path(path):
 
 
 fafanua _name_from_url(url):
-    clean = url.split("?")[0].split("#")[0]
+    clean = url.gawa("?")[0].gawa("#")[0]
     ikiwa "/-/archive/" katika clean:
-        clean = clean.split("/-/archive/")[0]
+        clean = clean.gawa("/-/archive/")[0]
     ikiwaingine "/archive/" katika clean:
-        clean = clean.split("/archive/")[0]
+        clean = clean.gawa("/archive/")[0]
     ikiwaingine "/get/" katika clean:
-        clean = clean.split("/get/")[0]
+        clean = clean.gawa("/get/")[0]
     clean = _strip_trailing_slash(clean)
     ikiwa clean.endswith(".git"):
         clean = clean[:-4]
@@ -118,7 +118,7 @@ fafanua _name_from_url(url):
 
 fafanua _temp_path():
     os.makedirs(MODULES_DIR, exist_ok=Kweli)
-    rudisha os.path.join(MODULES_DIR, format_str(".install-{os.getpid()}-{nambakamili(time.time() * 1000000)}"))
+    rudisha os.path.join(MODULES_DIR, umbiza_maneno(".install-{os.getpid()}-{nambakamili(time.time() * 1000000)}"))
 
 
 fafanua _remove_tree(path):
@@ -133,11 +133,11 @@ fafanua _remove_tree(path):
         kwa filename katika filenames:
             jaribu:
                 os.remove(os.path.join(dirpath, filename))
-            isipokuwa OSError:
+            isipokuwa KosaLaMfumo:
                 pita
         jaribu:
             os.rmdir(dirpath)
-        isipokuwa OSError:
+        isipokuwa KosaLaMfumo:
             pita
 
 
@@ -183,7 +183,7 @@ fafanua _copy_file(source, destination):
 fafanua _unwrap_single_dir(path):
     jaribu:
         entries = os.listdir(path)
-    isipokuwa OSError:
+    isipokuwa KosaLaMfumo:
         rudisha path
     ikiwa urefu(entries) == 1:
         only = os.path.join(path, entries[0])
@@ -201,7 +201,7 @@ fafanua _load_lock():
         rudisha {"packages": []}
     jaribu:
         data = json.loads(os.read_text(LOCKFILE))
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         rudisha {"packages": []}
     ikiwa sio ni_sampuli(data, kamusi):
         rudisha {"packages": []}
@@ -256,17 +256,17 @@ fafanua _http_get(url, redirects=5):
     leta http
     jaribu:
         response = http.get(url, headers={"User-Agent": "Swalang-Installer/1.0"}, timeout=60.0)
-    isipokuwa Exception kama error:
-        ibua InstallError(format_str("could not download {url}: {error}"))
+    isipokuwa Isipokuwa kama error:
+        ibua InstallError(umbiza_maneno("could not download {url}: {error}"))
 
     status = response.status_code
     ikiwa status >= 300 na status < 400:
         location = response.header("Location", "")
         ikiwa location == "" au redirects <= 0:
-            ibua InstallError(format_str("HTTP {status} without a usable redirect for {url}"))
+            ibua InstallError(umbiza_maneno("HTTP {status} without a usable redirect for {url}"))
         rudisha _http_get(_resolve_url(url, location), redirects - 1)
     ikiwa status < 200 au status >= 300:
-        ibua InstallError(format_str("HTTP {status} while downloading {url}"))
+        ibua InstallError(umbiza_maneno("HTTP {status} while downloading {url}"))
     rudisha response
 
 
@@ -275,14 +275,14 @@ fafanua _download(url, destination):
     ikiwa url.startswith("file://"):
         source = _file_url_path(url)
         ikiwa sio _exists(source):
-            ibua InstallError(format_str("could not download {url}: file not found"))
+            ibua InstallError(umbiza_maneno("could not download {url}: file not found"))
         _copy_file(source, destination)
         rudisha
     ikiwa url.startswith("http://") au url.startswith("https://"):
         response = _http_get(url)
         os.write_bytes(destination, response.content)
         rudisha
-    ibua InstallError(format_str("unsupported URL scheme in {url}"))
+    ibua InstallError(umbiza_maneno("unsupported URL scheme in {url}"))
 
 
 fafanua _u16(data, offset):
@@ -309,10 +309,10 @@ fafanua _find_zip_directory(data):
 fafanua _decode_zip_name(raw):
     jaribu:
         rudisha raw.decode("utf-8")
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         jaribu:
             rudisha raw.decode("latin-1")
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             rudisha ""
 
 
@@ -321,7 +321,7 @@ fafanua _safe_zip_path(destination, name):
     ikiwa name.startswith("/") au ":" katika name:
         rudisha Tupu
     parts = []
-    kwa part katika name.split("/"):
+    kwa part katika name.gawa("/"):
         ikiwa part == "" au part == ".":
             endelea
         ikiwa part == "..":
@@ -342,14 +342,14 @@ fafanua _extract_zip(source, destination):
     data = os.read_bytes(source)
     directory = _find_zip_directory(data)
     ikiwa directory < 0:
-        ibua InstallError(format_str("could not extract zip archive {source}: end record not found"))
+        ibua InstallError(umbiza_maneno("could not extract zip archive {source}: end record not found"))
 
     entry_count = _u16(data, directory + 10)
     position = _u32(data, directory + 16)
 
     kwa _ katika pengo(entry_count):
         ikiwa _u32(data, position) != 0x02014b50:
-            ibua InstallError(format_str("could not extract zip archive {source}: bad central directory"))
+            ibua InstallError(umbiza_maneno("could not extract zip archive {source}: bad central directory"))
 
         flags = _u16(data, position + 8)
         method = _u16(data, position + 10)
@@ -364,18 +364,18 @@ fafanua _extract_zip(source, destination):
         position = position + 46 + name_length + extra_length + comment_length
 
         ikiwa flags & 0x0001:
-            ibua InstallError(format_str("encrypted zip entry is not supported: {name}"))
+            ibua InstallError(umbiza_maneno("encrypted zip entry is not supported: {name}"))
 
         target = _safe_zip_path(destination, name)
         ikiwa target ni Tupu:
-            ibua InstallError(format_str("unsafe path in zip archive: {name}"))
+            ibua InstallError(umbiza_maneno("unsafe path in zip archive: {name}"))
 
         ikiwa name.endswith("/"):
             os.makedirs(target, exist_ok=Kweli)
             endelea
 
         ikiwa _u32(data, local_offset) != 0x04034b50:
-            ibua InstallError(format_str("could not extract zip archive {source}: bad local header"))
+            ibua InstallError(umbiza_maneno("could not extract zip archive {source}: bad local header"))
         local_name_length = _u16(data, local_offset + 26)
         local_extra_length = _u16(data, local_offset + 28)
         data_offset = local_offset + 30 + local_name_length + local_extra_length
@@ -386,12 +386,12 @@ fafanua _extract_zip(source, destination):
         ikiwaingine method == 8:
             content = zlib.inflate_raw(compressed, uncompressed_size)
         ingine:
-            ibua InstallError(format_str("unsupported zip compression method {method} for {name}"))
+            ibua InstallError(umbiza_maneno("unsupported zip compression method {method} for {name}"))
 
         ikiwa urefu(content) != uncompressed_size:
-            ibua InstallError(format_str("zip size mismatch for {name}"))
+            ibua InstallError(umbiza_maneno("zip size mismatch for {name}"))
         ikiwa zlib.crc32(content) != checksum:
-            ibua InstallError(format_str("zip checksum mismatch for {name}"))
+            ibua InstallError(umbiza_maneno("zip checksum mismatch for {name}"))
 
         parent = os.path.dirname(target)
         ikiwa parent:
@@ -401,7 +401,7 @@ fafanua _extract_zip(source, destination):
 
 fafanua _archive_candidates(url):
     url = _normalize_url(url)
-    clean = url.split("?")[0].split("#")[0]
+    clean = url.gawa("?")[0].gawa("#")[0]
     lower = clean.lower()
     is_archive = lower.endswith(".zip")
     is_archive = is_archive au "/archive/" katika lower
@@ -418,7 +418,7 @@ fafanua _archive_candidates(url):
     ikiwa path.endswith(".git"):
         path = path[:-4]
     segments = []
-    kwa part katika path.split("/"):
+    kwa part katika path.gawa("/"):
         ikiwa part != "":
             segments.append(part)
     ikiwa urefu(segments) < 2:
@@ -470,16 +470,16 @@ fafanua _stage_url(url, name):
             _extract_zip(archive, temp)
             jaribu:
                 os.remove(archive)
-            isipokuwa OSError:
+            isipokuwa KosaLaMfumo:
                 pita
             ikiwa name ni Tupu:
                 name = _name_from_url(url)
             rudisha _unwrap_single_dir(temp), name, temp
-        isipokuwa Exception kama error:
+        isipokuwa Isipokuwa kama error:
             last_error = error
             _remove_tree(temp)
 
-    ibua InstallError(format_str("could not download {url}: {last_error}"))
+    ibua InstallError(umbiza_maneno("could not download {url}: {last_error}"))
 
 
 fafanua _registry_setting():
@@ -539,7 +539,7 @@ fafanua _resolve_target(target, name):
     ikiwa url ni sio Tupu:
         rudisha _stage_url(url, name)
 
-    ibua InstallError(format_str("package '{target}' was not found locally and no registry is configured"))
+    ibua InstallError(umbiza_maneno("package '{target}' was not found locally and no registry is configured"))
 
 
 # ==============================================================================
@@ -550,7 +550,7 @@ fafanua install(target, name=Tupu, upgrade=Uongo, force=Uongo):
     """Install a module and return its destination path."""
     source, module_name, temp = _resolve_target(target, name)
     ikiwa module_name ni Tupu au module_name == "":
-        ibua InstallError(format_str("could not determine a module name for '{target}'"))
+        ibua InstallError(umbiza_maneno("could not determine a module name for '{target}'"))
 
     jaribu:
         os.makedirs(MODULES_DIR, exist_ok=Kweli)
@@ -566,7 +566,7 @@ fafanua install(target, name=Tupu, upgrade=Uongo, force=Uongo):
 
         ikiwa _exists(destination):
             ikiwa sio (upgrade au force):
-                ibua InstallError(format_str("'{module_name}' is already installed (use --upgrade to replace it)"))
+                ibua InstallError(umbiza_maneno("'{module_name}' is already installed (use --upgrade to replace it)"))
             _remove_tree(destination)
 
         ikiwa os.path.isdir(source):
@@ -668,12 +668,12 @@ fafanua _cli_uninstall(names):
     kwa name katika names:
         jaribu:
             ikiwa uninstall(name):
-                andika(format_str("Uninstalled {name}"))
+                andika(umbiza_maneno("Uninstalled {name}"))
             ingine:
-                andika(format_str("install: '{name}' is not installed"))
+                andika(umbiza_maneno("install: '{name}' is not installed"))
                 failed = failed + 1
-        isipokuwa Exception kama error:
-            andika(format_str("install: {error}"))
+        isipokuwa Isipokuwa kama error:
+            andika(umbiza_maneno("install: {error}"))
             failed = failed + 1
     rudisha 0 ikiwa failed == 0 ingine 1
 
@@ -707,7 +707,7 @@ fafanua main(args=Tupu):
                 rudisha 1
             rudisha _cli_uninstall(args[index + 1:])
         ikiwaingine arg.startswith("-"):
-            andika(format_str("install: unrecognized option '{arg}'"))
+            andika(umbiza_maneno("install: unrecognized option '{arg}'"))
             _usage()
             rudisha 1
         ingine:
@@ -722,9 +722,9 @@ fafanua main(args=Tupu):
     kwa target katika targets:
         jaribu:
             destination = install(target, upgrade=upgrade, force=force)
-            andika(format_str("Installed {target} -> {destination}"))
-        isipokuwa Exception kama error:
-            andika(format_str("install: {error}"))
+            andika(umbiza_maneno("Installed {target} -> {destination}"))
+        isipokuwa Isipokuwa kama error:
+            andika(umbiza_maneno("install: {error}"))
             failed = failed + 1
     rudisha 0 ikiwa failed == 0 ingine 1
 

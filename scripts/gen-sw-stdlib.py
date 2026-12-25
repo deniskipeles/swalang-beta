@@ -69,6 +69,8 @@ KEYWORDS = {
 
 BUILTINS = {
     "print": "andika",
+    "format_str": "umbiza_maneno",
+    "open": "fungua",
     "input": "ingiza",
     "len": "urefu",
     "int": "nambakamili",
@@ -115,6 +117,8 @@ BUILTINS = {
 }
 
 EXCEPTIONS = {
+    "BaseException": "IsipokuwaMsingi",
+    "Exception": "Isipokuwa",
     "SyntaxError": "KosaLaSintaksia",
     "TypeError": "KosaLaAina",
     "ValueError": "KosaLaThamani",
@@ -128,6 +132,26 @@ EXCEPTIONS = {
     "ModuleImportError": "KosaLaKuingizaModuli",
     "ModuleNotFoundError": "ModuliHaijapatikana",
     "RuntimeError": "KosaLaWakatiWaUendeshaji",
+    "OSError": "KosaLaMfumo",
+    "MemoryError": "KosaLaKumbukumbu",
+    "NotImplementedError": "KosaLaKutotekelezwa",
+    "EOFError": "KosaLaMwishoWaFaili",
+    "OverflowError": "KosaLaKufurika",
+    "CancelledError": "KosaLaKughairiwa",
+    "JSONDecodeError": "KosaLaKusimbuaJSON",
+    "JSONEncodeError": "KosaLaKusimbaJSON",
+    "InternalServerError": "KosaLaSevaYaNdani",
+    "AsyncHTTPHandlerError": "KosaLaMshughulikiajiHTTPSambamba",
+    "InternalError": "KosaLaNdani",
+    "TemplateError": "KosaLaKiolezo",
+    "StopIteration": "KomeshaMarudio",
+    "HTTPClientError": "KosaLaMtejaHTTP",
+    "HTTPServerError": "KosaLaSevaHTTP",
+    "RequestError": "KosaLaOmbi",
+    "TimeoutError": "KosaLaMuda",
+    "WebSocketClosedError": "KosaLaWebSocketImefungwa",
+    "WebSocketWriteError": "KosaLaUandishiWebSocket",
+    "WebSocketReadError": "KosaLaUsomajiWebSocket",
 }
 
 DUNDERS = {
@@ -191,6 +215,12 @@ KEEP = {"__name__", "__file__", "__main__", "__class__", "__dict__", "__pycache_
 # English identifiers that would become reserved words after translation.
 IDENTIFIER_RENAMES = {"ni": "idadi"}
 
+METHOD_TRANSLATIONS = {
+    "split": "gawa",
+    "send": "tuma",
+    "count": "hesabu",
+}
+
 TRANSLATE = {}
 TRANSLATE.update(KEYWORDS)
 TRANSLATE.update(BUILTINS)
@@ -205,6 +235,8 @@ MODULE_ALIASES = {
         "orodhesha_folda = listdir",
         "tengeneza_folda = makedirs",
         "path.sep = sep",
+        "fungua = open",
+        "ondoa = remove",
     ],
     "json/__init__.py": [
         "tupa_maneno = dumps",
@@ -402,7 +434,9 @@ def _translate_expression(expr: str) -> str:
         nxt = significant(tokens, i, 1)
         if prev is not None and prev.type == tokenize.OP and prev.string == ".":
             if tok.string not in DUNDERS:
-                continue
+                replacement = METHOD_TRANSLATIONS.get(tok.string)
+                if replacement is None:
+                    continue
         if prev is not None and prev.type == tokenize.NAME and prev.string in (
             "def",
             "class",
@@ -509,11 +543,13 @@ def translate_source(src: str) -> str:
             continue
         replacement = TRANSLATE.get(tok.string)
         renamed = IDENTIFIER_RENAMES.get(tok.string)
-        if replacement is None and renamed is None:
-            continue
-
         prev = significant(tokens, i, -1)
         nxt = significant(tokens, i, 1)
+        if replacement is None and renamed is None:
+            if prev is not None and prev.type == tokenize.OP and prev.string == ".":
+                replacement = METHOD_TRANSLATIONS.get(tok.string)
+            if replacement is None:
+                continue
 
         if renamed is not None:
             if prev is not None and prev.type == tokenize.OP and prev.string == ".":
@@ -537,8 +573,13 @@ def translate_source(src: str) -> str:
             edits.setdefault(row, []).append((col, tok.end[1], replacement))
             continue
 
-        # Other attribute and method names stay as written.
+        # Known builtin method names follow the Swahili runtime.
         if prev is not None and prev.type == tokenize.OP and prev.string == ".":
+            method = METHOD_TRANSLATIONS.get(tok.string)
+            if method is None:
+                continue
+            row, col = tok.start
+            edits.setdefault(row, []).append((col, tok.end[1], method))
             continue
         # Function and class names are identifiers, not builtins.
         if prev is not None and prev.type == tokenize.NAME and prev.string in ("def", "class"):
@@ -616,7 +657,9 @@ def main() -> int:
         out = DST / rel.parent / out_name
         out.parent.mkdir(parents=True, exist_ok=True)
         translated = translate_source(path.read_text(encoding="utf-8"))
-        out.write_text(apply_aliases(rel.as_posix(), translated), encoding="utf-8")
+        translated = apply_aliases(rel.as_posix(), translated)
+        translated = re.sub(r"[ \t]+$", "", translated, flags=re.MULTILINE)
+        out.write_text(translated, encoding="utf-8")
     return 0
 
 

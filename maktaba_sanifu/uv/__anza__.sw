@@ -123,15 +123,15 @@ AF_INET6  = 10   # Linux; 30 on macOS — but uv helpers accept strings
 #  Error Class
 # ==============================================================================
 
-ainisha UvError(Exception):
+ainisha UvError(Isipokuwa):
     fafanua __anza__(nafsi, code, context=""):
         nafsi.code    = code
         nafsi.context = context
         msg = _uv_strerror(code) ikiwa code != 0 ingine "ok"
         ikiwa context:
-            bora().__anza__(format_str("[{context}] libuv error {code}: {msg}"))
+            bora().__anza__(umbiza_maneno("[{context}] libuv error {code}: {msg}"))
         ingine:
-            bora().__anza__(format_str("libuv error {code}: {msg}"))
+            bora().__anza__(umbiza_maneno("libuv error {code}: {msg}"))
 
 
 fafanua _check(ret, context=""):
@@ -307,11 +307,11 @@ fafanua _make_sockaddr(host, port):
     sa = ffi.malloc(_SOCKADDR_STORAGE)
     ikiwa ":" katika host:
         ret = _uv_ip6_addr(host.encode('utf-8'), port, sa)
-        _check(ret, format_str("uv_ip6_addr({host}:{port})"))
+        _check(ret, umbiza_maneno("uv_ip6_addr({host}:{port})"))
         rudisha (sa, Kweli)
     ingine:
         ret = _uv_ip4_addr(host.encode('utf-8'), port, sa)
-        _check(ret, format_str("uv_ip4_addr({host}:{port})"))
+        _check(ret, umbiza_maneno("uv_ip4_addr({host}:{port})"))
         rudisha (sa, Uongo)
 
 
@@ -455,7 +455,7 @@ fafanua _safe_close(loop, ptr, callback=Tupu):
         ikiwa callback:
             jaribu:
                 callback()
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 pita
         ffi.free(ptr)
     cb = ffi.callback(_c_close, Tupu, [ffi.c_void_p])
@@ -492,8 +492,8 @@ ainisha Timer:
         fafanua _c_cb(handle_ptr):
             jaribu:
                 callback()
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [Timer] callback error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [Timer] callback error: {e}"))
 
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p])
         nafsi.loop._keep(cb)
@@ -549,8 +549,8 @@ ainisha Idle:
         fafanua _c_cb(h):
             jaribu:
                 callback()
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [Idle] {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [Idle] {e}"))
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p])
         nafsi.loop._keep(cb)
         _check(_uv_idle_start(nafsi.ptr, cb), "uv_idle_start")
@@ -587,8 +587,8 @@ ainisha Prepare:
         fafanua _c_cb(h):
             jaribu:
                 callback()
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [Prepare] {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [Prepare] {e}"))
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p])
         nafsi.loop._keep(cb)
         _check(_uv_prepare_start(nafsi.ptr, cb), "uv_prepare_start")
@@ -625,8 +625,8 @@ ainisha Check:
         fafanua _c_cb(h):
             jaribu:
                 callback()
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [Check] {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [Check] {e}"))
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p])
         nafsi.loop._keep(cb)
         _check(_uv_check_start(nafsi.ptr, cb), "uv_check_start")
@@ -690,8 +690,8 @@ ainisha Signal:
         fafanua _c_cb(handle_ptr, sig):
             jaribu:
                 callback(sig)
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [Signal] {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [Signal] {e}"))
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
         _check(_uv_signal_start(nafsi.ptr, cb, signum), "uv_signal_start")
@@ -779,7 +779,7 @@ ainisha TCP:
         sa, is_ipv6 = _make_sockaddr(host, port)
         flags = UV_UDP_IPV6ONLY ikiwa (is_ipv6 na ipv6only) ingine 0
         jaribu:
-            _check(_uv_tcp_bind(nafsi.ptr, sa, flags), format_str("uv_tcp_bind({host}:{port})"))
+            _check(_uv_tcp_bind(nafsi.ptr, sa, flags), umbiza_maneno("uv_tcp_bind({host}:{port})"))
         mwishowe:
             ffi.free(sa)
         rudisha nafsi
@@ -802,8 +802,8 @@ ainisha TCP:
                     on_connect(Tupu, UvError(ret, "uv_accept"))
                     rudisha Tupu
                 on_connect(client, Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [TCP.listen] on_connect error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [TCP.listen] on_connect error: {e}"))
 
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -826,15 +826,15 @@ ainisha TCP:
             ffi.free(sa)
             jaribu:
                 ikiwa status < 0:
-                    on_connect(UvError(status, format_str("connect({host}:{port})")))
+                    on_connect(UvError(status, umbiza_maneno("connect({host}:{port})")))
                 ingine:
                     on_connect(Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [TCP.connect] callback error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [TCP.connect] callback error: {e}"))
 
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
-        _check(_uv_tcp_connect(req, nafsi.ptr, sa, cb), format_str("uv_tcp_connect({host}:{port})"))
+        _check(_uv_tcp_connect(req, nafsi.ptr, sa, cb), umbiza_maneno("uv_tcp_connect({host}:{port})"))
         rudisha nafsi
 
     # ---- stream I/O ---------------------------------------------------------
@@ -860,13 +860,13 @@ ainisha TCP:
                     rudisha Tupu
                 data = ffi.buffer_to_bytes(base, nread)
                 on_data(data, Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [TCP.read] callback error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [TCP.read] callback error: {e}"))
             mwishowe:
                 ikiwa base:
                     jaribu:
                         ffi.free(base)
-                    isipokuwa Exception:
+                    isipokuwa Isipokuwa:
                         pita
 
         cb = ffi.callback(_read_cb, Tupu, [ffi.c_void_p, ffi.c_int64, ffi.c_void_p])
@@ -894,8 +894,8 @@ ainisha TCP:
             ikiwa on_write:
                 jaribu:
                     on_write(UvError(status, "write") ikiwa status < 0 ingine Tupu)
-                isipokuwa Exception kama e:
-                    andika(format_str("⚠️  [TCP.write] callback error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("⚠️  [TCP.write] callback error: {e}"))
 
         cb = ffi.callback(_write_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -915,8 +915,8 @@ ainisha TCP:
             ikiwa on_shutdown:
                 jaribu:
                     on_shutdown(UvError(status, "shutdown") ikiwa status < 0 ingine Tupu)
-                isipokuwa Exception kama e:
-                    andika(format_str("⚠️  [TCP.shutdown] callback error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("⚠️  [TCP.shutdown] callback error: {e}"))
 
         cb = ffi.callback(_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -997,7 +997,7 @@ ainisha UDP:
     fafanua bind(nafsi, host, port, flags=0):
         sa, _ = _make_sockaddr(host, port)
         jaribu:
-            _check(_uv_udp_bind(nafsi.ptr, sa, flags), format_str("uv_udp_bind({host}:{port})"))
+            _check(_uv_udp_bind(nafsi.ptr, sa, flags), umbiza_maneno("uv_udp_bind({host}:{port})"))
         mwishowe:
             ffi.free(sa)
         rudisha nafsi
@@ -1041,8 +1041,8 @@ ainisha UDP:
             ikiwa on_send:
                 jaribu:
                     on_send(UvError(status, "udp_send") ikiwa status < 0 ingine Tupu)
-                isipokuwa Exception kama e:
-                    andika(format_str("⚠️  [UDP.send] callback error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("⚠️  [UDP.send] callback error: {e}"))
 
         cb = ffi.callback(_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -1069,13 +1069,13 @@ ainisha UDP:
                 data = ffi.buffer_to_bytes(base, nread)
                 addr = _parse_sockaddr(sa_ptr) ikiwa sa_ptr ingine ("", 0)
                 on_recv(data, addr, Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [UDP.recv] callback error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [UDP.recv] callback error: {e}"))
             mwishowe:
                 ikiwa base:
                     jaribu:
                         ffi.free(base)
-                    isipokuwa Exception:
+                    isipokuwa Isipokuwa:
                         pita
 
         cb = ffi.callback(_recv_cb, Tupu, [ffi.c_void_p, ffi.c_int64, ffi.c_void_p, ffi.c_void_p, ffi.c_uint32])
@@ -1119,7 +1119,7 @@ ainisha Pipe:
         _check(_uv_pipe_init(loop.ptr, nafsi.ptr, 1 ikiwa ipc ingine 0), "uv_pipe_init")
 
     fafanua bind(nafsi, name):
-        _check(_uv_pipe_bind(nafsi.ptr, name.encode('utf-8')), format_str("uv_pipe_bind({name})"))
+        _check(_uv_pipe_bind(nafsi.ptr, name.encode('utf-8')), umbiza_maneno("uv_pipe_bind({name})"))
         rudisha nafsi
 
     fafanua connect(nafsi, name, on_connect):
@@ -1130,9 +1130,9 @@ ainisha Pipe:
         fafanua _cb(req_ptr, status):
             nafsi.loop._release_req(req_ptr)
             jaribu:
-                on_connect(UvError(status, format_str("pipe_connect({name})")) ikiwa status < 0 ingine Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [Pipe.connect] {e}"))
+                on_connect(UvError(status, umbiza_maneno("pipe_connect({name})")) ikiwa status < 0 ingine Tupu)
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [Pipe.connect] {e}"))
 
         cb = ffi.callback(_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -1153,8 +1153,8 @@ ainisha Pipe:
                     on_connect(Tupu, UvError(ret, "pipe_accept"))
                     rudisha Tupu
                 on_connect(client, Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [Pipe.listen] {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [Pipe.listen] {e}"))
 
         cb = ffi.callback(_c_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -1175,13 +1175,13 @@ ainisha Pipe:
                     rudisha Tupu
                 data = ffi.buffer_to_bytes(base, nread)
                 on_data(data, Tupu)
-            isipokuwa Exception kama e:
-                andika(format_str("🔥 [Pipe.read] {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("🔥 [Pipe.read] {e}"))
             mwishowe:
                 ikiwa base:
                     jaribu:
                         ffi.free(base)
-                    isipokuwa Exception:
+                    isipokuwa Isipokuwa:
                         pita
 
         cb = ffi.callback(_read_cb, Tupu, [ffi.c_void_p, ffi.c_int64, ffi.c_void_p])
@@ -1206,8 +1206,8 @@ ainisha Pipe:
             ikiwa on_write:
                 jaribu:
                     on_write(UvError(status, "pipe_write") ikiwa status < 0 ingine Tupu)
-                isipokuwa Exception kama e:
-                    andika(format_str("⚠️  [Pipe.write] {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("⚠️  [Pipe.write] {e}"))
 
         cb = ffi.callback(_write_cb, Tupu, [ffi.c_void_p, ffi.c_int32])
         nafsi.loop._keep(cb)
@@ -1231,7 +1231,7 @@ ainisha _AddrInfo:
         nafsi.port   = port     # int
 
     fafanua __uwakilishi__(nafsi):
-        rudisha format_str("AddrInfo(family={nafsi.family}, addr={nafsi.addr}, port={nafsi.port})")
+        rudisha umbiza_maneno("AddrInfo(family={nafsi.family}, addr={nafsi.addr}, port={nafsi.port})")
 
 
 fafanua dns_getaddrinfo(loop, hostname, service_or_port, on_resolved):
@@ -1256,19 +1256,19 @@ fafanua dns_getaddrinfo(loop, hostname, service_or_port, on_resolved):
         loop._release_req(req_ptr)
         jaribu:
             ikiwa status < 0:
-                on_resolved(Tupu, UvError(status, format_str("getaddrinfo({hostname})")))
+                on_resolved(Tupu, UvError(status, umbiza_maneno("getaddrinfo({hostname})")))
                 rudisha Tupu
 
             results = _parse_addrinfo_list(res_ptr)
             _uv_freeaddrinfo(res_ptr)
             on_resolved(results, Tupu)
-        isipokuwa Exception kama e:
-            andika(format_str("🔥 [dns_getaddrinfo] callback error: {e}"))
+        isipokuwa Isipokuwa kama e:
+            andika(umbiza_maneno("🔥 [dns_getaddrinfo] callback error: {e}"))
 
     cb = ffi.callback(_cb, Tupu, [ffi.c_void_p, ffi.c_int32, ffi.c_void_p])
     loop._keep(cb)
 
-    _check(_uv_getaddrinfo(loop.ptr, req, cb, hostname.encode('utf-8'), svc_str, Tupu), format_str("uv_getaddrinfo({hostname})"))
+    _check(_uv_getaddrinfo(loop.ptr, req, cb, hostname.encode('utf-8'), svc_str, Tupu), umbiza_maneno("uv_getaddrinfo({hostname})"))
 
 
 fafanua getaddrinfo(loop, hostname, service_or_port, timeout_ms=5000):
@@ -1293,7 +1293,7 @@ fafanua getaddrinfo(loop, hostname, service_or_port, timeout_ms=5000):
         elapsed = elapsed + 1
 
     ikiwa sio done[0]:
-        ibua UvError(-12345, format_str("getaddrinfo({hostname}) timed out"))
+        ibua UvError(-12345, umbiza_maneno("getaddrinfo({hostname}) timed out"))
     ikiwa errors[0]:
         ibua errors[0]
     rudisha results[0]
@@ -1327,7 +1327,7 @@ fafanua _parse_sockaddr(sa_ptr):
         ingine:              # AF_INET (2)
             _uv_ip4_name(sa_ptr, buf, 64)
         host = ffi.string_at(buf)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         ffi.free(buf)
@@ -1371,7 +1371,7 @@ fafanua _parse_addrinfo_list(head_ptr):
             jaribu:
                 host, port = _parse_sockaddr(addr_ptr)
                 results.append(_AddrInfo(family, host, port))
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 pita
         cur = ffi.read_memory_with_offset(cur, 40, ffi.c_void_p)
     rudisha results
@@ -1386,4 +1386,4 @@ fafanua version():
     major = (v >> 16) & 0xFF
     minor = (v >>  8) & 0xFF
     patch =  v        & 0xFF
-    rudisha format_str("{major}.{minor}.{patch}")
+    rudisha umbiza_maneno("{major}.{minor}.{patch}")

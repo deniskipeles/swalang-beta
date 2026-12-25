@@ -48,7 +48,12 @@ translation: every `.py` becomes `.sw` and `__init__.py` becomes
 - Regenerate with `python3 scripts/gen-sw-stdlib.py` after changing `stdlib/`.
 - Do not hand-edit generated files; update the generator instead.
 - Keep module-level protocols identical across both trees (module names,
-  public API names, native-library paths, and `*English` dunder twins).
+  native-library paths, and `*English` dunder twins). Public API names and
+  builtin method names are Swahili in `maktaba_sanifu/`; English aliases stay
+  available for compatibility.
+- English method names resolve through
+  `internal/object/attribute_aliases_sw.go`; add new Swahili names there and
+  to `scripts/gen-sw-stdlib.py` so generated code uses them.
 
 Commit and push all completed changes.
 
@@ -153,8 +158,9 @@ runtimes, both language servers (`swalang-lsp` for `en` and `sw`), `stdlib/`,
   identifier.
 - Values that are protocol, not prose, stay identical to `_en.go`: opcode and
   object-type tags, token-type names, codec names, C/FFI type names, library
-  paths, HTTP header/attribute names, builtin method names (`append`, `keys`),
-  and the `*English` dunder variants.
+  paths, HTTP header/attribute names, and the `*English` dunder variants.
+  Builtin method names are translated in `_sw.go` (`append` -> `ongeza`,
+  `split` -> `gawa`); English names remain available through the alias map.
 - Check any change with: identical identifier list per file, identical
   non-assignment lines, identical `%` verb multiset per constant, and no
   English prose left in values.

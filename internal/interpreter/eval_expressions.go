@@ -989,6 +989,11 @@ func evalDotExpression(node *ast.DotExpression, ctx *InterpreterContext) object.
 	// --- Primary Lookup: AttributeGetter interface ---
 	if getter, ok := left.(object.AttributeGetter); ok {
 		attrVal, found := getter.GetObjectAttribute(ctx, attrName) // Pass context
+		if !found {
+			if alias := object.TranslateAttributeName(attrName); alias != attrName {
+				attrVal, found = getter.GetObjectAttribute(ctx, alias)
+			}
+		}
 		if found {
 			if object.IsError(attrVal) { // Propagate error if GetObjectAttribute returned one
 				return attrVal

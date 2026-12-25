@@ -144,7 +144,7 @@ fafanua _clock_gettime_val(clock_id):
     jaribu:
         ret = _clock_gettime(clock_id, ts)
         ikiwa ret != 0:
-            ibua OSError(format_str("clock_gettime({clock_id}) failed"))
+            ibua KosaLaMfumo(umbiza_maneno("clock_gettime({clock_id}) failed"))
         sec  = ffi.read_memory_with_offset(ts, 0, ffi.c_int64)
         nsec = ffi.read_memory_with_offset(ts, 8, ffi.c_int64)
         rudisha (sec, nsec)
@@ -227,7 +227,7 @@ ainisha struct_time:
         nafsi.tm_isdst = tm_isdst
 
     fafanua __uwakilishi__(nafsi):
-        rudisha format_str("time.struct_time(tm_year={nafsi.tm_year}, tm_mon={nafsi.tm_mon}, tm_mday={nafsi.tm_mday}, tm_hour={nafsi.tm_hour}, tm_min={nafsi.tm_min}, tm_sec={nafsi.tm_sec}, tm_wday={nafsi.tm_wday}, tm_yday={nafsi.tm_yday}, tm_isdst={nafsi.tm_isdst})")
+        rudisha umbiza_maneno("time.struct_time(tm_year={nafsi.tm_year}, tm_mon={nafsi.tm_mon}, tm_mday={nafsi.tm_mday}, tm_hour={nafsi.tm_hour}, tm_min={nafsi.tm_min}, tm_sec={nafsi.tm_sec}, tm_wday={nafsi.tm_wday}, tm_yday={nafsi.tm_yday}, tm_isdst={nafsi.tm_isdst})")
 
 # ==============================================================================
 #  Public: wall-clock time
@@ -246,7 +246,7 @@ ikiwa _WINDOWS:
             ft = ffi.read_memory(buf, ffi.c_uint64)
             unix_100ns = ft - _EPOCH_OFFSET_100NS
             rudisha nambadesimali(unix_100ns) / 10000000.0
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             ffi.free(buf)
@@ -345,7 +345,7 @@ fafanua sleep(seconds):
             ffi.write_memory_with_offset(ts, 0, ffi.c_int64, sec)
             ffi.write_memory_with_offset(ts, 8, ffi.c_int64, nsec)
             _nanosleep(ts, Tupu)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             ffi.free(ts)
@@ -371,7 +371,7 @@ fafanua gmtime(secs=Tupu):
         ikiwa _WINDOWS:
             ret = _gmtime_s(tm_buf, sec_buf)
             ikiwa ret != 0:
-                ibua OSError("gmtime_s failed")
+                ibua KosaLaMfumo("gmtime_s failed")
         ingine:
             _gmtime_r(sec_buf, tm_buf)
         rudisha _read_tm(tm_buf)
@@ -397,7 +397,7 @@ fafanua localtime(secs=Tupu):
         ikiwa _WINDOWS:
             ret = _localtime_s(tm_buf, sec_buf)
             ikiwa ret != 0:
-                ibua OSError("localtime_s failed")
+                ibua KosaLaMfumo("localtime_s failed")
         ingine:
             _localtime_r(sec_buf, tm_buf)
         rudisha _read_tm(tm_buf)
@@ -416,7 +416,7 @@ fafanua mktime(t):
         _write_tm(tm_buf, t)
         result = _mktime(tm_buf)
         ikiwa result == -1:
-            ibua OverflowError("mktime(): argument out of range")
+            ibua KosaLaKufurika("mktime(): argument out of range")
         rudisha nambadesimali(result)
     mwishowe:
         ffi.free(tm_buf)
@@ -478,12 +478,12 @@ fafanua _init_tz():
     ikiwa _timezone_ptr:
         jaribu:
             tz = ffi.read_memory(_timezone_ptr, ffi.c_int64)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
     ikiwa _daylight_ptr:
         jaribu:
             dl = ffi.read_memory(_daylight_ptr, ffi.c_int32)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
     ikiwa _tzname_ptr:
         jaribu:
@@ -494,7 +494,7 @@ fafanua _init_tz():
                 std = ffi.string_at(p0)
             ikiwa p1:
                 dst = ffi.string_at(p1)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
 
     rudisha (tz, dl, (std, dst))

@@ -31,12 +31,12 @@ leta sys
 #  Exceptions and result objects
 # ==============================================================================
 
-ainisha SkipTest(Exception):
+ainisha SkipTest(Isipokuwa):
     """Raise to mark a test as skipped."""
     pita
 
 
-ainisha _ExpectedFailure(Exception):
+ainisha _ExpectedFailure(Isipokuwa):
     pita
 
 
@@ -88,7 +88,7 @@ ainisha TestResult:
         rudisha nafsi.failures == 0 na nafsi.errors == 0 na nafsi.unexpected_successes == 0
 
     fafanua summary(nafsi):
-        rudisha format_str("ran {nafsi.tests_run} test(s): {nafsi.failures} failure(s), {nafsi.errors} error(s), {nafsi.skipped} skipped, {nafsi.expected_failures} expected failure(s), {nafsi.unexpected_successes} unexpected success(es)")
+        rudisha umbiza_maneno("ran {nafsi.tests_run} test(s): {nafsi.failures} failure(s), {nafsi.errors} error(s), {nafsi.skipped} skipped, {nafsi.expected_failures} expected failure(s), {nafsi.unexpected_successes} unexpected success(es)")
 
 
 ainisha _RaisesContext:
@@ -104,7 +104,7 @@ ainisha _RaisesContext:
 
     fafanua __toka__(nafsi, exc_type, exc_value, traceback):
         ikiwa exc_type ni Tupu:
-            nafsi.test_case.fail(format_str("expected {nafsi.exc_type.__name__} to be raised"))
+            nafsi.test_case.fail(umbiza_maneno("expected {nafsi.exc_type.__name__} to be raised"))
         ikiwa ni_sampuli(exc_value, nafsi.exc_type):
             nafsi.exception = exc_value
             rudisha Kweli
@@ -128,7 +128,7 @@ ainisha TestCase:
 
     fafanua _test_id(nafsi):
         class_name = pata_sifa(nafsi, "_test_class_name", "TestCase")
-        rudisha format_str("{class_name}.{nafsi._test_method}")
+        rudisha umbiza_maneno("{class_name}.{nafsi._test_method}")
 
     fafanua id(nafsi):
         rudisha nafsi._test_id()
@@ -141,31 +141,31 @@ ainisha TestCase:
 
     fafanua assertEqual(nafsi, first, second, msg=""):
         ikiwa first != second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} != {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} != {second}"))
 
     fafanua assertNotEqual(nafsi, first, second, msg=""):
         ikiwa first == second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} == {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} == {second}"))
 
     fafanua assertTrue(nafsi, expr, msg=""):
         ikiwa sio expr:
-            nafsi.fail(msg ikiwa msg ingine format_str("{expr} is not true"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{expr} is not true"))
 
     fafanua assertFalse(nafsi, expr, msg=""):
         ikiwa expr:
-            nafsi.fail(msg ikiwa msg ingine format_str("{expr} is not false"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{expr} is not false"))
 
     fafanua assertIs(nafsi, first, second, msg=""):
         ikiwa first ni sio second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} is not {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} is not {second}"))
 
     fafanua assertIsNot(nafsi, first, second, msg=""):
         ikiwa first ni second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} is {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} is {second}"))
 
     fafanua assertIsNone(nafsi, value, msg=""):
         ikiwa value ni sio Tupu:
-            nafsi.fail(msg ikiwa msg ingine format_str("{value} is not None"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{value} is not None"))
 
     fafanua assertIsNotNone(nafsi, value, msg=""):
         ikiwa value ni Tupu:
@@ -173,43 +173,43 @@ ainisha TestCase:
 
     fafanua assertIn(nafsi, member, container, msg=""):
         ikiwa member sio katika container:
-            nafsi.fail(msg ikiwa msg ingine format_str("{member} not found in {container}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{member} not found in {container}"))
 
     fafanua assertNotIn(nafsi, member, container, msg=""):
         ikiwa member katika container:
-            nafsi.fail(msg ikiwa msg ingine format_str("{member} unexpectedly found in {container}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{member} unexpectedly found in {container}"))
 
     fafanua assertIsInstance(nafsi, value, cls, msg=""):
         ikiwa sio ni_sampuli(value, cls):
-            nafsi.fail(msg ikiwa msg ingine format_str("{value} is not an instance of {cls}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{value} is not an instance of {cls}"))
 
     fafanua assertNotIsInstance(nafsi, value, cls, msg=""):
         ikiwa ni_sampuli(value, cls):
-            nafsi.fail(msg ikiwa msg ingine format_str("{value} is an instance of {cls}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{value} is an instance of {cls}"))
 
     fafanua assertGreater(nafsi, first, second, msg=""):
         ikiwa sio first > second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} is not greater than {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} is not greater than {second}"))
 
     fafanua assertGreaterEqual(nafsi, first, second, msg=""):
         ikiwa sio first >= second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} is not greater than or equal to {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} is not greater than or equal to {second}"))
 
     fafanua assertLess(nafsi, first, second, msg=""):
         ikiwa sio first < second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} is not less than {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} is not less than {second}"))
 
     fafanua assertLessEqual(nafsi, first, second, msg=""):
         ikiwa sio first <= second:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} is not less than or equal to {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} is not less than or equal to {second}"))
 
     fafanua assertAlmostEqual(nafsi, first, second, places=7, msg=""):
         ikiwa viringisha(first - second, places) != 0:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} != {second} within {places} places"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} != {second} within {places} places"))
 
     fafanua assertNotAlmostEqual(nafsi, first, second, places=7, msg=""):
         ikiwa viringisha(first - second, places) == 0:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} == {second} within {places} places"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} == {second} within {places} places"))
 
     fafanua assertListEqual(nafsi, first, second, msg=""):
         nafsi.assertEqual(first, second, msg)
@@ -233,9 +233,9 @@ ainisha TestCase:
             func(*args, **kwargs)
         isipokuwa exc_type:
             rudisha Tupu
-        isipokuwa Exception kama error:
-            nafsi.fail(format_str("expected {exc_type.__name__}, got {aina(error).__name__}: {error}"))
-        nafsi.fail(format_str("expected {exc_type.__name__} to be raised"))
+        isipokuwa Isipokuwa kama error:
+            nafsi.fail(umbiza_maneno("expected {exc_type.__name__}, got {aina(error).__name__}: {error}"))
+        nafsi.fail(umbiza_maneno("expected {exc_type.__name__} to be raised"))
         rudisha Tupu
 
     fafanua assertRaisesRegex(nafsi, exc_type, pattern, func=Tupu, *args, **kwargs):
@@ -245,20 +245,20 @@ ainisha TestCase:
             func(*args, **kwargs)
         isipokuwa exc_type kama error:
             ikiwa pattern sio katika maneno(error):
-                nafsi.fail(format_str("'{pattern}' not found in '{error}'"))
+                nafsi.fail(umbiza_maneno("'{pattern}' not found in '{error}'"))
             rudisha Tupu
-        isipokuwa Exception kama error:
-            nafsi.fail(format_str("expected {exc_type.__name__}, got {aina(error).__name__}: {error}"))
-        nafsi.fail(format_str("expected {exc_type.__name__} to be raised"))
+        isipokuwa Isipokuwa kama error:
+            nafsi.fail(umbiza_maneno("expected {exc_type.__name__}, got {aina(error).__name__}: {error}"))
+        nafsi.fail(umbiza_maneno("expected {exc_type.__name__} to be raised"))
         rudisha Tupu
 
     fafanua assertRegex(nafsi, text, pattern, msg=""):
         ikiwa pattern sio katika maneno(text):
-            nafsi.fail(msg ikiwa msg ingine format_str("'{pattern}' not found in '{text}'"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("'{pattern}' not found in '{text}'"))
 
     fafanua assertNotRegex(nafsi, text, pattern, msg=""):
         ikiwa pattern katika maneno(text):
-            nafsi.fail(msg ikiwa msg ingine format_str("'{pattern}' unexpectedly found in '{text}'"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("'{pattern}' unexpectedly found in '{text}'"))
 
     fafanua assertCountEqual(nafsi, first, second, msg=""):
         remaining = orodha(second)
@@ -270,9 +270,9 @@ ainisha TestCase:
                     found = Kweli
                     vunja
             ikiwa sio found:
-                nafsi.fail(msg ikiwa msg ingine format_str("{first} != {second}"))
+                nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} != {second}"))
         ikiwa urefu(remaining) != 0:
-            nafsi.fail(msg ikiwa msg ingine format_str("{first} != {second}"))
+            nafsi.fail(msg ikiwa msg ingine umbiza_maneno("{first} != {second}"))
 
     # ---- execution ------------------------------------------------------
 
@@ -308,14 +308,14 @@ ainisha TestCase:
         isipokuwa KosaLaKudai kama error:
             status = "failure"
             result.addFailure(nafsi, error)
-        isipokuwa Exception kama error:
+        isipokuwa Isipokuwa kama error:
             status = "error"
             result.addError(nafsi, error)
 
         ikiwa setup_ok:
             jaribu:
                 nafsi.tearDown()
-            isipokuwa Exception kama error:
+            isipokuwa Isipokuwa kama error:
                 status = "error"
                 result.addError(nafsi, error)
 
@@ -340,11 +340,11 @@ ainisha _RaisesRegexContext:
 
     fafanua __toka__(nafsi, exc_type, exc_value, traceback):
         ikiwa exc_type ni Tupu:
-            nafsi.test_case.fail(format_str("expected {nafsi.exc_type.__name__} to be raised"))
+            nafsi.test_case.fail(umbiza_maneno("expected {nafsi.exc_type.__name__} to be raised"))
         ikiwa sio ni_sampuli(exc_value, nafsi.exc_type):
             rudisha Uongo
         ikiwa nafsi.pattern sio katika maneno(exc_value):
-            nafsi.test_case.fail(format_str("'{nafsi.pattern}' not found in '{exc_value}'"))
+            nafsi.test_case.fail(umbiza_maneno("'{nafsi.pattern}' not found in '{exc_value}'"))
         nafsi.exception = exc_value
         rudisha Kweli
 
@@ -376,7 +376,7 @@ ainisha FunctionTestCase(TestCase):
         isipokuwa KosaLaKudai kama error:
             status = "failure"
             result.addFailure(nafsi, error)
-        isipokuwa Exception kama error:
+        isipokuwa Isipokuwa kama error:
             status = "error"
             result.addError(nafsi, error)
         ikiwa status == "success":
@@ -482,7 +482,7 @@ ainisha TestLoader:
                     jaribu:
                         module = swalang_importlib.load_module_from_path(full_path)
                         suite.addTests(nafsi.loadTestsFromModule(module).tests)
-                    isipokuwa Exception kama error:
+                    isipokuwa Isipokuwa kama error:
                         suite.addTest(_LoadFailure(full_path, error))
         rudisha suite
 
@@ -506,7 +506,7 @@ ainisha _LoadFailure(TestCase):
 fafanua _matches_pattern(filename, pattern):
     ikiwa "*" sio katika pattern:
         rudisha filename == pattern
-    parts = pattern.split("*")
+    parts = pattern.gawa("*")
     prefix = parts[0]
     suffix = parts[urefu(parts) - 1]
     ikiwa urefu(filename) < urefu(prefix) + urefu(suffix):
@@ -527,13 +527,13 @@ ainisha TextTestRunner:
 
         ikiwa nafsi.verbosity > 0:
             kwa detail katika result.failure_details:
-                andika(format_str("FAIL: {detail[0].id()}: {detail[1]}"))
+                andika(umbiza_maneno("FAIL: {detail[0].id()}: {detail[1]}"))
             kwa detail katika result.error_details:
-                andika(format_str("ERROR: {detail[0].id()}: {detail[1]}"))
+                andika(umbiza_maneno("ERROR: {detail[0].id()}: {detail[1]}"))
             kwa detail katika result.skipped_details:
-                andika(format_str("SKIP: {detail[0].id()}: {detail[1]}"))
+                andika(umbiza_maneno("SKIP: {detail[0].id()}: {detail[1]}"))
             kwa test katika result.unexpected_success_details:
-                andika(format_str("UNEXPECTED SUCCESS: {test.id()}"))
+                andika(umbiza_maneno("UNEXPECTED SUCCESS: {test.id()}"))
             andika(result.summary())
 
         rudisha result
@@ -578,7 +578,7 @@ fafanua _cli_main(args):
             _usage()
             rudisha "help"
         ikiwaingine arg.startswith("-"):
-            andika(format_str("test: unrecognized option '{arg}'"))
+            andika(umbiza_maneno("test: unrecognized option '{arg}'"))
             _usage()
             rudisha Tupu
         ingine:
@@ -594,7 +594,7 @@ fafanua _cli_main(args):
             ikiwaingine os.path.isfile(path):
                 suite.addTests(defaultTestLoader.loadTestsFromName(path).tests)
             ingine:
-                andika(format_str("test: no such file or directory: {path}"))
+                andika(umbiza_maneno("test: no such file or directory: {path}"))
                 rudisha Tupu
 
     rudisha TextTestRunner(verbosity=verbosity).run(suite)
@@ -638,7 +638,7 @@ fafanua expectedFailure(func):
             func(*args, **kwargs)
         isipokuwa SkipTest kama error:
             ibua error
-        isipokuwa Exception kama error:
+        isipokuwa Isipokuwa kama error:
             ibua _ExpectedFailure(maneno(error))
         rudisha _UnexpectedSuccess()
     rudisha wrapper

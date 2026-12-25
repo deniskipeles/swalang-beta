@@ -134,7 +134,7 @@ fafanua _filter_upper(v, *a):      rudisha _to_str(v).upper()
 fafanua _filter_lower(v, *a):      rudisha _to_str(v).lower()
 fafanua _filter_title(v, *a):
     s = _to_str(v)
-    words = s.split(' ')
+    words = s.gawa(' ')
     result = []
     kwa w katika words:
         ikiwa w:
@@ -147,20 +147,20 @@ fafanua _filter_length(v, *a):     rudisha urefu(v) ikiwa v ni sio Tupu ingine 0
 fafanua _filter_escape(v, *a):     rudisha _SafeString(escape_html(_to_str(v)))
 fafanua _filter_raw(v, *a):        rudisha _SafeString(_to_str(v))
 fafanua _filter_int(v, *a):
-    jaribu: 
+    jaribu:
         rudisha nambakamili(v)
-    isipokuwa Exception: 
+    isipokuwa Isipokuwa:
         rudisha 0
 fafanua _filter_float(v, *a):
-    jaribu: 
+    jaribu:
         rudisha nambadesimali(v)
-    isipokuwa Exception: 
+    isipokuwa Isipokuwa:
         rudisha 0.0
 fafanua _filter_list(v, *a):
     ikiwa ni_sampuli(v, orodha): rudisha v
     jaribu:
         rudisha orodha(v)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         rudisha []
 fafanua _filter_reverse(v, *a):
     ikiwa ni_sampuli(v, maneno):
@@ -170,12 +170,12 @@ fafanua _filter_reverse(v, *a):
         rudisha result
     jaribu:
         rudisha orodha(reversed(orodha(v)))
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         rudisha v
 fafanua _filter_sort(v, *a):
     jaribu:
         rudisha sorted(orodha(v))
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         rudisha v
 fafanua _filter_unique(v, *a):
     ikiwa ni_sampuli(v, orodha):
@@ -313,7 +313,7 @@ fafanua _current_tests():
     rudisha _active_env.tests ikiwa _active_env ni sio Tupu ingine _TESTS
 
 
-ainisha _EvalError(Exception):
+ainisha _EvalError(Isipokuwa):
     pita
 
 
@@ -393,7 +393,7 @@ fafanua _apply_filter(value, filter_expr, ctx):
 
     fn = _current_filters().get(fname)
     ikiwa fn ni Tupu:
-        ibua _EvalError(format_str("Unknown filter: '{fname}'"))
+        ibua _EvalError(umbiza_maneno("Unknown filter: '{fname}'"))
     rudisha fn(value, *args)
 
 
@@ -463,7 +463,7 @@ fafanua _eval_single(expr, ctx):
         is_match.free()
         test_fn = _current_tests().get(testname)
         ikiwa test_fn ni Tupu:
-            ibua _EvalError(format_str("Unknown test: '{testname}'"))
+            ibua _EvalError(umbiza_maneno("Unknown test: '{testname}'"))
         ikiwa test_arg_str:
             test_arg = _eval_single(test_arg_str, ctx)
             result   = test_fn(lhs, test_arg)
@@ -571,7 +571,7 @@ fafanua _eval_single(expr, ctx):
             rudisha Tupu
 
     ikiwa '.' katika expr:
-        parts = expr.split('.')
+        parts = expr.gawa('.')
         obj   = _lookup(parts[0], ctx)
         kwa attr katika parts[1:]:
             ikiwa obj ni Tupu:
@@ -581,7 +581,7 @@ fafanua _eval_single(expr, ctx):
             ingine:
                 jaribu:
                     obj = pata_sifa(obj, attr, Tupu)
-                isipokuwa Exception:
+                isipokuwa Isipokuwa:
                     obj = Tupu
         rudisha obj
 
@@ -735,7 +735,7 @@ ainisha _RawNode:
 #  Parser
 # ==============================================================================
 
-ainisha TemplateError(Exception):
+ainisha TemplateError(Isipokuwa):
     """Raised for syntax and runtime errors in templates."""
     pita
 
@@ -785,7 +785,7 @@ ainisha _Parser:
 
             ikiwaingine typ == _TOK_BLOCK:
                 nafsi._consume()
-                tag_word = content.split()[0] ikiwa content.split() ingine ""
+                tag_word = content.gawa()[0] ikiwa content.gawa() ingine ""
 
                 ikiwa stop_tags na tag_word katika stop_tags:
                     rudisha (nodes, tag_word, content)
@@ -835,7 +835,7 @@ ainisha _Parser:
     fafanua _parse_for(nafsi, content):
         m = pcre2.match(r'^for\s+(.+?)\s+in\s+(.+)$', content)
         ikiwa sio m:
-            ibua TemplateError(format_str("Invalid for tag: '{content}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("Invalid for tag: '{content}'"))
         var_part  = m.group(1).strip()
         iter_expr = m.group(2).strip()
         m.free()
@@ -850,7 +850,7 @@ ainisha _Parser:
     fafanua _parse_set(nafsi, content):
         m = pcre2.match(r'^set\s+([a-zA-Z_]\w*)\s*=\s*(.+)$', content)
         ikiwa sio m:
-            ibua TemplateError(format_str("Invalid set tag: '{content}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("Invalid set tag: '{content}'"))
         name = m.group(1)
         expr = m.group(2).strip()
         m.free()
@@ -859,7 +859,7 @@ ainisha _Parser:
     fafanua _parse_block(nafsi, content):
         m = pcre2.match(r'^block\s+(\w+)', content)
         ikiwa sio m:
-            ibua TemplateError(format_str("Invalid block tag: '{content}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("Invalid block tag: '{content}'"))
         name = m.group(1)
         m.free()
         body, _, _ = nafsi.parse_body(['endblock'])
@@ -868,7 +868,7 @@ ainisha _Parser:
     fafanua _parse_extends(nafsi, content):
         m = pcre2.match(r'''extends\s+['"](.+?)['"]''', content)
         ikiwa sio m:
-            ibua TemplateError(format_str("Invalid extends tag: '{content}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("Invalid extends tag: '{content}'"))
         parent = m.group(1)
         m.free()
         rudisha _ExtendsNode(parent)
@@ -876,7 +876,7 @@ ainisha _Parser:
     fafanua _parse_include(nafsi, content):
         m = pcre2.match(r'''include\s+['"](.+?)['"]''', content)
         ikiwa sio m:
-            ibua TemplateError(format_str("Invalid include tag: '{content}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("Invalid include tag: '{content}'"))
         name = m.group(1)
         m.free()
         rudisha _IncludeNode(name)
@@ -933,9 +933,9 @@ ainisha _Renderer:
         ikiwa ni_sampuli(node, _ExprNode):
             jaribu:
                 value = _eval_expr(node.expr, ctx)
-            isipokuwa Exception kama e:
+            isipokuwa Isipokuwa kama e:
                 ikiwa nafsi._env._undefined_errors:
-                    ibua TemplateError(format_str("Error evaluating '{{{{ {node.expr} }}}}': {e}"))
+                    ibua KosaLaKiolezo(umbiza_maneno("Error evaluating '{{{{ {node.expr} }}}}': {e}"))
                 value = ""
             rudisha nafsi._output(value)
 
@@ -948,7 +948,7 @@ ainisha _Renderer:
         ikiwa ni_sampuli(node, _SetNode):
             jaribu:
                 ctx[node.name] = _eval_expr(node.expr, ctx)
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 ctx[node.name] = Tupu
             rudisha ""
 
@@ -977,7 +977,7 @@ ainisha _Renderer:
         kwa cond, body katika node.branches:
             jaribu:
                 result = _eval_expr(cond, ctx)
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 result = Uongo
             ikiwa result:
                 rudisha nafsi.render_nodes(body, ctx)
@@ -988,7 +988,7 @@ ainisha _Renderer:
     fafanua _render_for(nafsi, node, ctx):
         jaribu:
             iterable = _eval_expr(node.iter_expr, ctx)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             iterable = []
 
         ikiwa iterable ni Tupu:
@@ -1007,7 +1007,7 @@ ainisha _Renderer:
 
         is_tuple = ',' katika var_part
         ikiwa is_tuple:
-            vnames = [v.strip() kwa v katika var_part.split(',')]
+            vnames = [v.strip() kwa v katika var_part.gawa(',')]
         ingine:
             vnames = [var_part]
 
@@ -1045,9 +1045,9 @@ ainisha _Renderer:
         jaribu:
             tpl = nafsi._env.get_template(node.name)
             rudisha tpl.render(ctx)
-        isipokuwa Exception kama e:
+        isipokuwa Isipokuwa kama e:
             ikiwa nafsi._env._undefined_errors:
-                ibua TemplateError(format_str("Include error '{node.name}': {e}"))
+                ibua KosaLaKiolezo(umbiza_maneno("Include error '{node.name}': {e}"))
             rudisha ""
 
 # ==============================================================================
@@ -1138,7 +1138,7 @@ ainisha Template:
             _active_env = previous_env
 
     fafanua __uwakilishi__(nafsi):
-        rudisha format_str("<Template '{nafsi._name}'>")
+        rudisha umbiza_maneno("<Template '{nafsi._name}'>")
 
 # ==============================================================================
 #  Environment
@@ -1192,7 +1192,7 @@ ainisha Environment:
         ikiwa name katika nafsi._cache:
             rudisha nafsi._cache[name]
         ikiwa nafsi._loader ni Tupu:
-            ibua TemplateError(format_str("No loader configured (tried to load '{name}')"))
+            ibua KosaLaKiolezo(umbiza_maneno("No loader configured (tried to load '{name}')"))
         source = nafsi._loader.get_source(name)
         ikiwa nafsi._trim_blocks:
             source = _apply_trim_blocks(source)
@@ -1235,7 +1235,7 @@ ainisha BaseLoader:
     """Abstract base class for template loaders."""
 
     fafanua get_source(nafsi, name):
-        ibua NotImplementedError
+        ibua KosaLaKutotekelezwa
 
 
 ainisha FileSystemLoader(BaseLoader):
@@ -1258,7 +1258,7 @@ ainisha FileSystemLoader(BaseLoader):
             full = os.path.join(base, name)
             ikiwa os.path.isfile(full):
                 rudisha os.read_text(full)
-        ibua TemplateError(format_str("Template not found: '{name}'"))
+        ibua KosaLaKiolezo(umbiza_maneno("Template not found: '{name}'"))
 
     fafanua list_templates(nafsi):
         """Return a sorted list of all template names in the search paths."""
@@ -1284,7 +1284,7 @@ ainisha DictLoader(BaseLoader):
 
     fafanua get_source(nafsi, name):
         ikiwa name sio katika nafsi._mapping:
-            ibua TemplateError(format_str("Template not found: '{name}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("Template not found: '{name}'"))
         rudisha nafsi._mapping[name]
 
 
@@ -1306,12 +1306,12 @@ ainisha PrefixLoader(BaseLoader):
     fafanua get_source(nafsi, name):
         idx = name.find(nafsi._delimiter)
         ikiwa idx == -1:
-            ibua TemplateError(format_str("Template name '{name}' has no prefix"))
+            ibua KosaLaKiolezo(umbiza_maneno("Template name '{name}' has no prefix"))
         prefix = name[:idx]
         rest   = name[idx + 1:]
         loader = nafsi._mapping.get(prefix)
         ikiwa loader ni Tupu:
-            ibua TemplateError(format_str("No loader for prefix '{prefix}'"))
+            ibua KosaLaKiolezo(umbiza_maneno("No loader for prefix '{prefix}'"))
         rudisha loader.get_source(rest)
 
 
@@ -1329,9 +1329,9 @@ ainisha ChoiceLoader(BaseLoader):
         kwa loader katika nafsi._loaders:
             jaribu:
                 rudisha loader.get_source(name)
-            isipokuwa TemplateError:
+            isipokuwa KosaLaKiolezo:
                 pita
-        ibua TemplateError(format_str("Template not found in any loader: '{name}'"))
+        ibua KosaLaKiolezo(umbiza_maneno("Template not found in any loader: '{name}'"))
 
 # ==============================================================================
 #  Module-level convenience API

@@ -43,13 +43,13 @@ _JSON_BACKEND_NAMES = []
 jaribu:
     _JSON_BACKENDS.append(cjson)
     _JSON_BACKEND_NAMES.append("cjson")
-isipokuwa Exception:
+isipokuwa Isipokuwa:
     pita
 
 jaribu:
     _JSON_BACKENDS.append(yyjson)
     _JSON_BACKEND_NAMES.append("yyjson")
-isipokuwa Exception:
+isipokuwa Isipokuwa:
     pita
 
 ikiwa urefu(_JSON_BACKENDS) == 0:
@@ -73,7 +73,7 @@ fafanua _to_text(value):
         rudisha value.decode('utf-8')
     ikiwa ni_sampuli(value, safu_ya_baiti):
         rudisha baiti(value).decode('utf-8')
-    ibua KosaLaAina(format_str("the JSON object must be str, bytes or bytearray, not {aina(value)}"))
+    ibua KosaLaAina(umbiza_maneno("the JSON object must be str, bytes or bytearray, not {aina(value)}"))
 
 
 fafanua _backend_loads(text):
@@ -81,9 +81,9 @@ fafanua _backend_loads(text):
     kwa backend katika _JSON_BACKENDS:
         jaribu:
             rudisha backend.loads(text)
-        isipokuwa Exception kama error:
+        isipokuwa Isipokuwa kama error:
             last_error = error
-    ibua JSONDecodeError(format_str("Failed to parse JSON: {last_error}"), text, 0)
+    ibua KosaLaKusimbuaJSON(umbiza_maneno("Failed to parse JSON: {last_error}"), text, 0)
 
 
 # ==============================================================================
@@ -162,7 +162,7 @@ fafanua _key_to_string(key, skipkeys):
         rudisha maneno(key)
     ikiwa skipkeys:
         rudisha Tupu
-    ibua KosaLaAina(format_str("keys must be str, int, float, bool or None, not {aina(key)}"))
+    ibua KosaLaAina(umbiza_maneno("keys must be str, int, float, bool or None, not {aina(key)}"))
 
 
 # ==============================================================================
@@ -237,7 +237,7 @@ fafanua _encode(obj, level, indent_str, pretty, item_sep, key_sep, sort_keys, en
     ikiwa default ni sio Tupu:
         rudisha _encode(default(obj), level, indent_str, pretty, item_sep, key_sep, sort_keys, ensure_ascii, skipkeys, allow_nan, default, check_circular, seen)
 
-    ibua KosaLaAina(format_str("Object of type {aina(obj)} is not JSON serializable"))
+    ibua KosaLaAina(umbiza_maneno("Object of type {aina(obj)} is not JSON serializable"))
 
 
 fafanua dumps(obj, indent=Tupu, sort_keys=Uongo, ensure_ascii=Kweli, separators=Tupu, default=Tupu, skipkeys=Uongo, allow_nan=Kweli, check_circular=Kweli, cls=Tupu,):
@@ -320,7 +320,7 @@ ainisha _JSONParser:
         nafsi.length = urefu(text)
 
     fafanua error(nafsi, msg):
-        ibua JSONDecodeError(msg, nafsi.text, nafsi.pos)
+        ibua KosaLaKusimbuaJSON(msg, nafsi.text, nafsi.pos)
 
     fafanua skip_ws(nafsi):
         wakati nafsi.pos < nafsi.length:

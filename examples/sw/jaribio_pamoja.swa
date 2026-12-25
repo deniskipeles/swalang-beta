@@ -1,3 +1,0 @@
-pamoja open("./output.txt", "r") kama fl:
-    andika(fl.read())
-    fl.close()

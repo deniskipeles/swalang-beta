@@ -765,9 +765,9 @@ fafanua clear_error():
 
 fafanua _check(ret, label="SDL"):
     ikiwa ret < 0:
-        ibua SDLError(format_str("{label} failed: {get_error()}"))
+        ibua SDLError(umbiza_maneno("{label} failed: {get_error()}"))
 
-ainisha SDLError(Exception):
+ainisha SDLError(Isipokuwa):
     pita
 
 fafanua _enc(s):
@@ -955,7 +955,7 @@ ainisha Window:
     fafanua __anza__(nafsi, title, w, h, flags=SDL_WINDOW_SHOWN, x=SDL_WINDOWPOS_CENTERED, y=SDL_WINDOWPOS_CENTERED):
         nafsi.ptr = _SDL_CreateWindow(_enc(title), x, y, w, h, flags)
         ikiwa nafsi.ptr ni Tupu au nafsi.ptr.Address == 0:
-            ibua SDLError(format_str("SDL_CreateWindow failed: {get_error()}"))
+            ibua SDLError(umbiza_maneno("SDL_CreateWindow failed: {get_error()}"))
         nafsi._title = title
         nafsi.w = w
         nafsi.h = h
@@ -1079,7 +1079,7 @@ ainisha Renderer:
             surface = _SDL_GetWindowSurface(win_ptr)
             nafsi.ptr = _SDL_CreateSoftwareRenderer(surface)
         ikiwa nafsi.ptr ni Tupu au nafsi.ptr.Address == 0:
-            ibua SDLError(format_str("SDL_CreateRenderer failed: {get_error()}"))
+            ibua SDLError(umbiza_maneno("SDL_CreateRenderer failed: {get_error()}"))
 
     # --- Draw color ---
     fafanua set_draw_color(nafsi, r, g, b, a=255):
@@ -1326,7 +1326,7 @@ ainisha Texture:
         rptr = renderer.ptr ikiwa ni_sampuli(renderer, Renderer) ingine renderer
         nafsi.ptr = _SDL_CreateTexture(rptr, fmt, access, w, h)
         ikiwa nafsi.ptr ni Tupu au nafsi.ptr.Address == 0:
-            ibua SDLError(format_str("SDL_CreateTexture failed: {get_error()}"))
+            ibua SDLError(umbiza_maneno("SDL_CreateTexture failed: {get_error()}"))
         nafsi.w = w
         nafsi.h = h
         nafsi.fmt = fmt
@@ -1337,7 +1337,7 @@ ainisha Texture:
         sptr = surface.ptr  ikiwa ni_sampuli(surface,  Surface)  ingine surface
         ptr  = _SDL_CreateTextureFromSurface(rptr, sptr)
         ikiwa ptr ni Tupu au ptr.Address == 0:
-            ibua SDLError(format_str("CreateTextureFromSurface: {get_error()}"))
+            ibua SDLError(umbiza_maneno("CreateTextureFromSurface: {get_error()}"))
         t     = Texture.__tengeneza__(Texture)
         t.ptr = ptr
         t.fmt = 0
@@ -1423,7 +1423,7 @@ ainisha Surface:
         nafsi.ptr    = _SDL_CreateRGBSurface(0, w, h, depth, rmask, gmask, bmask, amask)
         nafsi._owned = Kweli
         ikiwa nafsi.ptr ni Tupu au nafsi.ptr.Address == 0:
-            ibua SDLError(format_str("SDL_CreateRGBSurface: {get_error()}"))
+            ibua SDLError(umbiza_maneno("SDL_CreateRGBSurface: {get_error()}"))
 
     @mbinu_tuli
     fafanua create(w, h):
@@ -1435,7 +1435,7 @@ ainisha Surface:
         s.ptr   = _SDL_CreateRGBSurfaceWithFormat(0, w, h, 32, fmt)
         s._owned = Kweli
         ikiwa s.ptr ni Tupu au s.ptr.Address == 0:
-            ibua SDLError(format_str("CreateRGBSurfaceWithFormat: {get_error()}"))
+            ibua SDLError(umbiza_maneno("CreateRGBSurfaceWithFormat: {get_error()}"))
         rudisha s
 
     @mbinu_tuli
@@ -1525,7 +1525,7 @@ ainisha AudioDevice:
             ffi.free(spec)
 
         ikiwa nafsi._id == 0:
-            ibua SDLError(format_str("SDL_OpenAudioDevice: {get_error()}"))
+            ibua SDLError(umbiza_maneno("SDL_OpenAudioDevice: {get_error()}"))
 
     fafanua play(nafsi):             _SDL_PauseAudioDevice(nafsi._id, 0)
     fafanua pause(nafsi):            _SDL_PauseAudioDevice(nafsi._id, 1)
@@ -1576,7 +1576,7 @@ ainisha GLContext:
         win_ptr   = window.ptr ikiwa ni_sampuli(window, Window) ingine window
         nafsi.ptr  = _SDL_GL_CreateContext(win_ptr)
         ikiwa nafsi.ptr ni Tupu au nafsi.ptr.Address == 0:
-            ibua SDLError(format_str("SDL_GL_CreateContext: {get_error()}"))
+            ibua SDLError(umbiza_maneno("SDL_GL_CreateContext: {get_error()}"))
 
     fafanua make_current(nafsi, window):
         win_ptr = window.ptr ikiwa ni_sampuli(window, Window) ingine window
@@ -1641,7 +1641,7 @@ ainisha Cursor:
     fafanua system(cursor_id):
         ptr = _SDL_CreateSystemCursor(cursor_id)
         ikiwa ptr ni Tupu au ptr.Address == 0:
-            ibua SDLError(format_str("CreateSystemCursor: {get_error()}"))
+            ibua SDLError(umbiza_maneno("CreateSystemCursor: {get_error()}"))
         rudisha Cursor(ptr)
 
     @mbinu_tuli
@@ -1908,7 +1908,7 @@ fafanua init(flags=SDL_INIT_EVERYTHING):
     """Initialize SDL2. Call once at startup."""
     ret = _SDL_Init(flags)
     ikiwa ret < 0:
-        ibua SDLError(format_str("SDL_Init failed: {get_error()}"))
+        ibua SDLError(umbiza_maneno("SDL_Init failed: {get_error()}"))
 
 fafanua init_subsystem(flags):
     _check(_SDL_InitSubSystem(flags), "InitSubSystem")

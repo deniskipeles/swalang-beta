@@ -49,7 +49,7 @@ ZSTD_CONTENTSIZE_ERROR = 0xFFFFFFFFFFFFFFFE
 ZSTD_DEFAULT_LEVEL = 3
 
 
-ainisha ZstdError(Exception):
+ainisha ZstdError(Isipokuwa):
     pita
 
 
@@ -88,7 +88,7 @@ fafanua _error_name(code):
 
 fafanua _check(code, label):
     ikiwa _is_error(code):
-        ibua ZstdError(format_str("{label}: {_error_name(code)}"))
+        ibua ZstdError(umbiza_maneno("{label}: {_error_name(code)}"))
     rudisha code
 
 

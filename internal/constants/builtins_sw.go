@@ -43,7 +43,7 @@ const (
 	BuiltinsFstringErrorConvertingResult          = "Kosa kubadilisha matokeo ya usemi wa f-string '%s' kuwa maneno: %s"
 	BuiltinsFstringStrDidNotReturnString          = "maneno() ya Swalang kwenye matokeo ya f-string haikurudisha maneno (imerudisha %s)"
 	BuiltinsFstringSingleBraceNotAllowed          = "f-string: '}' moja hairuhusiwi nje ya usemi"
-	BuiltinsFormatStringFuncName                  = "format_str"
+	BuiltinsFormatStringFuncName                  = "umbiza_maneno"
 	BuiltinsFormatStrFuncName                     = "f"
 
 	BuiltinFormatSpecifier_F_RequiresFloatOrIntegerNot_STRINGFORMATER = "kiainishi cha umbizo 'f' kinahitaji nambadesimali au nambakamili, si %s"
@@ -85,7 +85,7 @@ const (
 	BuiltinsIOOpenAppendPlusMode         = "at+"
 	BuiltinsPrintFuncName                = "andika"
 	BuiltinsInputFuncName                = "ingiza"
-	BuiltinsOpenFuncName                 = "open"
+	BuiltinsOpenFuncName                 = "fungua"
 )
 
 // internal/builtins/builtins_iter.go

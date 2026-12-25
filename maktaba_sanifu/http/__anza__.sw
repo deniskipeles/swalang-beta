@@ -74,7 +74,7 @@ fafanua parse_qs(query_str):
     ikiwa src.startswith("?"):
         src = src[1:]
 
-    kwa pair katika src.split("&"):
+    kwa pair katika src.gawa("&"):
         ikiwa sio pair:
             endelea
         ikiwa "=" katika pair:
@@ -105,7 +105,7 @@ fafanua parse_cookies(cookie_header):
     cookies = {}
     ikiwa sio cookie_header:
         rudisha cookies
-    kwa part katika cookie_header.split(";"):
+    kwa part katika cookie_header.gawa(";"):
         part = part.strip()
         ikiwa "=" katika part:
             idx   = part.find("=")
@@ -118,19 +118,19 @@ fafanua parse_cookies(cookie_header):
 
 fafanua _build_set_cookie(name, value, max_age=Tupu, path="/", domain=Tupu, http_only=Kweli, secure=Uongo, same_site="Lax"):
     """Build a Set-Cookie header value string."""
-    parts = [format_str("{name}={value}")]
+    parts = [umbiza_maneno("{name}={value}")]
     ikiwa path:
-        parts.append(format_str("Path={path}"))
+        parts.append(umbiza_maneno("Path={path}"))
     ikiwa domain:
-        parts.append(format_str("Domain={domain}"))
+        parts.append(umbiza_maneno("Domain={domain}"))
     ikiwa max_age ni sio Tupu:
-        parts.append(format_str("Max-Age={max_age}"))
+        parts.append(umbiza_maneno("Max-Age={max_age}"))
     ikiwa secure:
         parts.append("Secure")
     ikiwa http_only:
         parts.append("HttpOnly")
     ikiwa same_site:
-        parts.append(format_str("SameSite={same_site}"))
+        parts.append(umbiza_maneno("SameSite={same_site}"))
     rudisha "; ".join(parts)
 
 # ==============================================================================
@@ -215,7 +215,7 @@ ainisha Response:
     fafanua _headers_str(nafsi):
         parts = []
         kwa k katika nafsi.headers:
-            parts.append(format_str("{k}: {nafsi.headers[k]}\r\n"))
+            parts.append(umbiza_maneno("{k}: {nafsi.headers[k]}\r\n"))
         rudisha "".join(parts)
 
 # ==============================================================================
@@ -246,7 +246,7 @@ ainisha _RoutePattern:
         p = pattern
         ikiwa p != "/" na p.endswith("/"):
             p = p[:-1]
-        nafsi._parts       = p.split("/")
+        nafsi._parts       = p.gawa("/")
         nafsi._has_wildcard = "*" katika nafsi._parts
 
     fafanua match(nafsi, url, method="GET"):
@@ -258,12 +258,12 @@ ainisha _RoutePattern:
             rudisha (Uongo, {})
 
         # Strip query string
-        path = url.split("?")[0]
+        path = url.gawa("?")[0]
         # Normalise trailing slash
         ikiwa path != "/" na path.endswith("/"):
             path = path[:-1]
 
-        url_parts = path.split("/")
+        url_parts = path.gawa("/")
         pat_parts = nafsi._parts
         params    = {}
 
@@ -318,7 +318,7 @@ ainisha Request:
 
     fafanua __anza__(nafsi, msg, params=Tupu):
         nafsi.method  = msg.method
-        nafsi.path    = msg.uri.split("?")[0]
+        nafsi.path    = msg.uri.gawa("?")[0]
         nafsi.url     = msg.uri
         nafsi.query   = msg.query
         nafsi.headers = msg.get_headers()
@@ -338,7 +338,7 @@ ainisha Request:
         jaribu:
             rudisha jsonlib.loads(nafsi.text)
         isipokuwa jsonlib.JSONDecodeError kama error:
-            ibua HttpError(400, format_str("Invalid JSON body: {error}"))
+            ibua HttpError(400, umbiza_maneno("Invalid JSON body: {error}"))
 
     fafanua form(nafsi):
         """
@@ -400,7 +400,7 @@ ainisha Request:
 #  HttpError — raise from a route handler to send a structured error
 # ==============================================================================
 
-ainisha HttpError(Exception):
+ainisha HttpError(Isipokuwa):
     """
     Raise from a route handler to respond with a specific HTTP error code.
 
@@ -446,7 +446,7 @@ ainisha ClientResponse:
         ikiwa ni_sampuli(nafsi.body, baiti):
             jaribu:
                 nafsi.text = nafsi.body.decode('utf-8')
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 nafsi.text = ""
         ingine:
             nafsi.text = nafsi.body
@@ -531,10 +531,10 @@ fafanua _parse_status(message):
     raw = message.uri.strip()
     ikiwa sio raw:
         rudisha 0
-    token = raw.split(" ")[0]
+    token = raw.gawa(" ")[0]
     jaribu:
         rudisha nambakamili(token)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         rudisha 0
 
 
@@ -549,8 +549,8 @@ fafanua request(method, url, headers=Tupu, data=Tupu, json=Tupu, timeout=10.0):
     fafanua handler(conn, ev, ev_data):
         ikiwa ev == "CONNECT":
             req_lines = [
-                format_str("{method} {path} HTTP/1.1"),
-                format_str("Host: {host}"),
+                umbiza_maneno("{method} {path} HTTP/1.1"),
+                umbiza_maneno("Host: {host}"),
                 "Accept: */*",
                 "Connection: close",
                 "User-Agent: Swalang-HTTP/1.0",
@@ -568,7 +568,7 @@ fafanua request(method, url, headers=Tupu, data=Tupu, json=Tupu, timeout=10.0):
                     req_lines.append("Content-Type: text/plain; charset=utf-8")
 
             ikiwa has_body:
-                req_lines.append(format_str("Content-Length: {_body_length(body_data)}"))
+                req_lines.append(umbiza_maneno("Content-Length: {_body_length(body_data)}"))
 
             ikiwa headers:
                 kwa key katika headers:
@@ -577,11 +577,11 @@ fafanua request(method, url, headers=Tupu, data=Tupu, json=Tupu, timeout=10.0):
                         endelea
                     ikiwa lower == "content-type" na has_body:
                         endelea
-                    req_lines.append(format_str("{key}: {headers[key]}"))
+                    req_lines.append(umbiza_maneno("{key}: {headers[key]}"))
 
             req_lines.append("")
             req_lines.append(body_data)
-            mongoose.send(conn, "\r\n".join(req_lines))
+            mongoose.tuma(conn, "\r\n".join(req_lines))
 
         ikiwaingine ev == "RESPONSE":
             resp_data["status"] = _parse_status(ev_data)
@@ -609,7 +609,7 @@ fafanua request(method, url, headers=Tupu, data=Tupu, json=Tupu, timeout=10.0):
         mgr.free()
 
     ikiwa resp_data["error"]:
-        ibua HttpError(500, format_str("Request failed: {resp_data['error']}"))
+        ibua HttpError(500, umbiza_maneno("Request failed: {resp_data['error']}"))
     ikiwa resp_data["status"] == 0:
         ibua HttpError(500, "Connection closed before an HTTP response was received")
 
@@ -644,8 +644,8 @@ sambamba fafanua async_get(url, headers=Tupu, timeout=10.0):
     fafanua handler(conn, ev, ev_data):
         ikiwa ev == "CONNECT":
             req_lines = [
-                format_str("GET {path} HTTP/1.1"),
-                format_str("Host: {host}"),
+                umbiza_maneno("GET {path} HTTP/1.1"),
+                umbiza_maneno("Host: {host}"),
                 "Accept: */*",
                 "Connection: close",
                 "User-Agent: Swalang-HTTP/1.0",
@@ -653,10 +653,10 @@ sambamba fafanua async_get(url, headers=Tupu, timeout=10.0):
             ikiwa headers:
                 kwa key katika headers:
                     ikiwa key.lower() != "content-length":
-                        req_lines.append(format_str("{key}: {headers[key]}"))
+                        req_lines.append(umbiza_maneno("{key}: {headers[key]}"))
             req_lines.append("")
             req_lines.append("")
-            mongoose.send(conn, "\r\n".join(req_lines))
+            mongoose.tuma(conn, "\r\n".join(req_lines))
 
         ikiwaingine ev == "RESPONSE":
             resp_data["status"] = _parse_status(ev_data)
@@ -686,7 +686,7 @@ sambamba fafanua async_get(url, headers=Tupu, timeout=10.0):
         mgr.free()
 
     ikiwa resp_data["error"]:
-        ibua HttpError(500, format_str("Request failed: {resp_data['error']}"))
+        ibua HttpError(500, umbiza_maneno("Request failed: {resp_data['error']}"))
     ikiwa resp_data["status"] == 0:
         ibua HttpError(500, "Connection closed before an HTTP response was received")
     rudisha ClientResponse(resp_data["status"], resp_data["headers"], resp_data["body"], url)
@@ -986,12 +986,12 @@ ainisha Server:
             conn_ptr = conns[conn_key]
             jaribu:
                 mongoose.ws_send(conn_ptr, data, op)
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [server] broadcast error on {conn_key}: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [server] broadcast error on {conn_key}: {e}"))
 
     fafanua ws_count(nafsi, path):
         """Return the number of connected WebSocket clients on `path`."""
-        rudisha nafsi._ws_registry.count(path)
+        rudisha nafsi._ws_registry.hesabu(path)
 
     fafanua ws_send(nafsi, conn_ptr, data, op=mongoose.WEBSOCKET_OP_TEXT):
         """Send to a single WebSocket connection."""
@@ -1006,8 +1006,8 @@ ainisha Server:
         kwa hook katika nafsi._after_hooks:
             jaribu:
                 resp = hook(req, resp)
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [server] after_request hook error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [server] after_request hook error: {e}"))
 
         mongoose.http_reply(conn_ptr, resp.status, resp._headers_str(), resp.body)
 
@@ -1018,8 +1018,8 @@ ainisha Server:
                 resp = nafsi._error_handlers[status_code](req)
                 nafsi._send_response(conn_ptr, req, resp)
                 rudisha Tupu
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [server] error handler ({status_code}) raised: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [server] error handler ({status_code}) raised: {e}"))
 
         default_msg = message ikiwa message ingine maneno(status_code)
         mongoose.http_reply(conn_ptr, status_code, "Content-Type: text/plain; charset=utf-8\r\n", default_msg)
@@ -1038,9 +1038,9 @@ ainisha Server:
             isipokuwa HttpError kama e:
                 nafsi._send_error(conn_ptr, req, e.status_code, e.message)
                 rudisha Tupu
-            isipokuwa Exception kama e:
-                andika(format_str("⚠️  [server] before_request hook error: {e}"))
-                nafsi._send_error(conn_ptr, req, 500, format_str("Middleware error: {e}"))
+            isipokuwa Isipokuwa kama e:
+                andika(umbiza_maneno("⚠️  [server] before_request hook error: {e}"))
+                nafsi._send_error(conn_ptr, req, 500, umbiza_maneno("Middleware error: {e}"))
                 rudisha Tupu
 
         # Static file mounts (checked before dynamic routes)
@@ -1060,13 +1060,13 @@ ainisha Server:
                     nafsi._send_response(conn_ptr, req, resp)
                 isipokuwa HttpError kama e:
                     nafsi._send_error(conn_ptr, req, e.status_code, e.message)
-                isipokuwa Exception kama e:
-                    andika(format_str("🔥 [server] route handler error: {e}"))
-                    nafsi._send_error(conn_ptr, req, 500, format_str("Internal Server Error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("🔥 [server] route handler error: {e}"))
+                    nafsi._send_error(conn_ptr, req, 500, umbiza_maneno("Internal Server Error: {e}"))
                 rudisha Tupu
 
         # 404
-        nafsi._send_error(conn_ptr, req, 404, format_str("Not Found: {req.path}"))
+        nafsi._send_error(conn_ptr, req, 404, umbiza_maneno("Not Found: {req.path}"))
 
     fafanua _dispatch_ws_upgrade(nafsi, conn_ptr, raw_msg):
         req = Request(raw_msg)
@@ -1080,8 +1080,8 @@ ainisha Server:
                 nafsi._ws_registry.add(ws_path, conn_key, conn_ptr)
                 jaribu:
                     handler(conn_ptr, "OPEN", req)
-                isipokuwa Exception kama e:
-                    andika(format_str("🔥 [server] WS OPEN handler error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("🔥 [server] WS OPEN handler error: {e}"))
                 rudisha Tupu
         # No WS route matched
         mongoose.http_reply(conn_ptr, 404, "", "WebSocket route not found")
@@ -1100,20 +1100,20 @@ ainisha Server:
             ikiwa path na path katika nafsi._ws_routes:
                 jaribu:
                     nafsi._ws_routes[path](conn_ptr, "MSG", msg)
-                isipokuwa Exception kama e:
-                    andika(format_str("🔥 [server] WS MSG handler error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("🔥 [server] WS MSG handler error: {e}"))
 
         ikiwaingine ev_type == "CLOSE":
             path = nafsi._ws_registry.path_of(conn_key)
             ikiwa path na path katika nafsi._ws_routes:
                 jaribu:
                     nafsi._ws_routes[path](conn_ptr, "CLOSE", Tupu)
-                isipokuwa Exception kama e:
-                    andika(format_str("🔥 [server] WS CLOSE handler error: {e}"))
+                isipokuwa Isipokuwa kama e:
+                    andika(umbiza_maneno("🔥 [server] WS CLOSE handler error: {e}"))
                 nafsi._ws_registry.remove(conn_key)
 
         ikiwaingine ev_type == "ERROR":
-            andika(format_str("⚠️  [server] connection error: {msg}"))
+            andika(umbiza_maneno("⚠️  [server] connection error: {msg}"))
 
     # ------------------------------------------------------------------
     # Run
@@ -1136,16 +1136,16 @@ ainisha Server:
         nafsi._mgr = mongoose.Manager()
         nafsi._running = Kweli
         scheme    = "https" ikiwa (tls_cert na tls_key) ingine "http"
-        url       = format_str("{scheme}://{nafsi.host}:{nafsi.port}")
+        url       = umbiza_maneno("{scheme}://{nafsi.host}:{nafsi.port}")
 
         nafsi._mgr.http_listen(url, nafsi._internal_handler, tls_cert=tls_cert, tls_key=tls_key, tls_ca=tls_ca)
 
-        andika(format_str("🌐 Server running on {url}  (Ctrl-C to stop)"))
+        andika(umbiza_maneno("🌐 Server running on {url}  (Ctrl-C to stop)"))
         jaribu:
             wakati nafsi._running:
                 nafsi._mgr.poll(poll_ms)
-        isipokuwa Exception kama e:
-            andika(format_str("Server stopped: {e}"))
+        isipokuwa Isipokuwa kama e:
+            andika(umbiza_maneno("Server stopped: {e}"))
         mwishowe:
             nafsi._running = Uongo
             nafsi._mgr.free()

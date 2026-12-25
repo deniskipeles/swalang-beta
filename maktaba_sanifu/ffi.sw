@@ -115,14 +115,14 @@ ainisha _StructUnionBase:
         # This allows creating instances: my_struct = MyStruct(field1=1, field2=b'hello')
         # This part requires a more complex Go backend to handle instance creation
         # and marshalling from Python arguments. For now, we focus on type definition.
-        ibua NotImplementedError("Instance creation from Python is not yet implemented.")
+        ibua KosaLaKutotekelezwa("Instance creation from Python is not yet implemented.")
 
     @mbinu_aina
     fafanua from_address(cls, address):
         """Creates a Struct/Union instance from a memory address (a Pointer object)."""
         # This would require a Go backend function to wrap a raw pointer
         # with the struct/union type information.
-        ibua NotImplementedError("from_address is not yet implemented.")
+        ibua KosaLaKutotekelezwa("from_address is not yet implemented.")
 
 fafanua _create_ffi_type(cls, name, fields_list):
     """Helper to create Struct or Union types."""
@@ -171,7 +171,7 @@ ainisha Struct:
         # Allow access to the underlying FFI type, e.g., MyStruct.Size()
         ikiwa ina_sifa(nafsi._ffi_type, name):
             rudisha pata_sifa(nafsi._ffi_type, name)
-        ibua KosaLaSifa(format_str("'{nafsi.__class__.__name__}' object has no attribute '{name}'"))
+        ibua KosaLaSifa(umbiza_maneno("'{nafsi.__class__.__name__}' object has no attribute '{name}'"))
 
 ainisha Union:
     """
@@ -201,7 +201,7 @@ ainisha Union:
     fafanua __pata_sifa__(nafsi, name):
         ikiwa ina_sifa(nafsi._ffi_type, name):
             rudisha pata_sifa(nafsi._ffi_type, name)
-        ibua KosaLaSifa(format_str("'{nafsi.__class__.__name__}' object has no attribute '{name}'"))
+        ibua KosaLaSifa(umbiza_maneno("'{nafsi.__class__.__name__}' object has no attribute '{name}'"))
 
 
 ainisha CDLL:
@@ -225,7 +225,7 @@ ainisha CDLL:
         """
         Provides access to functions within the library by returning a
         stateless configurator function.
-        
+
         Example:
         libc = CDLL('c')
         printf = libc.printf([c_char_p], c_int32, is_variadic=True)
@@ -243,11 +243,11 @@ ainisha CDLL:
             )
             ikiwa ni_sampuli(func_obj, FFIError):
                 ibua func_obj
-            
+
             # Create the final callable that wraps the FFI call.
             fafanua wrapper(*args):
                 rudisha _ffi_native.call_function(func_obj, *args)
-            
+
             rudisha wrapper
 
         rudisha configure_function
@@ -283,11 +283,11 @@ fafanua _load_standard_library(name):
     isipokuwa FFIError:
         ikiwa sys.platform == 'darwin':
             jaribu:
-                rudisha CDLL(format_str("lib{name}.dylib"))
+                rudisha CDLL(umbiza_maneno("lib{name}.dylib"))
             isipokuwa FFIError:
                 pita
         ikiwaingine sys.platform == 'linux':
-            kwa candidate katika [format_str("lib{name}.so"), format_str("lib{name}.so.6")]:
+            kwa candidate katika [umbiza_maneno("lib{name}.so"), umbiza_maneno("lib{name}.so.6")]:
                 jaribu:
                     rudisha CDLL(candidate)
                 isipokuwa FFIError:

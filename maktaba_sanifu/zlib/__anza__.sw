@@ -16,7 +16,7 @@ leta sys
 fafanua _load_library_with_fallbacks(base_name):
     """Tries to load zlib using common platform-specific names."""
     platform = sys.platform
-    
+
     candidates = []
     ikiwa platform == 'windows':
         candidates = ['zlib1.dll', 'zlib.dll']
@@ -36,7 +36,7 @@ fafanua _load_library_with_fallbacks(base_name):
             rudisha ffi.CDLL(name)
         isipokuwa ffi.FFIError kama e:
             last_error = e
-    
+
     ibua last_error
 
 _zlib = Tupu
@@ -45,14 +45,14 @@ jaribu:
     _zlib = _load_library_with_fallbacks("z")
     ZLIB_AVAILABLE = Kweli
 isipokuwa ffi.FFIError kama e:
-    andika(format_str("Warning: Failed to load zlib: {e}"))
+    andika(umbiza_maneno("Warning: Failed to load zlib: {e}"))
     andika("Compression functionality will not be available.")
 
 # ==============================================================================
 #  Exception and Constants
 # ==============================================================================
 
-ainisha ZlibError(Exception):
+ainisha ZlibError(Isipokuwa):
     """Exception raised for zlib-related errors."""
     pita
 
@@ -104,7 +104,7 @@ ikiwa ZLIB_AVAILABLE:
         [ffi.c_void_p, ffi.POINTER(ffi.c_ulong), ffi.c_void_p, ffi.c_ulong],
         ffi.c_int32
     )
-    
+
     # uLong crc32(uLong crc, const Bytef *buf, uInt len);
     _crc32 = _zlib.crc32(
         [ffi.c_ulong, ffi.c_void_p, ffi.c_uint32],
@@ -133,7 +133,7 @@ ikiwa ZLIB_AVAILABLE:
 fafanua compress(data, level=Z_DEFAULT_COMPRESSION):
     """
     Compresses the data, returning a bytes object.
-    
+
     :param data: The input data, as bytes or a string (which will be UTF-8 encoded).
     :param level: An integer from 0 to 9, or -1 for the default compression level.
     :return: A bytes object containing the compressed data.
@@ -153,7 +153,7 @@ fafanua compress(data, level=Z_DEFAULT_COMPRESSION):
     source_len = urefu(source_bytes)
     # Estimate the maximum buffer size needed for the compressed data
     bound = source_len + (source_len // 1000) + 12
-    
+
     # Allocate memory for the destination buffer and the destination length
     dest_buf = ffi.malloc(bound)
     dest_len_ptr = ffi.malloc(ffi.c_ulong.Size())
@@ -165,11 +165,11 @@ fafanua compress(data, level=Z_DEFAULT_COMPRESSION):
         # Call the C function
         res = _compress2(dest_buf, dest_len_ptr, source_bytes, source_len, level)
         ikiwa res != Z_OK:
-            ibua ZlibError(format_str("zlib compression error: {res}"))
+            ibua ZlibError(umbiza_maneno("zlib compression error: {res}"))
 
         # Read the actual size of the compressed data
         actual_size = ffi.read_memory(dest_len_ptr, ffi.c_ulong)
-        
+
         # Read the compressed data from the buffer
         compressed_data = ffi.buffer_to_bytes(dest_buf, actual_size)
         rudisha compressed_data
@@ -182,7 +182,7 @@ fafanua compress(data, level=Z_DEFAULT_COMPRESSION):
 fafanua decompress(data):
     """
     Decompresses the data, returning a bytes object.
-    
+
     :param data: The compressed data, as a bytes object.
     :return: A bytes object containing the decompressed data.
     """
@@ -191,9 +191,9 @@ fafanua decompress(data):
 
     ikiwa sio ni_sampuli(data, baiti):
         ibua KosaLaAina("a bytes-like object is required, not a '" + aina(data) + "'")
-        
+
     source_len = urefu(data)
-    
+
     # We don't know the uncompressed size, so we start with a guess and loop if it's too small.
     buffer_size = source_len * 2
     ikiwa buffer_size == 0:
@@ -219,7 +219,7 @@ fafanua decompress(data):
                 endelea
             ingine:
                 # A real data error occurred.
-                ibua ZlibError(format_str("zlib decompression error: {res}"))
+                ibua ZlibError(umbiza_maneno("zlib decompression error: {res}"))
 
         actual_size = ffi.read_memory(dest_len_ptr, ffi.c_ulong)
         decompressed_data = ffi.buffer_to_bytes(dest_buf, actual_size)
@@ -268,7 +268,7 @@ fafanua inflate_raw(data, output_size=0):
             # Negative windowBits selects a raw DEFLATE stream.
             res = _inflateInit2(strm, -15, _zlibVersion(), _ZSTREAM_SIZE)
             ikiwa res != Z_OK:
-                ibua ZlibError(format_str("zlib inflateInit2 error: {res}"))
+                ibua ZlibError(umbiza_maneno("zlib inflateInit2 error: {res}"))
             initialized = Kweli
 
             res = _inflate(strm, Z_FINISH)
@@ -280,7 +280,7 @@ fafanua inflate_raw(data, output_size=0):
                     ibua ZlibError("zlib decompression error: output size mismatch")
                 buffer_size = buffer_size * 2
                 endelea
-            ibua ZlibError(format_str("zlib decompression error: {res}"))
+            ibua ZlibError(umbiza_maneno("zlib decompression error: {res}"))
         mwishowe:
             ikiwa initialized:
                 _inflateEnd(strm)
@@ -291,7 +291,7 @@ fafanua inflate_raw(data, output_size=0):
 fafanua crc32(data, value=0):
     """
     Computes a CRC (Cyclic Redundancy Check) checksum of data.
-    
+
     :param data: The input data, as bytes or a string.
     :param value: An optional starting value for the checksum.
     :return: An unsigned 32-bit integer.

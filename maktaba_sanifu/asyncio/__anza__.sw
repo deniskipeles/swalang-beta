@@ -42,7 +42,7 @@ ainisha Task(Future):
         nafsi.result = Tupu
         nafsi.error = Tupu
         nafsi._callbacks = []
-        
+
         nafsi.coro = coro
         nafsi.loop = loop
         # Start executing the coroutine immediately
@@ -50,8 +50,8 @@ ainisha Task(Future):
 
     fafanua _step(nafsi, value):
         jaribu:
-            result = nafsi.coro.send(value)
-            
+            result = nafsi.coro.tuma(value)
+
             # If it yielded a Future, wait for it
             ikiwa ina_sifa(result, "add_done_callback"):
                 result.add_done_callback(nafsi._wakeup)
@@ -62,17 +62,17 @@ ainisha Task(Future):
             ingine:
                 # If it yielded a plain value, just re-step immediately
                 nafsi._step(result)
-                
-        isipokuwa StopIteration kama e:
-            # FIX: In Swalang, the return value of a generator 
+
+        isipokuwa KomeshaMarudio kama e:
+            # FIX: In Swalang, the return value of a generator
             # is stored in the 'value' attribute of the StopIteration error instance.
             val = Tupu
             jaribu:
                 val = e.value
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 pita
             nafsi.set_result(val)
-        isipokuwa Exception kama e:
+        isipokuwa Isipokuwa kama e:
             nafsi.set_exception(e)
 
     fafanua _wakeup(nafsi, future):
@@ -95,12 +95,12 @@ fafanua sleep(delay):
     fut = Future()
     loop = get_event_loop()
     timer = uv.Timer(loop)
-    
+
     fafanua on_timeout():
         timer.stop()
         timer.close()
         fut.set_result(Tupu)
-        
+
     # Start the native libuv timer
     timer.start(on_timeout, nambakamili(delay * 1000), 0)
     rudisha fut
@@ -112,11 +112,11 @@ fafanua create_task(coro):
 fafanua gather(*coros):
     fut = Future()
     loop = get_event_loop()
-    
+
     results = []
     kwa i katika pengo(urefu(coros)):
         results.append(Tupu)
-        
+
     state = [urefu(coros)] # Mutable list trick to keep state in closures
 
     ikiwa state[0] == 0:
@@ -147,14 +147,14 @@ fafanua gather(*coros):
 fafanua run(coro):
     loop = get_event_loop()
     task = Task(coro, loop)
-    
+
     # Start the libuv event loop. It blocks until all tasks/timers finish!
     loop.run()
-    
+
     kote _loop
     _loop.close()
     _loop = Tupu
-    
+
     ikiwa task.error ni sio Tupu:
         ibua task.error
     rudisha task.result

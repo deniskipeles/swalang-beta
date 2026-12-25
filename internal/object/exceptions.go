@@ -349,23 +349,45 @@ func init() {
 	// Keep the English names available in localised builds so programs and
 	// libraries written with the canonical Python spelling keep working.
 	englishAliases := map[string]*Class{
-		"SyntaxError":         SyntaxErrorClass,
-		"TypeError":           TypeErrorClass,
-		"ValueError":          ValueErrorClass,
-		"NameError":           NameErrorClass,
-		"IndexError":          IndexErrorClass,
-		"KeyError":            KeyErrorClass,
-		"AttributeError":      AttributeErrorClass,
-		"ZeroDivisionError":   ZeroDivisionErrorClass,
-		"AssertionError":      AssertionErrorClass,
-		"ImportError":         ImportErrorClass,
-		"ModuleImportError":   ModuleImportErrorClass,
-		"ModuleNotFoundError": ModuleNotFoundErrorClass,
-		"RuntimeError":        RuntimeErrorClass,
+		"BaseException":         BaseExceptionClass,
+		"Exception":             ExceptionClass,
+		"SyntaxError":           SyntaxErrorClass,
+		"TypeError":             TypeErrorClass,
+		"ValueError":            ValueErrorClass,
+		"NameError":             NameErrorClass,
+		"IndexError":            IndexErrorClass,
+		"KeyError":              KeyErrorClass,
+		"AttributeError":        AttributeErrorClass,
+		"ZeroDivisionError":     ZeroDivisionErrorClass,
+		"AssertionError":        AssertionErrorClass,
+		"ImportError":           ImportErrorClass,
+		"ModuleImportError":     ModuleImportErrorClass,
+		"ModuleNotFoundError":   ModuleNotFoundErrorClass,
+		"RuntimeError":          RuntimeErrorClass,
+		"OSError":               OSErrorClass,
+		"NotImplementedError":   NotImplementedErrorClass,
+		"EOFError":              EOFErrorClass,
+		"OverflowError":         OverflowErrorClass,
+		"CancelledError":        CancelledErrorClass,
+		"JSONDecodeError":       JSONDecodeErrorClass,
+		"JSONEncodeError":       JSONEncodeErrorClass,
+		"InternalServerError":   InternalServerErrorClass,
+		"AsyncHTTPHandlerError": AsyncHTTPHandlerErrorClass,
+		"InternalError":         InternalErrorClass,
+		"TemplateError":         TemplateErrorClass,
+		"StopIteration":         StopIterationClass,
+		"HTTPClientError":       HTTPClientErrorClass,
+		"HTTPServerError":       HTTPServerErrorClass,
+		"RequestError":          RequestErrorClass,
+		"TimeoutError":          TimeoutErrorClass,
+		"WebSocketClosedError":  WebSocketClosedErrorClass,
+		"WebSocketWriteError":   WebSocketWriteErrorClass,
+		"WebSocketReadError":    WebSocketReadErrorClass,
 	}
 	for name, class := range englishAliases {
 		BuiltinExceptionClasses[name] = class
 	}
+	registerSwahiliExceptionAliases()
 
 	// Update the singleton STOP_ITERATION error object with its class
 	STOP_ITERATION.ErrorClass = StopIterationClass

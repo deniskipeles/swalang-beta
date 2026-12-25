@@ -3012,6 +3012,11 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 	if getter, ok := obj.(object.AttributeGetter); ok {
 		ctx := &VMContext{vm: vm}
 		attrVal, found := getter.GetObjectAttribute(ctx, attrName)
+		if !found {
+			if alias := object.TranslateAttributeName(attrName); alias != attrName {
+				attrVal, found = getter.GetObjectAttribute(ctx, alias)
+			}
+		}
 		if found {
 			if object.IsError(attrVal) {
 				return attrVal.(error)

@@ -19,7 +19,7 @@ fafanua _load_library():
         candidates =["bin/x86_64-windows-gnu/cjson/cjson.dll", "cjson.dll"]
     ikiwaingine platform == 'darwin':
         candidates = ["libcjson.dylib"]
-    
+
     kwa name katika candidates:
         jaribu:
             rudisha ffi.CDLL(name)
@@ -39,7 +39,7 @@ ingine:
 #  Exception and Constants
 # ==============================================================================
 
-ainisha CJSONError(Exception):
+ainisha CJSONError(Isipokuwa):
     """Exception raised for cJSON-related errors."""
     pita
 
@@ -125,11 +125,11 @@ fafanua _cjson_to_swalang(item_ptr):
     ikiwaingine item_type == cJSON_Object:
         obj = {}
         child_ptr = ffi.read_memory_with_offset(item_ptr, 16, ffi.c_void_p)
-        
+
         wakati child_ptr na pata_sifa(child_ptr, "Address", 0) != 0:
             key_val = ffi.read_memory_with_offset(child_ptr, 56, ffi.c_char_p)
             key = key_val ikiwa ni_sampuli(key_val, maneno) ingine ""
-            
+
             obj[key] = _cjson_to_swalang(child_ptr)
             child_ptr = ffi.read_memory_with_offset(child_ptr, 0, ffi.c_void_p)
         rudisha obj
@@ -162,7 +162,7 @@ fafanua _swalang_to_cjson(item):
             _cJSON_AddItemToObject(c_obj, key.encode('utf-8'), c_value)
         rudisha c_obj
     ingine:
-        ibua CJSONError(format_str("Object of type '{aina(item)}' is not JSON serializable"))
+        ibua CJSONError(umbiza_maneno("Object of type '{aina(item)}' is not JSON serializable"))
 
 # ==============================================================================
 #  High-Level Swalang API
@@ -177,7 +177,7 @@ fafanua loads(json_string):
     root_ptr = _cJSON_Parse(json_string.encode('utf-8'))
     ikiwa sio root_ptr au pata_sifa(root_ptr, "Address", 0) == 0:
         ibua CJSONError("Failed to parse JSON string.")
-    
+
     jaribu:
         swalang_obj = _cjson_to_swalang(root_ptr)
         rudisha swalang_obj
@@ -197,16 +197,16 @@ fafanua dumps(obj, indent=Uongo):
             char_ptr = _cJSON_Print(cjson_obj_ptr)
         ingine:
             char_ptr = _cJSON_PrintUnformatted(cjson_obj_ptr)
-            
+
         ikiwa sio char_ptr au pata_sifa(char_ptr, "Address", 0) == 0:
             ibua CJSONError("Failed to print cJSON structure to string.")
-        
+
         jaribu:
             result_string = ffi.string_at(char_ptr)
             rudisha result_string
         mwishowe:
             ffi.free(char_ptr)
-            
+
     mwishowe:
         _cJSON_Delete(cjson_obj_ptr)
 

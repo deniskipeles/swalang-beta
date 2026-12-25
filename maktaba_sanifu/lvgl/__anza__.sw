@@ -986,7 +986,7 @@ ainisha Anim:
     fafanua set_path(nafsi, name):
         fn = _ANIM_PATH_MAP.get(name)
         ikiwa fn ni Tupu:
-            ibua KosaLaThamani(format_str("Unknown anim path: {name}"))
+            ibua KosaLaThamani(umbiza_maneno("Unknown anim path: {name}"))
         _lv_anim_set_path_cb(nafsi._buf, fn)
 
     fafanua set_delay(nafsi, ms):
@@ -1895,7 +1895,7 @@ ainisha InputDevice:
     fafanua write_pointer(data_ptr, x, y, state):
         """
         Write x, y, state into lv_indev_data_t.
-        
+
         Layout in LVGL v9.5 (64-bit):
           0:  gesture_type[6] (6 * 4 bytes)
          24:  gesture_data[6] (6 * 8 bytes)

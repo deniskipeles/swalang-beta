@@ -16,7 +16,7 @@ leta sys
 fafanua _load_library_with_fallbacks(base_name):
     """Tries to load liblzma using common platform-specific names."""
     platform = sys.platform
-    
+
     candidates = []
     ikiwa platform == 'windows':
         candidates = ['liblzma.dll']
@@ -36,7 +36,7 @@ fafanua _load_library_with_fallbacks(base_name):
             rudisha ffi.CDLL(name)
         isipokuwa ffi.FFIError kama e:
             last_error = e
-    
+
     ibua last_error
 
 _lib = Tupu
@@ -45,14 +45,14 @@ jaribu:
     _lib = _load_library_with_fallbacks("lzma")
     LZMA_AVAILABLE = Kweli
 isipokuwa ffi.FFIError kama e:
-    andika(format_str("Warning: Failed to load liblzma: {e}"))
+    andika(umbiza_maneno("Warning: Failed to load liblzma: {e}"))
     andika("LZMA compression functionality will not be available.")
 
 # ==============================================================================
 #  Exception and Constants
 # ==============================================================================
 
-ainisha LZMAError(Exception):
+ainisha LZMAError(Isipokuwa):
     """Exception raised for lzma-related errors."""
     pita
 
@@ -129,7 +129,7 @@ ikiwa LZMA_AVAILABLE:
 fafanua compress(data, preset=PRESET_DEFAULT, check=CHECK_CRC64):
     """
     Compresses the data, returning a bytes object in the .xz format.
-    
+
     :param data: The input data, as bytes or a string (which will be UTF-8 encoded).
     :param preset: An integer from 0 to 9 for compression level.
     :param check: The integrity check to use (e.g., lzma.CHECK_CRC64).
@@ -148,19 +148,19 @@ fafanua compress(data, preset=PRESET_DEFAULT, check=CHECK_CRC64):
         ibua KosaLaAina("a bytes-like object is required, not a '" + maneno(aina(data)) + "'")
 
     source_len = urefu(source_bytes)
-    
+
     # Use a more accurate buffer size estimation
     # The maximum expansion for LZMA is about 0.5% + 12 bytes for very small inputs
     # But for safety, we'll use a larger bound
     bound = kiwango_juu(source_len + (source_len // 4) + 1024, 8192)
-    
+
     out_buf = ffi.malloc(bound)
     out_pos_ptr = ffi.malloc(ffi.c_uint64.Size())
-    
+
     jaribu:
         # Initialize out_pos to 0
         ffi.write_memory(out_pos_ptr, ffi.c_uint64, 0)
-        
+
         res = _lzma_easy_buffer_encode(
             preset,           # preset
             check,            # check
@@ -186,7 +186,7 @@ fafanua decompress(data, memlimit=MEMLIMIT_DEFAULT):
     """
     Decompresses the data, returning a bytes object.
     This function can decompress both .xz and .lzma formats.
-    
+
     :param data: The compressed data, as a bytes object.
     :param memlimit: A memory usage limit in bytes to prevent decompression bombs.
     :return: A bytes object containing the decompressed data.
@@ -196,9 +196,9 @@ fafanua decompress(data, memlimit=MEMLIMIT_DEFAULT):
 
     ikiwa sio ni_sampuli(data, baiti):
         ibua KosaLaAina("a bytes-like object is required, not a '" + maneno(aina(data)) + "'")
-        
+
     source_len = urefu(data)
-    
+
     # Pointers required by the C function
     memlimit_ptr = ffi.malloc(ffi.c_uint64.Size())
     in_pos_ptr = ffi.malloc(ffi.c_uint64.Size())
@@ -216,10 +216,10 @@ fafanua decompress(data, memlimit=MEMLIMIT_DEFAULT):
         wakati Kweli:
             out_buf = ffi.malloc(buffer_size)
             ffi.write_memory(out_pos_ptr, ffi.c_uint64, 0)  # Reset for each attempt
-            
+
             # Reset in_pos for each attempt
             ffi.write_memory(in_pos_ptr, ffi.c_uint64, 0)
-            
+
             # The `flags` argument is reserved and should be 0.
             res = _lzma_stream_buffer_decode(
                 memlimit_ptr,     # memlimit

@@ -61,6 +61,8 @@ func (s *String) GetObjectAttribute(ctx ExecutionContext, name string) (Object, 
 	// New methods:
 	case constants.STRING_SPLIT_METHOD_NAME:
 		return makeStringMethod(constants.STRING_SPLIT_METHOD_NAME, pyStringSplitFn), true
+	case constants.STRING_COUNT_METHOD_NAME:
+		return makeStringMethod(constants.STRING_COUNT_METHOD_NAME, pyStringCountFn), true
 	case constants.STRING_JOIN_METHOD_NAME:
 		return makeStringMethod(constants.STRING_JOIN_METHOD_NAME, pyStringJoinFn), true
 	case constants.STRING_STRIP_METHOD_NAME:
@@ -168,6 +170,22 @@ func pyStringEncodeFn(ctx ExecutionContext, args ...Object) Object {
 		return errObj
 	}
 	return &Bytes{Value: encoded}
+}
+
+// pyStringCountFn implements string.count(sub)
+func pyStringCountFn(ctx ExecutionContext, args ...Object) Object {
+	selfStr, ok := args[0].(*String)
+	if !ok {
+		return NewError(constants.TypeError, constants.STRING_COUNT_ARG_COUNT_ERROR, len(args)-1)
+	}
+	if len(args) != 2 {
+		return NewError(constants.TypeError, constants.STRING_COUNT_ARG_COUNT_ERROR, len(args)-1)
+	}
+	sub, ok := args[1].(*String)
+	if !ok {
+		return NewError(constants.TypeError, constants.STRING_COUNT_ARG_COUNT_ERROR, len(args)-1)
+	}
+	return &Integer{Value: int64(strings.Count(selfStr.Value, sub.Value))}
 }
 
 // pyStringSplitFn implements string.split(sep=None, maxsplit=-1)

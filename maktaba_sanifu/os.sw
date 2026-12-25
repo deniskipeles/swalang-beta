@@ -65,16 +65,16 @@ ikiwa _WINDOWS:
 #  OSError
 # ==============================================================================
 
-ainisha error(OSError):
+ainisha error(KosaLaMfumo):
     """OS-level error.  Has .errno and .strerror attributes."""
     fafanua __anza__(nafsi, errno_val, strerror, filename=Tupu):
         nafsi.errno    = errno_val
         nafsi.strerror = strerror
         nafsi.filename = filename
         ikiwa filename:
-            bora().__anza__(format_str("[Errno {errno_val}] {strerror}: '{filename}'"))
+            bora().__anza__(umbiza_maneno("[Errno {errno_val}] {strerror}: '{filename}'"))
         ingine:
-            bora().__anza__(format_str("[Errno {errno_val}] {strerror}"))
+            bora().__anza__(umbiza_maneno("[Errno {errno_val}] {strerror}"))
 
 OSError = error
 
@@ -108,7 +108,7 @@ fafanua _strerror(code):
     s = _strerror_fn(code)
     ikiwa s na pata_sifa(s, "Address", Tupu):
         rudisha ffi.string_at(s)
-    rudisha format_str("errno {code}")
+    rudisha umbiza_maneno("errno {code}")
 
 
 fafanua _raise_errno(path=Tupu):
@@ -124,10 +124,10 @@ _getenv_fn   = _libc.getenv([ffi.c_char_p], ffi.c_void_p)
 ikiwa _WINDOWS:
     _putenv_fn = _libc._putenv([ffi.c_char_p], ffi.c_int32)
     fafanua _setenv(key, value):
-        kv = format_str("{key}={value}")
+        kv = umbiza_maneno("{key}={value}")
         _putenv_fn(kv.encode('utf-8'))
     fafanua _unsetenv(key):
-        kv = format_str("{key}=")
+        kv = umbiza_maneno("{key}=")
         _putenv_fn(kv.encode('utf-8'))
 ingine:
     _setenv_fn   = _libc.setenv(  [ffi.c_char_p, ffi.c_char_p, ffi.c_int32], ffi.c_int32)
@@ -195,7 +195,7 @@ ingine:
 ikiwa sio _WINDOWS:
     jaribu:
         _urandom_dev = Tupu  # opened lazily
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
 
 # ==============================================================================
@@ -233,7 +233,7 @@ ainisha _Environ:
         # There's no portable way to enumerate all env vars through libc alone.
         # Return a plain dict of what the caller has accessed.  For full enumeration,
         # platform-specific extensions (e.g. /proc/self/environ) would be needed.
-        ibua NotImplementedError("environ.copy() requires platform-specific enumeration")
+        ibua KosaLaKutotekelezwa("environ.copy() requires platform-specific enumeration")
 
 
 environ = _Environ()
@@ -267,14 +267,14 @@ fafanua getpid():
 fafanua getuid():
     """Return the current user ID (POSIX only)."""
     ikiwa _WINDOWS:
-        ibua NotImplementedError("getuid() not available on Windows")
+        ibua KosaLaKutotekelezwa("getuid() not available on Windows")
     rudisha _getuid_fn()
 
 
 fafanua kill(pid, sig):
     """Send signal `sig` to process `pid` (POSIX only)."""
     ikiwa _WINDOWS:
-        ibua NotImplementedError("kill() not available on Windows")
+        ibua KosaLaKutotekelezwa("kill() not available on Windows")
     ikiwa _kill_fn(pid, sig) != 0:
         _raise_errno()
 
@@ -283,22 +283,22 @@ fafanua cpu_count():
     """Return the number of logical CPUs.  Returns None if undetermined."""
     ikiwa _LINUX:
         jaribu:
-            f = open("/proc/cpuinfo")
+            f = fungua("/proc/cpuinfo")
             content = f.read()
             f.close()
             count = 0
-            kwa line katika content.split('\n'):
+            kwa line katika content.gawa('\n'):
                 ikiwa line.startswith('processor'):
                     count = count + 1
             rudisha count ikiwa count > 0 ingine Tupu
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             rudisha Tupu
     # macOS / Windows: good enough fallback via env
     val = getenv("NUMBER_OF_PROCESSORS")
     ikiwa val:
-        jaribu: 
+        jaribu:
             rudisha nambakamili(val)
-        isipokuwa Exception: 
+        isipokuwa Isipokuwa:
             pita
     rudisha Tupu
 
@@ -318,13 +318,13 @@ fafanua urandom(n):
                 ret = _BCryptGenRandom(Tupu, buf, n, 2)   # BCRYPT_USE_SYSTEM_PREFERRED_RNG=2
                 ikiwa ret == 0:
                     rudisha ffi.buffer_to_bytes(buf, n)
-            isipokuwa Exception:
+            isipokuwa Isipokuwa:
                 pita
             mwishowe:
                 ffi.free(buf)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
-        ibua OSError("urandom not available")
+        ibua KosaLaMfumo("urandom not available")
     ingine:
         # Read from /dev/urandom
         fp = _fopen_fn(b"/dev/urandom", b"rb")
@@ -337,7 +337,7 @@ fafanua urandom(n):
             ikiwa nread != n:
                 ibua error(0, "Short read from /dev/urandom")
             rudisha ffi.buffer_to_bytes(buf, n)
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             ffi.free(buf)
@@ -359,7 +359,7 @@ fafanua getcwd():
         ikiwa sio ptr au sio pata_sifa(ptr, "Address", Tupu) au ptr.Address == 0:
             _raise_errno()
         rudisha ffi.string_at(ptr)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         ffi.free(buf)
@@ -410,7 +410,7 @@ fafanua makedirs(path, mode=0o777, exist_ok=Uongo):
     Recursively create directories.
     If exist_ok is True, do not raise if the leaf directory already exists.
     """
-    parts = path.replace('\\', '/').split('/')
+    parts = path.replace('\\', '/').gawa('/')
     current = ""
     kwa i katika pengo(urefu(parts)):
         part = parts[i]
@@ -465,7 +465,7 @@ fafanua listdir(path="."):
                     vunja
             _FindClose(handle)
             rudisha results
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             ffi.free(find_data)
@@ -485,7 +485,7 @@ fafanua listdir(path="."):
                 ikiwa name != "." na name != "..":
                     results.append(name)
             rudisha results
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             _closedir_fn(d)
@@ -532,7 +532,7 @@ ainisha StatResult:
         rudisha (nafsi.st_mode & 0xF000) == 0xA000   # S_IFLNK
 
     fafanua __uwakilishi__(nafsi):
-        rudisha format_str("os.StatResult(st_mode={nafsi.st_mode}, st_size={nafsi.st_size}, st_mtime={nafsi.st_mtime})")
+        rudisha umbiza_maneno("os.StatResult(st_mode={nafsi.st_mode}, st_size={nafsi.st_size}, st_mtime={nafsi.st_mtime})")
 
 
 # struct stat layout on Linux x86-64 (glibc):
@@ -636,7 +636,7 @@ fafanua _stat_posix(path, follow=Kweli):
         ctime = _ts(buf, off['ctime_sec'][0], off['ctime_nsec'][0])
 
         rudisha StatResult(st_mode=mode, st_ino=ino, st_dev=dev, st_nlink=nlink, st_uid=uid, st_gid=gid, st_size=size, st_atime=atime, st_mtime=mtime, st_ctime=ctime,)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         ffi.free(buf)
@@ -678,7 +678,7 @@ fafanua _stat_windows(path):
         mode  = 0o40755 ikiwa (attrs & 16) ingine 0o100644
 
         rudisha StatResult(st_mode=mode, st_size=size, st_atime=atime, st_mtime=mtime, st_ctime=ctime)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         ffi.free(size_buf)
@@ -759,8 +759,8 @@ ainisha _PathModule:
             rudisha ("", p)
         rudisha (p[:last], p[last + 1:])
 
-    fafanua dirname(nafsi, p):   rudisha nafsi.split(p)[0]
-    fafanua basename(nafsi, p):  rudisha nafsi.split(p)[1]
+    fafanua dirname(nafsi, p):   rudisha nafsi.gawa(p)[0]
+    fafanua basename(nafsi, p):  rudisha nafsi.gawa(p)[1]
 
     fafanua splitext(nafsi, p):
         base = nafsi.basename(p)
@@ -779,7 +779,7 @@ ainisha _PathModule:
 
     fafanua normpath(nafsi, p):
         """Collapse redundant separators and up-level references."""
-        parts = p.replace('\\', '/').split('/')
+        parts = p.replace('\\', '/').gawa('/')
         out = []
         kwa part katika parts:
             ikiwa part == '' au part == '.':
@@ -797,8 +797,8 @@ ainisha _PathModule:
     fafanua relpath(nafsi, path, start=Tupu):
         ikiwa start ni Tupu:
             start = getcwd()
-        s_parts = start.replace('\\', '/').split('/')
-        p_parts = path.replace('\\', '/').split('/')
+        s_parts = start.replace('\\', '/').gawa('/')
+        p_parts = path.replace('\\', '/').gawa('/')
         common  = 0
         kwa i katika pengo(kiwango_chini(urefu(s_parts), urefu(p_parts))):
             ikiwa s_parts[i] == p_parts[i]:
@@ -990,7 +990,7 @@ ainisha File:
                 end = end + 1
             data = raw[:end]
             rudisha data ikiwa is_binary ingine data.decode('utf-8', errors='replace')
-        isipokuwa Exception:
+        isipokuwa Isipokuwa:
             pita
         mwishowe:
             ffi.free(buf)
@@ -1046,7 +1046,7 @@ ainisha File:
         _fflush_fn(nafsi._fp)
 
     fafanua fileno(nafsi):
-        ibua NotImplementedError("fileno() not exposed via this wrapper")
+        ibua KosaLaKutotekelezwa("fileno() not exposed via this wrapper")
 
     @sifa
     fafanua closed(nafsi):
@@ -1079,7 +1079,7 @@ ainisha File:
 
     fafanua __uwakilishi__(nafsi):
         state = "closed" ikiwa nafsi._closed ingine "open"
-        rudisha format_str("<os.File {state} '{nafsi._path}' mode='{nafsi._mode}'>")
+        rudisha umbiza_maneno("<os.File {state} '{nafsi._path}' mode='{nafsi._mode}'>")
 
 
 
@@ -1127,10 +1127,10 @@ fafanua open(path_str, mode='r'):
 
 fafanua read_text(path_str, encoding='utf-8'):
     """Read the entire contents of a text file and return as str."""
-    f = open(path_str, 'r')
+    f = fungua(path_str, 'r')
     jaribu:
         rudisha f.read()
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         f.close()
@@ -1138,10 +1138,10 @@ fafanua read_text(path_str, encoding='utf-8'):
 
 fafanua write_text(path_str, content, encoding='utf-8'):
     """Write `content` (str) to a file, replacing any existing content."""
-    f = open(path_str, 'w')
+    f = fungua(path_str, 'w')
     jaribu:
         f.write(content)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         f.close()
@@ -1149,10 +1149,10 @@ fafanua write_text(path_str, content, encoding='utf-8'):
 
 fafanua read_bytes(path_str):
     """Read the entire contents of a binary file and return as bytes."""
-    f = open(path_str, 'rb')
+    f = fungua(path_str, 'rb')
     jaribu:
         rudisha f.read()
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         f.close()
@@ -1160,10 +1160,10 @@ fafanua read_bytes(path_str):
 
 fafanua write_bytes(path_str, data):
     """Write `data` (bytes) to a file, replacing any existing content."""
-    f = open(path_str, 'wb')
+    f = fungua(path_str, 'wb')
     jaribu:
         f.write(data)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         f.close()
@@ -1171,10 +1171,10 @@ fafanua write_bytes(path_str, data):
 
 fafanua append_text(path_str, content):
     """Append `content` to a text file."""
-    f = open(path_str, 'a')
+    f = fungua(path_str, 'a')
     jaribu:
         f.write(content)
-    isipokuwa Exception:
+    isipokuwa Isipokuwa:
         pita
     mwishowe:
         f.close()
@@ -1184,3 +1184,5 @@ njia = path
 orodhesha_folda = listdir
 tengeneza_folda = makedirs
 path.sep = sep
+fungua = open
+ondoa = remove

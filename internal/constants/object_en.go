@@ -125,6 +125,9 @@ const (
 	STRING_STARTSWITH_PREFIX_TYPE_ERROR         = "startswithfirst arg must be str or a tuple of str (not implemented), not %s"
 	STRING_SLICE_INDICES_TYPE_ERROR             = "slice indices must be integers or None, not %s"
 	STRING_SPLIT_METHOD_NAME                    = "split"
+
+	STRING_COUNT_METHOD_NAME                    = "count"
+	STRING_COUNT_ARG_COUNT_ERROR                = "count() takes exactly one argument (%d given)"
 	STRING_SPLIT_ARG_COUNT_ERROR                = "split() takes at most 2 arguments (%d given)"
 	STRING_SPLIT_SEP_TYPE_ERROR                 = "split() separator must be str or None, not %s"
 	STRING_SPLIT_MAXSPLIT_TYPE_ERROR            = "split() maxsplit must be int or None, not %s"
