@@ -1058,7 +1058,7 @@ ainisha Context:
         v = make_vec2_buf(sx, sy)
         _nk_input_scroll(nafsi._ctx_buf, v)
     fafanua input_char(nafsi, ch):
-        _nk_input_char(nafsi._ctx_buf, ord(ch) ikiwa ni_sampuli(ch, maneno) ingine ch)
+        _nk_input_char(nafsi._ctx_buf, nambari_ya_herufi(ch) ikiwa ni_sampuli(ch, maneno) ingine ch)
     fafanua input_unicode(nafsi, codepoint):
         _nk_input_unicode(nafsi._ctx_buf, codepoint)
     fafanua input_is_key_pressed(nafsi, key):
@@ -1327,7 +1327,7 @@ ainisha Context:
         text   = ""
         kwa b katika raw:
             ikiwa b == 0: vunja
-            text = text + chr(b)
+            text = text + herufi(b)
         rudisha (ev, text)
 
     fafanua edit_set_text(nafsi, buf_name, text, max_len=256):

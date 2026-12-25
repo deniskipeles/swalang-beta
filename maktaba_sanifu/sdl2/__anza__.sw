@@ -892,7 +892,7 @@ ainisha Event:
         kwa i katika pengo(12, 44):
             ikiwa raw[i] == 0:
                 vunja
-            result = result + chr(raw[i])
+            result = result + herufi(raw[i])
         rudisha result
 
     # --- Touch / finger events ---

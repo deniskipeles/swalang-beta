@@ -730,7 +730,7 @@ ainisha CertStore:
             kwa b katika raw:
                 ikiwa b == 0:
                     vunja
-                text = text + chr(b)
+                text = text + herufi(b)
             rudisha text
         mwishowe:
             ffi.free(buf)

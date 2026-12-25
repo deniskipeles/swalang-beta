@@ -114,7 +114,7 @@ fafanua _escape_string(value, ensure_ascii):
             out.append(_ESCAPE_CHARS[ch])
             endelea
 
-        code = ord(ch)
+        code = nambari_ya_herufi(ch)
         ikiwa code < 0x20:
             out.append("\\u" + _hex4(code))
         ikiwaingine ensure_ascii na code > 0x7E:
@@ -185,7 +185,7 @@ fafanua _encode(obj, level, indent_str, pretty, item_sep, key_sep, sort_keys, en
 
     ikiwa ni_sampuli(obj, (orodha, safu)):
         ikiwa check_circular:
-            obj_id = id(obj)
+            obj_id = kitambulisho(obj)
             ikiwa obj_id katika seen:
                 ibua KosaLaThamani("Circular reference detected")
             seen.append(obj_id)
@@ -207,14 +207,14 @@ fafanua _encode(obj, level, indent_str, pretty, item_sep, key_sep, sort_keys, en
 
     ikiwa ni_sampuli(obj, kamusi):
         ikiwa check_circular:
-            obj_id = id(obj)
+            obj_id = kitambulisho(obj)
             ikiwa obj_id katika seen:
                 ibua KosaLaThamani("Circular reference detected")
             seen.append(obj_id)
         jaribu:
             keys = obj.keys()
             ikiwa sort_keys:
-                keys = sorted(keys)
+                keys = panga(keys)
             parts = []
             kwa key katika keys:
                 key_str = _key_to_string(key, skipkeys)
@@ -462,14 +462,14 @@ ainisha _JSONParser:
                             ikiwa low >= 0xDC00 na low <= 0xDFFF:
                                 code = 0x10000 + ((code - 0xD800) << 10) + (low - 0xDC00)
                             ingine:
-                                out.append(chr(code))
+                                out.append(herufi(code))
                                 code = low
-                    out.append(chr(code))
+                    out.append(herufi(code))
                 ingine:
                     nafsi.pos = nafsi.pos - 1
                     nafsi.error("Invalid \\escape")
             ingine:
-                ikiwa ord(ch) < 0x20:
+                ikiwa nambari_ya_herufi(ch) < 0x20:
                     nafsi.pos = nafsi.pos - 1
                     nafsi.error("Invalid control character")
                 out.append(ch)
@@ -485,11 +485,11 @@ ainisha _JSONParser:
         wakati i < 4:
             ch = digits[i]
             ikiwa ch >= '0' na ch <= '9':
-                value = value * 16 + (ord(ch) - 48)
+                value = value * 16 + (nambari_ya_herufi(ch) - 48)
             ikiwaingine ch >= 'a' na ch <= 'f':
-                value = value * 16 + (ord(ch) - 87)
+                value = value * 16 + (nambari_ya_herufi(ch) - 87)
             ikiwaingine ch >= 'A' na ch <= 'F':
-                value = value * 16 + (ord(ch) - 55)
+                value = value * 16 + (nambari_ya_herufi(ch) - 55)
             ingine:
                 nafsi.error("Invalid \\uXXXX escape")
             i = i + 1

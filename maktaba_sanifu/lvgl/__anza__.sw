@@ -1428,7 +1428,7 @@ ainisha Dropdown(Obj):
             kwa b katika raw:
                 ikiwa b == 0:
                     vunja
-                text = text + chr(b)
+                text = text + herufi(b)
             rudisha text
         mwishowe:
             ffi.free(buf)
@@ -1469,7 +1469,7 @@ ainisha Roller(Obj):
             kwa b katika raw:
                 ikiwa b == 0:
                     vunja
-                text = text + chr(b)
+                text = text + herufi(b)
             rudisha text
         mwishowe:
             ffi.free(buf)
@@ -1500,7 +1500,7 @@ ainisha Textarea(Obj):
         rudisha _text_value(raw)
 
     fafanua add_char(nafsi, c):
-        _lv_textarea_add_char(nafsi.ptr, ord(c) ikiwa ni_sampuli(c, maneno) ingine c)
+        _lv_textarea_add_char(nafsi.ptr, nambari_ya_herufi(c) ikiwa ni_sampuli(c, maneno) ingine c)
 
     fafanua add_text(nafsi, text):
         ikiwa ni_sampuli(text, maneno):

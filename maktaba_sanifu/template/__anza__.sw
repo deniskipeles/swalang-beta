@@ -169,12 +169,12 @@ fafanua _filter_reverse(v, *a):
             result = ch + result
         rudisha result
     jaribu:
-        rudisha orodha(reversed(orodha(v)))
+        rudisha orodha(geuza(orodha(v)))
     isipokuwa Isipokuwa:
         rudisha v
 fafanua _filter_sort(v, *a):
     jaribu:
-        rudisha sorted(orodha(v))
+        rudisha panga(orodha(v))
     isipokuwa Isipokuwa:
         rudisha v
 fafanua _filter_unique(v, *a):
@@ -285,7 +285,7 @@ _GLOBALS = {
     'min':       kiwango_chini,
     'abs':       thamani_kamili,
     'round':     viringisha,
-    'enumerate': enumerate,
+    'enumerate': orodhesha,
     'tojson':    _tojson,
     'escape':    escape_html,
     'Markup':    Markup,
@@ -1269,7 +1269,7 @@ ainisha FileSystemLoader(BaseLoader):
                     full = os.path.join(dirpath, fname)
                     rel  = full[urefu(base):].lstrip('/\\')
                     names.append(rel)
-        rudisha sorted(names)
+        rudisha panga(names)
 
 
 ainisha DictLoader(BaseLoader):

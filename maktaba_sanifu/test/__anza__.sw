@@ -281,7 +281,7 @@ ainisha TestCase:
             result = TestResult()
         method_name = pata_sifa(nafsi, "_test_method", Tupu)
         ikiwa method_name ni Tupu:
-            kwa name katika dir(nafsi):
+            kwa name katika orodha_sifa(nafsi):
                 ikiwa name.startswith("test"):
                     method_name = name
                     vunja
@@ -419,7 +419,7 @@ ainisha TestSuite:
 ainisha TestLoader:
     fafanua loadTestsFromTestCase(nafsi, test_case_class):
         suite = TestSuite()
-        names = dir(test_case_class)
+        names = orodha_sifa(test_case_class)
         kwa name katika names:
             ikiwa name.startswith("test"):
                 method = pata_sifa(test_case_class, name)
@@ -449,7 +449,7 @@ ainisha TestLoader:
         rudisha suite
 
     fafanua loadTestsFromModule(nafsi, module):
-        rudisha nafsi.loadTestsFromNamespace(vars(module))
+        rudisha nafsi.loadTestsFromNamespace(vigezo(module))
 
     fafanua loadTestsFromName(nafsi, path):
         leta swalang_importlib
@@ -542,16 +542,16 @@ ainisha TextTestRunner:
 fafanua run_tests(namespace=Tupu, verbosity=1):
     """Discover and run tests in ``namespace`` (usually ``globals()``)."""
     ikiwa namespace ni Tupu:
-        namespace = globals()
+        namespace = vigezo_vya_jumla()
     ikiwa sio ni_sampuli(namespace, kamusi):
-        namespace = vars(namespace)
+        namespace = vigezo(namespace)
     suite = defaultTestLoader.loadTestsFromNamespace(namespace)
     rudisha TextTestRunner(verbosity=verbosity).run(suite)
 
 
 fafanua run_module(module, verbosity=1):
     """Run every test found in an imported module."""
-    rudisha run_tests(vars(module), verbosity)
+    rudisha run_tests(vigezo(module), verbosity)
 
 
 fafanua main(namespace=Tupu, verbosity=1):
