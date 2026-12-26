@@ -38,6 +38,18 @@ Each archive is named `swalang-<version>-<label>-<lang>-<flavour>.<ext>`, where
 Every stage directory also gets `install.sh` / `install.bat`, `README.md`,
 `LICENSE` (when present) and `examples/<lang>/`.
 
+The release also contains Swalang Studio, which bundles both languages and is
+not split by flavour:
+
+| Platform | Installer |
+| --- | --- |
+| Linux x86_64 | `.deb`, `.AppImage` |
+| Windows x86_64 | NSIS `.exe` |
+| macOS arm64 | `.dmg` (planned) |
+
+The IDE installers are named
+`swalang-studio-<version>-<label>[-setup].<ext>`.
+
 ## CI
 
 `.github/workflows/build.yaml` runs on tags `v*` and on manual dispatch:
@@ -51,8 +63,12 @@ Every stage directory also gets `install.sh` / `install.bat`, `README.md`,
 4. **upload** — matrix over `label × lang × flavour × extension` with
    exclusions (`linux` has no `.exe`, `windows` has no `.tar.gz`/`.deb`), pulling
    from the cached `release_artifacts/`.
-5. **upload-macos**, **upload-vsix** — same pattern.
-6. **publish** — only for tag pushes; concatenates the artifacts, writes
+5. **studio-resources** — cross-builds the linux/amd64 and windows/amd64
+   runtime payloads once on Ubuntu.
+6. **studio-linux**, **studio-windows** — package the IDE from those payloads
+   and upload `.deb`/AppImage and NSIS installers.
+7. **upload-macos**, **upload-vsix** — same pattern.
+8. **publish** — only for tag pushes; concatenates the artifacts, writes
    `checksums.txt` with `sha256sum`, and creates the GitHub Release.
 
 If a build job succeeds but a single matrix entry fails, the release is still

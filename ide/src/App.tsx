@@ -153,6 +153,9 @@ export default function App() {
         setActiveId(existing.id);
         return;
       }
+      const inferred =
+        options.hint ?? (/\.swa?$/i.test(path) ? "sw" : /\.py$/i.test(path) ? "en" : null);
+      if (inferred) setLanguage(inferred);
       try {
         const file = await api.readTextFile(path);
         addTab({
@@ -161,7 +164,7 @@ export default function App() {
           path,
           content: file.content,
           savedContent: file.content,
-          hint: options.hint ?? null,
+          hint: inferred,
           kind: options.kind ?? "file",
         });
       } catch (err) {
@@ -181,10 +184,15 @@ export default function App() {
 
   useEffect(() => {
     if (!launchFile || !examplesLoaded) return;
-    const tail = launchFile.slice(launchFile.lastIndexOf("/examples/") + 1);
+    const normalized = launchFile.replace(/\\/g, "/");
+    const tail = normalized.includes("/examples/")
+      ? normalized.slice(normalized.lastIndexOf("/examples/") + 1)
+      : normalized;
     const example =
       examples.find(
-        (entry) => entry.path === launchFile || entry.path.endsWith(tail),
+        (entry) =>
+          entry.path.replace(/\\/g, "/") === normalized ||
+          entry.path.replace(/\\/g, "/").endsWith(tail),
       ) ?? null;
     const hint: Language | null = example ? (example.language === "sw" ? "sw" : "en") : null;
     if (hint) setLanguage(hint);
@@ -216,8 +224,8 @@ export default function App() {
     try {
       const target = await saveDialog({
         title: "Save Swalang file",
-        defaultPath: activeTab.path ?? "program.py",
-        filters: [{ name: "Swalang", extensions: ["py", "swalang"] }],
+        defaultPath: activeTab.path ?? (language === "sw" ? "program.sw" : "program.py"),
+        filters: [{ name: "Swalang", extensions: ["py", "sw", "swa"] }],
       });
       if (!target) return;
       await api.grantPath(target);
@@ -239,24 +247,24 @@ export default function App() {
     } catch (err) {
       notify((err as Error).message);
     }
-  }, [activeTab, notify]);
+  }, [activeTab, language, notify]);
 
   const newFile = useCallback(async () => {
     try {
-      const path = await api.scratchPath();
+      const path = await api.scratchPath(language);
       addTab({
         id: nextTabId(),
         title: basename(path),
         path,
         content: "",
         savedContent: "",
-        hint: null,
+        hint: language,
         kind: "scratch",
       });
     } catch (err) {
       notify((err as Error).message);
     }
-  }, [addTab, notify]);
+  }, [addTab, language, notify]);
 
   const openFile = useCallback(async () => {
     try {
@@ -264,7 +272,7 @@ export default function App() {
         multiple: false,
         title: "Open Swalang file",
         filters: [
-          { name: "Swalang", extensions: ["py", "swalang"] },
+          { name: "Swalang", extensions: ["py", "sw", "swa"] },
           { name: "All files", extensions: ["*"] },
         ],
       });

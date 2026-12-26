@@ -141,7 +141,10 @@ fn rejected_components(path: &Path) -> bool {
 }
 
 #[tauri::command]
-pub fn set_project_root(workspace: State<'_, Workspace>, path: String) -> Result<ProjectInfo, String> {
+pub fn set_project_root(
+    workspace: State<'_, Workspace>,
+    path: String,
+) -> Result<ProjectInfo, String> {
     let path = PathBuf::from(path);
     workspace.set_root(path.clone())?;
     let root = workspace.root().ok_or("workspace not set")?;
@@ -169,7 +172,11 @@ pub fn project_root(workspace: State<'_, Workspace>) -> Option<ProjectInfo> {
 /// Creates an empty file in the app cache for "New file" buffers, so every
 /// tab has a real path (relative imports and error locations need one).
 #[tauri::command]
-pub fn scratch_path(app: tauri::AppHandle, workspace: State<'_, Workspace>) -> Result<String, String> {
+pub fn scratch_path(
+    app: tauri::AppHandle,
+    workspace: State<'_, Workspace>,
+    language: Option<String>,
+) -> Result<String, String> {
     use std::sync::atomic::{AtomicU64, Ordering};
     static COUNTER: AtomicU64 = AtomicU64::new(0);
     let dir = app
@@ -179,7 +186,12 @@ pub fn scratch_path(app: tauri::AppHandle, workspace: State<'_, Workspace>) -> R
         .join("scratch");
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let n = COUNTER.fetch_add(1, Ordering::Relaxed) + 1;
-    let path = dir.join(format!("untitled-{n}.py"));
+    let extension = if language.as_deref() == Some("sw") {
+        "sw"
+    } else {
+        "py"
+    };
+    let path = dir.join(format!("untitled-{n}.{extension}"));
     std::fs::write(&path, b"").map_err(|e| format!("{}: {e}", path.display()))?;
     workspace.grant(&path);
     Ok(path.display().to_string())
@@ -214,7 +226,9 @@ fn walk(dir: &Path, depth: usize) -> Vec<TreeNode> {
         if name.starts_with('.') && name != ".env" {
             continue;
         }
-        let Ok(file_type) = entry.file_type() else { continue };
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
         if file_type.is_dir() {
             if SKIP_DIRS.contains(&name.as_str()) {
                 continue;
@@ -265,7 +279,8 @@ pub fn read_text_file(workspace: State<'_, Workspace>, path: String) -> Result<T
     if bytes.iter().take(8192).any(|b| *b == 0) {
         return Err(format!("{} looks like a binary file", path.display()));
     }
-    let content = String::from_utf8(bytes).map_err(|_| format!("{} is not valid UTF-8", path.display()))?;
+    let content =
+        String::from_utf8(bytes).map_err(|_| format!("{} is not valid UTF-8", path.display()))?;
     Ok(TextFile {
         path: path.display().to_string(),
         bytes: meta.len(),
@@ -318,7 +333,10 @@ mod tests {
 
         assert!(is_within(&base, &inner));
         assert!(!is_within(&base, &outside));
-        assert!(!is_within(&base, &base.join("..").join("swalang-ide-outside.txt")));
+        assert!(!is_within(
+            &base,
+            &base.join("..").join("swalang-ide-outside.txt")
+        ));
 
         let _ = std::fs::remove_dir_all(&base);
         let _ = std::fs::remove_file(outside);

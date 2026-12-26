@@ -10,7 +10,8 @@ Bundled payload:
 | --- | --- | --- |
 | Interpreter + VM, English keywords | `internal/`, tags `en` | `runtime/en/{interpreter,vm}/swalang` |
 | Interpreter + VM, Swahili keywords | `internal/`, tags `sw` | `runtime/sw/{interpreter,vm}/swalang` |
-| Standard library | `stdlib/` | `stdlib/` |
+| Standard library, English | `stdlib/` | `stdlib/` |
+| Standard library, Swahili | `maktaba_sanifu/` | `maktaba_sanifu/` |
 | Documentation | `docs/` | `docs/` |
 | Example programs | `examples/` | `examples/` |
 | Language servers, English and Swahili | `internal/lsp`, tags `en`/`sw` | `runtime/{en,sw}/lsp/swalang-lsp` |
@@ -44,13 +45,16 @@ Bundled payload:
   bundled documentation.
 - `swalang-studio path/to/app.py` opens that file on startup, which makes the app
   usable as a file-association target.
+- Both `.py` and `.sw`/`.swa` files can be opened and saved. The bundled
+  examples sidebar lists both English and Swahili programs.
 
 ## Requirements
 
 - Go 1.23+ (to build the runtimes) and a C toolchain: the runtimes use cgo.
-- Rust 1.77+ and the Tauri system dependencies: on Debian/Ubuntu
+- Rust 1.92+ and the Tauri system dependencies. On Debian/Ubuntu:
   `libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev
-  patchelf libxdo-dev`.
+  patchelf libxdo-dev file`. On Windows, install the Rust MSVC toolchain and
+  WebView2; the Tauri CLI supplies NSIS.
 - Node 20+ and npm.
 
 ## Quick start
@@ -58,7 +62,7 @@ Bundled payload:
 ```bash
 cd ide
 npm install
-npm run resources      # builds the four runtimes and copies stdlib/docs/examples
+npm run resources      # builds four runtimes + two LSPs, copies both stdlibs/docs/examples
 npm run tauri dev      # hot-reloading desktop app
 ```
 
@@ -67,14 +71,24 @@ npm run tauri dev      # hot-reloading desktop app
 Build an installable package:
 
 ```bash
-npm run tauri build    # writes src-tauri/target/release/bundle/deb/*.deb
+npm run installers
 ```
+
+On Linux this produces `release_artifacts/swalang-studio-<version>-linux-x86_64.deb`
+and an AppImage; on Windows it produces a NSIS `*-setup.exe`. The raw Tauri
+outputs remain under `src-tauri/target/release/bundle/`. macOS packaging is
+planned; the same script already accepts `SWALANG_STUDIO_BUNDLES=dmg,app` on a
+Mac host.
+
+The release workflow builds the IDE from prebuilt runtime payloads so the
+Windows installer is produced on a Windows runner and the Linux packages on
+Ubuntu. See `../docs/swalang-dev/ide.md` for the design and packaging matrix.
 
 ## Tests
 
 ```bash
 npm test                        # 50 frontend unit tests (vitest, jsdom)
-cd src-tauri && cargo test      # 16 backend unit tests + 16 integration tests
+cd src-tauri && cargo test      # 17 backend unit tests + 16 integration tests
 ```
 
 The integration tests run the real bundled binaries. `tests/lsp_session.rs`

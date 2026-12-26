@@ -61,7 +61,8 @@ impl Session {
             .spawn(move || {
                 let mut reader = BufReader::new(stdout);
                 while let Ok(Some(message)) = read_message(&mut reader) {
-                    let is_response = message.get("method").is_none() && message.get("id").is_some();
+                    let is_response =
+                        message.get("method").is_none() && message.get("id").is_some();
                     if is_response {
                         if tx.send(message).is_err() {
                             return;
@@ -211,7 +212,10 @@ impl Session {
     pub fn did_close(&mut self, path: &Path) -> Result<(), String> {
         self.open.remove(path);
         let uri = path_to_uri(path);
-        self.notify("textDocument/didClose", json!({ "textDocument": { "uri": uri } }))
+        self.notify(
+            "textDocument/didClose",
+            json!({ "textDocument": { "uri": uri } }),
+        )
     }
 
     pub fn shutdown(&mut self) -> Result<(), String> {
@@ -248,7 +252,9 @@ impl Drop for Session {
     }
 }
 
-fn read_message(reader: &mut BufReader<std::process::ChildStdout>) -> std::io::Result<Option<Value>> {
+fn read_message(
+    reader: &mut BufReader<std::process::ChildStdout>,
+) -> std::io::Result<Option<Value>> {
     let mut length: Option<usize> = None;
     loop {
         let mut line = String::new();
@@ -277,21 +283,30 @@ fn read_message(reader: &mut BufReader<std::process::ChildStdout>) -> std::io::R
 }
 
 /// `file:///home/me/a b.py` style URI for the server.
+///
+/// Windows paths become `file:///C:/...`, and UNC paths become
+/// `file://server/share`, as required by LSP clients and servers.
 pub fn path_to_uri(path: &Path) -> String {
-    let text = path.to_string_lossy();
-    let mut out = String::from("file://");
-    if !text.starts_with('/') {
-        out.push('/');
+    let text = path.to_string_lossy().replace('\\', "/");
+    let mut uri = String::from("file://");
+    if let Some(unc) = text.strip_prefix("//") {
+        uri.push_str(unc);
+    } else if text.starts_with('/') {
+        uri.push_str(&text);
+    } else {
+        uri.push('/');
+        uri.push_str(&text);
     }
-    for byte in text.as_bytes() {
+    let mut encoded = String::with_capacity(uri.len());
+    for byte in uri.bytes() {
         match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' => {
-                out.push(*byte as char)
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' | b'/' | b':' => {
+                encoded.push(byte as char)
             }
-            _ => out.push_str(&format!("%{byte:02X}")),
+            _ => encoded.push_str(&format!("%{byte:02X}")),
         }
     }
-    out
+    encoded
 }
 
 /// Inverse of [`path_to_uri`] for the documents the server reports back.
@@ -311,18 +326,53 @@ pub fn uri_to_path(uri: &str) -> Option<PathBuf> {
             index += 1;
         }
     }
-    Some(PathBuf::from(String::from_utf8(bytes).ok()?))
+    let decoded = String::from_utf8(bytes).ok()?;
+
+    #[cfg(windows)]
+    {
+        let mut path = decoded.replace('/', "\\");
+        if path.starts_with('\\') && path.as_bytes().get(2) == Some(&b':') {
+            path.remove(0);
+        } else if !path.starts_with('\\') {
+            // `file://server/share` names a UNC path.
+            path.insert_str(0, "\\\\");
+        }
+        Some(PathBuf::from(path))
+    }
+    #[cfg(not(windows))]
+    {
+        Some(PathBuf::from(decoded))
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
-    fn uris_round_trip_including_spaces() {
+    fn unix_uris_round_trip_including_spaces() {
         let path = Path::new("/tmp/Swalang Studio/a b.py");
         let uri = path_to_uri(path);
         assert_eq!(uri, "file:///tmp/Swalang%20Studio/a%20b.py");
+        assert_eq!(uri_to_path(&uri).as_deref(), Some(path));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_drive_uris_round_trip_including_spaces() {
+        let path = Path::new(r"C:\Users\Swalang Studio\a b.py");
+        let uri = path_to_uri(path);
+        assert_eq!(uri, "file:///C:/Users/Swalang%20Studio/a%20b.py");
+        assert_eq!(uri_to_path(&uri).as_deref(), Some(path));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_unc_paths_use_a_server_authority() {
+        let path = Path::new(r"\\server\share\a b.py");
+        let uri = path_to_uri(path);
+        assert_eq!(uri, "file://server/share/a%20b.py");
         assert_eq!(uri_to_path(&uri).as_deref(), Some(path));
     }
 

@@ -26,13 +26,15 @@
   },
   "bundle": {
     "active": true,
-    "targets": [
-      "deb"
-    ],
+    "targets": "all",
     "icon": [
       "icons/32x32.png",
+      "icons/64x64.png",
       "icons/128x128.png",
-      "icons/icon.png"
+      "icons/128x128@2x.png",
+      "icons/icon.png",
+      "icons/icon.ico",
+      "icons/icon.icns"
     ],
     "category": "DeveloperTool",
     "shortDescription": "IDE for the Swalang language",
@@ -40,6 +42,7 @@
     "resources": {
       "resources/runtime": "runtime",
       "resources/stdlib": "stdlib",
+      "resources/maktaba_sanifu": "maktaba_sanifu",
       "resources/docs": "docs",
       "resources/examples": "examples",
       "resources/runtime-manifest.json": "runtime-manifest.json"

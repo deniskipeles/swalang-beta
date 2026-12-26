@@ -1,6 +1,7 @@
 //! The integrated terminal must run a real shell on a PTY, stream what it
 //! prints, accept keystrokes, and report when the shell exits.
 
+#[cfg(unix)]
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -14,7 +15,11 @@ struct Recorder {
     exit: Option<Option<i32>>,
 }
 
-fn wait_until<F: Fn(&Recorder) -> bool>(seen: &Arc<Mutex<Recorder>>, limit: Duration, check: F) -> bool {
+fn wait_until<F: Fn(&Recorder) -> bool>(
+    seen: &Arc<Mutex<Recorder>>,
+    limit: Duration,
+    check: F,
+) -> bool {
     let deadline = Instant::now() + limit;
     while Instant::now() < deadline {
         if check(&seen.lock().unwrap()) {
@@ -25,6 +30,7 @@ fn wait_until<F: Fn(&Recorder) -> bool>(seen: &Arc<Mutex<Recorder>>, limit: Dura
     check(&seen.lock().unwrap())
 }
 
+#[cfg(unix)]
 #[test]
 fn shell_echoes_what_it_is_told_and_reports_its_exit() {
     let seen = Arc::new(Mutex::new(Recorder::default()));
@@ -48,17 +54,27 @@ fn shell_echoes_what_it_is_told_and_reports_its_exit() {
     let saw_output = wait_until(&seen, Duration::from_secs(15), |recorder| {
         recorder.output.contains("hello-from-terminal")
     });
-    assert!(saw_output, "shell output: {:?}", seen.lock().unwrap().output);
+    assert!(
+        saw_output,
+        "shell output: {:?}",
+        seen.lock().unwrap().output
+    );
 
-    let exited = wait_until(&seen, Duration::from_secs(15), |recorder| recorder.exit.is_some());
+    let exited = wait_until(&seen, Duration::from_secs(15), |recorder| {
+        recorder.exit.is_some()
+    });
     assert!(exited, "the PTY should close when the shell exits");
     assert_eq!(seen.lock().unwrap().exit, Some(Some(0)));
 
     let (shell, cwd) = seen.lock().unwrap().started.clone().expect("started event");
     assert!(!shell.is_empty(), "the shell path is reported");
-    assert!(PathBuf::from(&cwd).is_dir(), "the working directory exists: {cwd}");
+    assert!(
+        PathBuf::from(&cwd).is_dir(),
+        "the working directory exists: {cwd}"
+    );
 }
 
+#[cfg(unix)]
 #[test]
 fn terminal_runs_inside_the_requested_directory() {
     let dir = std::env::temp_dir().join(format!("swalang-ide-term-{}", std::process::id()));
@@ -111,7 +127,9 @@ fn resize_and_close_do_not_error() {
     handle.lock().unwrap().close().expect("close");
 
     assert!(
-        wait_until(&seen, Duration::from_secs(10), |recorder| recorder.exit.is_some()),
+        wait_until(&seen, Duration::from_secs(10), |recorder| recorder
+            .exit
+            .is_some()),
         "closing the terminal ends the shell"
     );
 }

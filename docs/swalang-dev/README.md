@@ -17,6 +17,7 @@ are kept in step, how releases are cut) lives in
 | [object-model.md](object-model.md) | You are touching values, errors, attributes, or the dunder protocol. |
 | [extending.md](extending.md) | You are adding a builtin, a method, a native module, or a keyword. |
 | [testing.md](testing.md) | You are writing or running tests for any of the above. |
+| [ide.md](ide.md) | You are changing Swalang Studio or its installers. |
 
 ## The one-minute version
 

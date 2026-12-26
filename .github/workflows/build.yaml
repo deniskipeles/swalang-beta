@@ -154,6 +154,190 @@ jobs:
       id: mark
       run: echo "built=true" >> "$GITHUB_OUTPUT"
 
+  studio-resources:
+    name: Prepare Swalang Studio runtimes
+    needs: prepare
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+      with:
+        submodules: recursive
+
+    - name: Setup Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.23.x'
+
+    - name: Install Zig
+      run: bash scripts/setup/install-zig.sh
+
+    - name: Cross-Compile LibFFI
+      env:
+        SWALANG_FFI_TARGETS: "windows linux"
+      run: bash scripts/setup/cross-compile-libffi.sh
+
+    - name: Build Linux Studio Resources
+      env:
+        CC: "zig cc -target x86_64-linux-gnu.2.17"
+        CXX: "zig c++ -target x86_64-linux-gnu.2.17"
+        CGO_CFLAGS: "-I${{ github.workspace }}/.deps/out_linux_gnu/include"
+        CGO_LDFLAGS: "-L${{ github.workspace }}/.deps/out_linux_gnu/lib"
+      run: bash ide/scripts/prepare-resources.sh --target linux/amd64 --out ide-runtime/linux
+
+    - name: Build Windows Studio Resources
+      env:
+        CC: "zig cc -target x86_64-windows-gnu"
+        CXX: "zig c++ -target x86_64-windows-gnu"
+        CGO_CFLAGS: "-I${{ github.workspace }}/.deps/out_windows/include"
+        CGO_LDFLAGS: "-L${{ github.workspace }}/.deps/out_windows/lib"
+      run: bash ide/scripts/prepare-resources.sh --target windows/amd64 --out ide-runtime/windows
+
+    - name: Upload Linux Studio Resources
+      uses: actions/upload-artifact@v4
+      with:
+        name: swalang-studio-resources-linux
+        path: ide-runtime/linux
+        if-no-files-found: error
+        compression-level: 0
+
+    - name: Upload Windows Studio Resources
+      uses: actions/upload-artifact@v4
+      with:
+        name: swalang-studio-resources-windows
+        path: ide-runtime/windows
+        if-no-files-found: error
+        compression-level: 0
+
+  studio-linux:
+    name: Build Swalang Studio for Linux
+    needs: [prepare, studio-resources]
+    runs-on: ubuntu-22.04
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: npm
+        cache-dependency-path: ide/package-lock.json
+
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Install Tauri System Dependencies
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libxdo-dev file
+
+    - name: Download Studio Resources
+      uses: actions/download-artifact@v4
+      with:
+        name: swalang-studio-resources-linux
+        path: ide/src-tauri/resources
+
+    - name: Verify Studio Resources
+      run: test -f ide/src-tauri/resources/runtime-manifest.json
+
+    - name: Set Studio Version
+      working-directory: ide
+      run: python3 scripts/set-version.py "${{ needs.prepare.outputs.version }}"
+
+    - name: Install JavaScript Dependencies
+      working-directory: ide
+      run: npm ci
+
+    - name: Build Installers
+      working-directory: ide
+      env:
+        SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
+      run: bash scripts/build-installers.sh
+
+    - name: Verify Linux Packages
+      run: |
+        set -euo pipefail
+        debs=(release_artifacts/swalang-studio-*.deb)
+        appimages=(release_artifacts/swalang-studio-*.AppImage)
+        dpkg-deb -c "${debs[0]}" | grep -q 'runtime/en/interpreter/swalang'
+        dpkg-deb -c "${debs[0]}" | grep -q 'maktaba_sanifu'
+        chmod +x "${appimages[0]}"
+        rm -rf "$RUNNER_TEMP/squashfs-root"
+        (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/${appimages[0]}" --appimage-extract >/dev/null)
+        test -f "$RUNNER_TEMP/squashfs-root/usr/lib/Swalang Studio/runtime-manifest.json"
+
+    - name: Upload Linux Installers
+      uses: actions/upload-artifact@v4
+      with:
+        name: swalang-studio-linux
+        path: |
+          release_artifacts/swalang-studio-*.deb
+          release_artifacts/swalang-studio-*.AppImage
+        if-no-files-found: error
+        compression-level: 0
+
+  studio-windows:
+    name: Build Swalang Studio for Windows
+    needs: [prepare, studio-resources]
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: npm
+        cache-dependency-path: ide/package-lock.json
+
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Download Studio Resources
+      uses: actions/download-artifact@v4
+      with:
+        name: swalang-studio-resources-windows
+        path: ide/src-tauri/resources
+
+    - name: Verify Studio Resources
+      shell: bash
+      run: test -f ide/src-tauri/resources/runtime-manifest.json
+
+    - name: Set Studio Version
+      working-directory: ide
+      run: python scripts/set-version.py "${{ needs.prepare.outputs.version }}"
+
+    - name: Install JavaScript Dependencies
+      working-directory: ide
+      run: npm ci
+
+    - name: Build Installer
+      working-directory: ide
+      shell: bash
+      env:
+        SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
+      run: bash scripts/build-installers.sh
+
+    - name: Verify Windows Installer
+      shell: pwsh
+      run: |
+        $installer = Get-ChildItem release_artifacts -Filter 'swalang-studio-*-setup.exe' | Select-Object -First 1
+        if (-not $installer) { throw 'NSIS installer was not produced' }
+        if ($installer.Length -lt 10MB) { throw "installer is unexpectedly small: $($installer.Length) bytes" }
+
+    - name: Upload Windows Installer
+      uses: actions/upload-artifact@v4
+      with:
+        name: swalang-studio-windows
+        path: release_artifacts/swalang-studio-*-setup.exe
+        if-no-files-found: error
+        compression-level: 0
+
   upload:
     name: Upload ${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
     needs: [prepare, linux-windows]
@@ -244,8 +428,8 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: [upload, upload-macos, upload-vsix]
-    if: always() && startsWith(github.ref, 'refs/tags/') && needs.upload.result == 'success'
+    needs: [upload, upload-macos, upload-vsix, studio-linux, studio-windows]
+    if: always() && startsWith(github.ref, 'refs/tags/') && needs.upload.result == 'success' && needs.studio-linux.result == 'success' && needs.studio-windows.result == 'success'
     runs-on: ubuntu-22.04
 
     steps:

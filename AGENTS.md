@@ -61,13 +61,20 @@ Commit and push all completed changes.
 
 `ide/` is a Tauri 2 desktop IDE (`swalang-studio`) that bundles all four
 runtimes, both language servers (`swalang-lsp` for `en` and `sw`), `stdlib/`,
-`docs/`, and `examples/`.
+`maktaba_sanifu/`, `docs/`, and `examples/`.
 
 - `npm install && npm run resources` rebuilds `runtime/{en,sw}/{interpreter,vm}`
-  with `go build -tags`, copies the payloads into `src-tauri/resources/`, and
-  writes `runtime-manifest.json`. Re-run it after changing Go code or docs.
-- `npm run tauri dev` for the hot-reloading app, `npm run tauri build` for a
-  `.deb` under `src-tauri/target/release/bundle/`.
+  with `go build -tags`, copies the payloads (including `maktaba_sanifu/`) into
+  `src-tauri/resources/`, and writes `runtime-manifest.json`. Re-run it after
+  changing Go code or docs. Pass `--target windows/amd64 --out <dir>` to
+  `scripts/prepare-resources.sh` to cross-build a payload for another platform.
+- `npm run tauri dev` for the hot-reloading app. `npm run installers` produces a
+  `.deb` and AppImage on Linux, or a NSIS `.exe` on Windows, and copies them to
+  `release_artifacts/`. Raw Tauri output stays under
+  `src-tauri/target/release/bundle/`.
+- The release workflow builds IDE resources once on Linux, then packages them in
+  `studio-linux` and `studio-windows` jobs. `ide/scripts/set-version.py` syncs
+  the release version across npm, Tauri, and Cargo metadata.
 - Tests: `npm test` (vitest, frontend logic), `npm run test:rust`
   (`cargo test`: command unit tests plus `src-tauri/tests/runtimes.rs`, which
   executes the four real binaries and compares interpreter/VM output). Set

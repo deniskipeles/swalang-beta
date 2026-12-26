@@ -83,9 +83,11 @@ impl Resources {
                 return Ok(Self { root });
             }
         }
-        Err("could not find the bundled Swalang runtime (runtime/ directory). \
+        Err(
+            "could not find the bundled Swalang runtime (runtime/ directory). \
              Run `npm run resources` or reinstall the app."
-            .to_string())
+                .to_string(),
+        )
     }
 
     pub fn from_root(root: impl Into<PathBuf>) -> Self {
@@ -129,7 +131,12 @@ impl Resources {
         } else {
             "swalang"
         };
-        Ok(self.root.join("runtime").join(language).join(engine).join(name))
+        Ok(self
+            .root
+            .join("runtime")
+            .join(language)
+            .join(engine)
+            .join(name))
     }
 
     /// Path of the bundled `swalang-lsp` for a keyword set.
@@ -142,7 +149,12 @@ impl Resources {
         } else {
             "swalang-lsp"
         };
-        Ok(self.root.join("runtime").join(language).join("lsp").join(name))
+        Ok(self
+            .root
+            .join("runtime")
+            .join(language)
+            .join("lsp")
+            .join(name))
     }
 
     pub fn info(&self) -> RuntimeInfo {
@@ -187,7 +199,12 @@ impl Resources {
             stdlib_path: self.stdlib().display().to_string(),
             docs_path: self.docs().display().to_string(),
             examples_path: self.examples().display().to_string(),
-            bin_name: if cfg!(windows) { "swalang.exe" } else { "swalang" }.to_string(),
+            bin_name: if cfg!(windows) {
+                "swalang.exe"
+            } else {
+                "swalang"
+            }
+            .to_string(),
             version: manifest
                 .swalang_version
                 .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string()),
@@ -234,14 +251,24 @@ mod tests {
     fn binary_layout_is_language_then_engine() {
         let res = Resources::from_root("/bundle");
         let path = res.binary("sw", "interpreter").unwrap();
-        assert!(path.ends_with("runtime/sw/interpreter/swalang"), "{}", path.display());
+        let expected = if cfg!(windows) {
+            "runtime/sw/interpreter/swalang.exe"
+        } else {
+            "runtime/sw/interpreter/swalang"
+        };
+        assert!(path.ends_with(expected), "{}", path.display());
     }
 
     #[test]
     fn lsp_layout_is_language_then_lsp() {
         let res = Resources::from_root("/bundle");
         let path = res.lsp_binary("sw").unwrap();
-        assert!(path.ends_with("runtime/sw/lsp/swalang-lsp"), "{}", path.display());
+        let expected = if cfg!(windows) {
+            "runtime/sw/lsp/swalang-lsp.exe"
+        } else {
+            "runtime/sw/lsp/swalang-lsp"
+        };
+        assert!(path.ends_with(expected), "{}", path.display());
         assert!(res.lsp_binary("de").is_err());
     }
 

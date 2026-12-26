@@ -100,8 +100,16 @@ impl TerminalState {
 
 fn default_shell() -> (String, Vec<String>) {
     if cfg!(windows) {
-        let shell = std::env::var("COMSPEC").unwrap_or_else(|_| "powershell.exe".into());
-        (shell, vec!["-NoLogo".into()])
+        let shell = std::env::var("SWALANG_STUDIO_SHELL")
+            .or_else(|_| std::env::var("COMSPEC"))
+            .unwrap_or_else(|_| "powershell.exe".into());
+        let lower = shell.to_ascii_lowercase();
+        let args = if lower.ends_with("cmd.exe") || lower.ends_with("\\cmd") {
+            Vec::new()
+        } else {
+            vec!["-NoLogo".into()]
+        };
+        (shell, args)
     } else {
         let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/bash".into());
         (shell, vec!["-l".into()])
@@ -230,8 +238,14 @@ pub async fn terminal_start(
 }
 
 #[tauri::command]
-pub fn terminal_write(state: State<'_, TerminalState>, id: u64, data: String) -> Result<(), String> {
-    let terminal = state.get(id).ok_or_else(|| format!("terminal {id} is not running"))?;
+pub fn terminal_write(
+    state: State<'_, TerminalState>,
+    id: u64,
+    data: String,
+) -> Result<(), String> {
+    let terminal = state
+        .get(id)
+        .ok_or_else(|| format!("terminal {id} is not running"))?;
     let mut guard = terminal.lock().unwrap_or_else(|poison| poison.into_inner());
     guard.write(&data)
 }
@@ -243,7 +257,9 @@ pub fn terminal_resize(
     cols: u16,
     rows: u16,
 ) -> Result<(), String> {
-    let terminal = state.get(id).ok_or_else(|| format!("terminal {id} is not running"))?;
+    let terminal = state
+        .get(id)
+        .ok_or_else(|| format!("terminal {id} is not running"))?;
     let guard = terminal.lock().unwrap_or_else(|poison| poison.into_inner());
     guard.resize(cols, rows)
 }

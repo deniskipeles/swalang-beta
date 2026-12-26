@@ -18,8 +18,16 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-const BIN: &str = if cfg!(windows) { "swalang.exe" } else { "swalang" };
-const BIN_LSP: &str = if cfg!(windows) { "swalang-lsp.exe" } else { "swalang-lsp" };
+const BIN: &str = if cfg!(windows) {
+    "swalang.exe"
+} else {
+    "swalang"
+};
+const BIN_LSP: &str = if cfg!(windows) {
+    "swalang-lsp.exe"
+} else {
+    "swalang-lsp"
+};
 
 struct Outcome {
     code: Option<i32>,
@@ -115,9 +123,18 @@ fn all_four_runtimes_print_hello() {
         let script = temp_script(&format!("hello_{language}.py"), source);
         for engine in ["interpreter", "vm"] {
             let out = run(&root, language, engine, &script, None);
-            assert_eq!(out.code, Some(0), "{language}/{engine} stderr: {}", out.stderr);
+            assert_eq!(
+                out.code,
+                Some(0),
+                "{language}/{engine} stderr: {}",
+                out.stderr
+            );
             assert_eq!(out.stdout, expected, "{language}/{engine} stdout");
-            assert!(out.stderr.is_empty(), "{language}/{engine} stderr: {}", out.stderr);
+            assert!(
+                out.stderr.is_empty(),
+                "{language}/{engine} stderr: {}",
+                out.stderr
+            );
         }
     }
 }
@@ -143,21 +160,37 @@ fn interpreter_and_vm_agree_on_examples() {
         assert!(script.is_file(), "missing example {name}");
         let interpreted = run(&root, "en", "interpreter", &script, None);
         let compiled = run(&root, "en", "vm", &script, None);
-        assert_eq!(interpreted.code, Some(0), "{name} (interpreter): {}", interpreted.stderr);
+        assert_eq!(
+            interpreted.code,
+            Some(0),
+            "{name} (interpreter): {}",
+            interpreted.stderr
+        );
         assert_eq!(compiled.code, Some(0), "{name} (vm): {}", compiled.stderr);
-        assert_eq!(interpreted.stdout, compiled.stdout, "{name}: engines disagree");
+        assert_eq!(
+            interpreted.stdout, compiled.stdout,
+            "{name}: engines disagree"
+        );
     }
 }
 
 #[test]
 fn swahili_example_runs_on_both_engines() {
     let Some(root) = require_bundle() else { return };
-    let script = repo_root().join("examples").join("sw").join("01_hello_world.py");
+    let script = repo_root()
+        .join("examples")
+        .join("sw")
+        .join("01_hello_world.sw");
     assert!(script.is_file(), "missing Swahili example");
 
     let interpreted = run(&root, "sw", "interpreter", &script, None);
     let compiled = run(&root, "sw", "vm", &script, None);
-    assert_eq!(interpreted.code, Some(0), "sw interpreter: {}", interpreted.stderr);
+    assert_eq!(
+        interpreted.code,
+        Some(0),
+        "sw interpreter: {}",
+        interpreted.stderr
+    );
     assert_eq!(compiled.code, Some(0), "sw vm: {}", compiled.stderr);
     assert_eq!(interpreted.stdout, compiled.stdout, "sw engines disagree");
     assert!(
@@ -190,9 +223,19 @@ fn runtime_errors_exit_non_zero() {
     );
     for engine in ["interpreter", "vm"] {
         let out = run(&root, "en", engine, &script, None);
-        assert_ne!(out.code, Some(0), "{engine} reported success for a failing program");
-        assert!(out.stdout.contains("before"), "{engine} lost stdout before the error");
-        assert!(!out.stdout.contains("after"), "{engine} kept running after the error");
+        assert_ne!(
+            out.code,
+            Some(0),
+            "{engine} reported success for a failing program"
+        );
+        assert!(
+            out.stdout.contains("before"),
+            "{engine} lost stdout before the error"
+        );
+        assert!(
+            !out.stdout.contains("after"),
+            "{engine} kept running after the error"
+        );
         assert!(
             out.stderr.to_lowercase().contains("division by zero"),
             "{engine} stderr: {}",
@@ -202,7 +245,11 @@ fn runtime_errors_exit_non_zero() {
     // Only the interpreter reports a source line for runtime errors; the VM
     // prints "VM Runtime Error: <class>: <message>" without one.
     let interpreted = run(&root, "en", "interpreter", &script, None);
-    assert!(interpreted.stderr.contains("line 2"), "stderr: {}", interpreted.stderr);
+    assert!(
+        interpreted.stderr.contains("line 2"),
+        "stderr: {}",
+        interpreted.stderr
+    );
 }
 
 #[test]
@@ -214,8 +261,16 @@ fn compile_errors_exit_non_zero() {
     );
     let interpreted = run(&root, "en", "interpreter", &script, None);
     assert_ne!(interpreted.code, Some(0));
-    assert!(interpreted.stdout.contains("before"), "stdout: {}", interpreted.stdout);
-    assert!(interpreted.stderr.contains("line 2"), "stderr: {}", interpreted.stderr);
+    assert!(
+        interpreted.stdout.contains("before"),
+        "stdout: {}",
+        interpreted.stdout
+    );
+    assert!(
+        interpreted.stderr.contains("line 2"),
+        "stderr: {}",
+        interpreted.stderr
+    );
 
     // The VM rejects undefined names while compiling, before running anything.
     let compiled = run(&root, "en", "vm", &script, None);
@@ -244,7 +299,11 @@ fn bundled_stdlib_is_present() {
     let Some(root) = require_bundle() else { return };
     for (language, dir, extension) in [("en", "stdlib", "py"), ("sw", "maktaba_sanifu", "sw")] {
         let stdlib = root.join(dir);
-        assert!(stdlib.is_dir(), "{language} stdlib missing at {}", stdlib.display());
+        assert!(
+            stdlib.is_dir(),
+            "{language} stdlib missing at {}",
+            stdlib.display()
+        );
         for module in [
             "asyncio".to_string(),
             "json".to_string(),
@@ -264,7 +323,10 @@ fn bundled_stdlib_is_present() {
 fn payloads_are_bundled_for_the_ide() {
     let Some(root) = require_bundle() else { return };
     let docs = root.join("docs");
-    assert!(docs.join("introduction.md").is_file(), "docs missing introduction.md");
+    assert!(
+        docs.join("introduction.md").is_file(),
+        "docs missing introduction.md"
+    );
     assert!(
         docs.join("swalang").join("keywords_mapping.md").is_file(),
         "docs missing swalang/keywords_mapping.md"
@@ -280,24 +342,54 @@ fn payloads_are_bundled_for_the_ide() {
     let manifest = std::fs::read_to_string(root.join("runtime-manifest.json")).expect("manifest");
     let value: serde_json::Value = serde_json::from_str(&manifest).expect("manifest is JSON");
     let runtimes = value["runtimes"].as_array().expect("runtimes array");
-    assert_eq!(runtimes.len(), 4, "manifest lists {} runtimes", runtimes.len());
+    assert_eq!(
+        runtimes.len(),
+        4,
+        "manifest lists {} runtimes",
+        runtimes.len()
+    );
     for entry in runtimes {
         let file = entry["file"].as_str().expect("file");
-        assert!(root.join(file).is_file(), "manifest references missing {file}");
-        assert_eq!(entry["sha256"].as_str().map(str::len), Some(64), "bad digest for {file}");
+        assert!(
+            root.join(file).is_file(),
+            "manifest references missing {file}"
+        );
+        assert_eq!(
+            entry["sha256"].as_str().map(str::len),
+            Some(64),
+            "bad digest for {file}"
+        );
     }
 
-    let servers = value["languageServers"].as_array().expect("languageServers array");
-    assert_eq!(servers.len(), 2, "manifest lists {} language servers", servers.len());
+    let servers = value["languageServers"]
+        .as_array()
+        .expect("languageServers array");
+    assert_eq!(
+        servers.len(),
+        2,
+        "manifest lists {} language servers",
+        servers.len()
+    );
     for language in ["en", "sw"] {
         assert!(
-            root.join("runtime").join(language).join("lsp").join(BIN_LSP).is_file(),
+            root.join("runtime")
+                .join(language)
+                .join("lsp")
+                .join(BIN_LSP)
+                .is_file(),
             "language server for {language} is bundled"
         );
     }
     for entry in servers {
         let file = entry["file"].as_str().expect("file");
-        assert!(root.join(file).is_file(), "manifest references missing {file}");
-        assert_eq!(entry["sha256"].as_str().map(str::len), Some(64), "bad digest for {file}");
+        assert!(
+            root.join(file).is_file(),
+            "manifest references missing {file}"
+        );
+        assert_eq!(
+            entry["sha256"].as_str().map(str::len),
+            Some(64),
+            "bad digest for {file}"
+        );
     }
 }

@@ -14,7 +14,10 @@
     "resources": "bash scripts/prepare-resources.sh",
     "test:all": "npm test && (cd src-tauri && cargo test)",
     "test:rust": "cd src-tauri && cargo test",
-    "icon": "python3 scripts/make-icon.py && tauri icon src-tauri/icons/icon.png -o src-tauri/icons"
+    "icon": "python3 scripts/make-icon.py && tauri icon src-tauri/icons/icon.png -o src-tauri/icons",
+    "resources:target": "bash scripts/prepare-resources.sh --target",
+    "installers": "bash scripts/build-installers.sh",
+    "version:set": "python3 scripts/set-version.py"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.7.0",

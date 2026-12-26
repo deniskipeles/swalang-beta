@@ -7,6 +7,11 @@ interface Props {
   onOpen: (example: ExampleEntry) => void;
 }
 
+function filename(path: string): string {
+  const parts = path.split(/[\\/]/);
+  return parts[parts.length - 1] || path;
+}
+
 export function ExamplesPane({ examples, error, onOpen }: Props) {
   const grouped = useMemo(() => {
     const map = new Map<string, ExampleEntry[]>();
@@ -37,7 +42,7 @@ export function ExamplesPane({ examples, error, onOpen }: Props) {
             {list.map((example) => (
               <button key={example.path} className="example-item" onClick={() => onOpen(example)}>
                 <span className="example-name">{example.name}</span>
-                <span className="example-file">{example.path.split("/").slice(-1)[0]}</span>
+                <span className="example-file">{filename(example.path)}</span>
               </button>
             ))}
           </div>
