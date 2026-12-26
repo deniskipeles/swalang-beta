@@ -446,7 +446,7 @@ jobs:
         cat release_artifacts/checksums.txt
 
     - name: Publish to GitHub Releases
-      uses: softprops/action-gh-release@v1
+      uses: softprops/action-gh-release@v2
       with:
         files: release_artifacts/*
       env:
