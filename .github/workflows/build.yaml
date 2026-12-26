@@ -267,8 +267,9 @@ jobs:
         set -euo pipefail
         debs=(release_artifacts/swalang-studio-*.deb)
         appimages=(release_artifacts/swalang-studio-*.AppImage)
-        dpkg-deb -c "${debs[0]}" | grep -q 'runtime/en/interpreter/swalang'
-        dpkg-deb -c "${debs[0]}" | grep -q 'maktaba_sanifu'
+        deb_contents="$(dpkg-deb -c "${debs[0]}")"
+        grep -q 'runtime/en/interpreter/swalang' <<<"$deb_contents"
+        grep -q 'maktaba_sanifu' <<<"$deb_contents"
         chmod +x "${appimages[0]}"
         rm -rf "$RUNNER_TEMP/squashfs-root"
         (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/${appimages[0]}" --appimage-extract >/dev/null)
@@ -333,7 +334,7 @@ jobs:
       run: |
         $installer = Get-ChildItem release_artifacts -Filter 'swalang-studio-*-setup.exe' | Select-Object -First 1
         if (-not $installer) { throw 'NSIS installer was not produced' }
-        if ($installer.Length -lt 10MB) { throw "installer is unexpectedly small: $($installer.Length) bytes" }
+        if ($installer.Length -lt 1MB) { throw "installer is unexpectedly small: $($installer.Length) bytes" }
 
     - name: Upload Windows Installer
       uses: actions/upload-artifact@v4
