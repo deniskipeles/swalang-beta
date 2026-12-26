@@ -202,7 +202,7 @@ jobs:
     - name: Upload Linux Studio Resources
       uses: actions/upload-artifact@v4
       with:
-        name: swalang-studio-resources-linux
+        name: studio-resources-linux
         path: ide-runtime/linux
         if-no-files-found: error
         compression-level: 0
@@ -210,7 +210,7 @@ jobs:
     - name: Upload Windows Studio Resources
       uses: actions/upload-artifact@v4
       with:
-        name: swalang-studio-resources-windows
+        name: studio-resources-windows
         path: ide-runtime/windows
         if-no-files-found: error
         compression-level: 0
@@ -242,7 +242,7 @@ jobs:
     - name: Download Studio Resources
       uses: actions/download-artifact@v4
       with:
-        name: swalang-studio-resources-linux
+        name: studio-resources-linux
         path: ide/src-tauri/resources
 
     - name: Verify Studio Resources
@@ -307,7 +307,7 @@ jobs:
     - name: Download Studio Resources
       uses: actions/download-artifact@v4
       with:
-        name: swalang-studio-resources-windows
+        name: studio-resources-windows
         path: ide/src-tauri/resources
 
     - name: Verify Studio Resources
@@ -440,21 +440,24 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-    - name: Download Artifacts
+    - name: Download Release Artifacts
       uses: actions/download-artifact@v4
       with:
+        pattern: swalang-*
         path: release_artifacts
         merge-multiple: true
 
     - name: Generate Combined Checksums
       run: |
         rm -f release_artifacts/checksums.txt
-        (cd release_artifacts && sha256sum * > checksums.txt)
+        (cd release_artifacts && sha256sum swalang-* > checksums.txt)
         cat release_artifacts/checksums.txt
 
     - name: Publish to GitHub Releases
       uses: softprops/action-gh-release@v2
       with:
-        files: release_artifacts/*
+        files: |
+          release_artifacts/swalang-*
+          release_artifacts/checksums.txt
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
