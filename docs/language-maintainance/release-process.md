@@ -74,7 +74,8 @@ The IDE installers are named
 If a build job succeeds but a single matrix entry fails, the release is still
 published with the remaining artifacts (`fail-fast: false`). Check the artifact
 count before announcing a release: the expected number is
-`3 flavours × 2 languages × (3 linux + 2 windows + 3 macOS)`.
+`3 flavours × 2 languages × (3 linux + 2 windows + 3 macOS)`, plus the three
+Studio installers (`.deb`, AppImage, NSIS `.exe`).
 
 ## Local release build
 
