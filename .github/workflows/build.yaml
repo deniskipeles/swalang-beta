@@ -102,58 +102,61 @@ jobs:
         path: release_artifacts
         key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-linux-windows
 
-  macos:
-    name: Build macOS
-    needs: prepare
-    runs-on: macos-14
-    continue-on-error: true
-
-    outputs:
-      built: ${{ steps.mark.outputs.built }}
-
-    env:
-      SWALANG_NATIVE: "1"
-      SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
-      SWALANG_PLATFORMS: "darwin/arm64"
-
-    steps:
-    - name: Checkout Code
-      uses: actions/checkout@v4
-      with:
-        submodules: recursive
-
-    - name: Setup Go
-      uses: actions/setup-go@v5
-      with:
-        go-version: '1.23.x'
-
-    - name: Install Build Tools
-      run: brew install cmake
-
-    - name: Build Static LibFFI
-      run: bash scripts/setup/cross-compile-libffi.sh
-
-    - name: Build Standard Shared Libraries
-      run: bash scripts/build-shared-libs.sh
-
-    - name: Build UI Libraries (LVGL, SDL2, Nuklear)
-      run: bash scripts/build-ui-libs.sh
-
-    - name: Build macOS Installers and Archives
-      run: |
-        bash scripts/build-release.sh
-        rm -rf release_artifacts/stage
-
-    - name: Save Release Artifacts
-      uses: actions/cache/save@v4
-      with:
-        path: release_artifacts
-        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
-
-    - name: Mark Build Complete
-      id: mark
-      run: echo "built=true" >> "$GITHUB_OUTPUT"
-
+  # macOS CLI builds are disabled while the macOS runner toolchain is
+  # broken. Restore this block with upload-macos and the publish
+  # dependency when the macOS build is fixed.
+#   macos:
+#     name: Build macOS
+#     needs: prepare
+#     runs-on: macos-14
+#     continue-on-error: true
+#
+#     outputs:
+#       built: ${{ steps.mark.outputs.built }}
+#
+#     env:
+#       SWALANG_NATIVE: "1"
+#       SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
+#       SWALANG_PLATFORMS: "darwin/arm64"
+#
+#     steps:
+#     - name: Checkout Code
+#       uses: actions/checkout@v4
+#       with:
+#         submodules: recursive
+#
+#     - name: Setup Go
+#       uses: actions/setup-go@v5
+#       with:
+#         go-version: '1.23.x'
+#
+#     - name: Install Build Tools
+#       run: brew install cmake
+#
+#     - name: Build Static LibFFI
+#       run: bash scripts/setup/cross-compile-libffi.sh
+#
+#     - name: Build Standard Shared Libraries
+#       run: bash scripts/build-shared-libs.sh
+#
+#     - name: Build UI Libraries (LVGL, SDL2, Nuklear)
+#       run: bash scripts/build-ui-libs.sh
+#
+#     - name: Build macOS Installers and Archives
+#       run: |
+#         bash scripts/build-release.sh
+#         rm -rf release_artifacts/stage
+#
+#     - name: Save Release Artifacts
+#       uses: actions/cache/save@v4
+#       with:
+#         path: release_artifacts
+#         key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
+#
+#     - name: Mark Build Complete
+#       id: mark
+#       run: echo "built=true" >> "$GITHUB_OUTPUT"
+#
   studio-resources:
     name: Prepare Swalang Studio runtimes
     needs: prepare
@@ -376,36 +379,37 @@ jobs:
         if-no-files-found: error
         compression-level: 0
 
-  upload-macos:
-    name: Upload ${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
-    needs: [prepare, macos]
-    if: needs.macos.outputs.built == 'true'
-    runs-on: ubuntu-22.04
-
-    strategy:
-      fail-fast: false
-      matrix:
-        label: [macos-arm64]
-        lang: [en, sw]
-        flavour: [minimal, core, full]
-        extension: [zip, tar.gz, pkg]
-
-    steps:
-    - name: Restore Release Artifacts
-      uses: actions/cache/restore@v4
-      with:
-        path: release_artifacts
-        key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
-        fail-on-cache-miss: true
-
-    - name: Upload Artifact
-      uses: actions/upload-artifact@v4
-      with:
-        name: swalang-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
-        path: release_artifacts/swalang-${{ needs.prepare.outputs.version }}-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}.${{ matrix.extension }}
-        if-no-files-found: error
-        compression-level: 0
-
+  # Disabled together with the macOS build above.
+#   upload-macos:
+#     name: Upload ${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
+#     needs: [prepare, macos]
+#     if: needs.macos.outputs.built == 'true'
+#     runs-on: ubuntu-22.04
+#
+#     strategy:
+#       fail-fast: false
+#       matrix:
+#         label: [macos-arm64]
+#         lang: [en, sw]
+#         flavour: [minimal, core, full]
+#         extension: [zip, tar.gz, pkg]
+#
+#     steps:
+#     - name: Restore Release Artifacts
+#       uses: actions/cache/restore@v4
+#       with:
+#         path: release_artifacts
+#         key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-macos
+#         fail-on-cache-miss: true
+#
+#     - name: Upload Artifact
+#       uses: actions/upload-artifact@v4
+#       with:
+#         name: swalang-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}-${{ matrix.extension }}
+#         path: release_artifacts/swalang-${{ needs.prepare.outputs.version }}-${{ matrix.label }}-${{ matrix.lang }}-${{ matrix.flavour }}.${{ matrix.extension }}
+#         if-no-files-found: error
+#         compression-level: 0
+#
   upload-vsix:
     name: Upload VS Code extension
     needs: [linux-windows]
@@ -430,7 +434,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: [upload, upload-macos, upload-vsix, studio-linux, studio-windows]
+    needs: [upload, upload-vsix, studio-linux, studio-windows]
     if: always() && startsWith(github.ref, 'refs/tags/') && needs.upload.result == 'success' && needs.studio-linux.result == 'success' && needs.studio-windows.result == 'success'
     runs-on: ubuntu-22.04
 

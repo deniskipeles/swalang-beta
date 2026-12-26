@@ -24,16 +24,19 @@ Two language variants × three flavours, per platform:
   * `minimal` — binaries and `stdlib/` only, no native libraries
   * `core` — everything except the UI, game and math libraries
   * `full` — everything in `bin/<platform>/`
-* **platforms**: `linux/amd64`, `windows/amd64`, `darwin/arm64`
+* **platforms built in CI**: `linux/amd64`, `windows/amd64`
+* **local-only platform**: `darwin/arm64`; macOS CI is disabled until the
+  runner toolchain is fixed
 
 Each archive is named `swalang-<version>-<label>-<lang>-<flavour>.<ext>`, where
-`label` is `linux-x86_64`, `windows-x86_64` or `macos-arm64`.
+`label` is `linux-x86_64`, `windows-x86_64` or, for local macOS builds,
+`macos-arm64`.
 
 | Platform | Extensions |
 | --- | --- |
 | Linux | `.tar.gz`, `.zip`, `.deb` |
 | Windows | `.zip`, `.exe` (NSIS installer) |
-| macOS | `.tar.gz`, `.zip`, `.pkg` |
+| macOS | `.tar.gz`, `.zip`, `.pkg` (local builds only) |
 
 Every stage directory also gets `install.sh` / `install.bat`, `README.md`,
 `LICENSE` (when present) and `examples/<lang>/`.
@@ -58,24 +61,27 @@ The IDE installers are named
 2. **linux-windows** — installs system deps, zig, static libffi, native
    libraries and UI libraries, builds the VS Code extension, then runs
    `scripts/build-release.sh` for `linux/amd64 windows/amd64` and both languages.
-3. **macos** — same on `macos-14` with `SWALANG_NATIVE=1`; allowed to fail
-   (`continue-on-error`) and its artifacts are uploaded only if it succeeded.
-4. **upload** — matrix over `label × lang × flavour × extension` with
+3. **upload** — matrix over `label × lang × flavour × extension` with
    exclusions (`linux` has no `.exe`, `windows` has no `.tar.gz`/`.deb`), pulling
    from the cached `release_artifacts/`.
-5. **studio-resources** — cross-builds the linux/amd64 and windows/amd64
+4. **studio-resources** — cross-builds the linux/amd64 and windows/amd64
    runtime payloads once on Ubuntu.
-6. **studio-linux**, **studio-windows** — package the IDE from those payloads
+5. **studio-linux**, **studio-windows** — package the IDE from those payloads
    and upload `.deb`/AppImage and NSIS installers.
-7. **upload-macos**, **upload-vsix** — same pattern.
-8. **publish** — only for tag pushes; concatenates the artifacts, writes
+6. **upload-vsix** — uploads the VS Code extension.
+7. **publish** — only for tag pushes; concatenates the artifacts, writes
    `checksums.txt` with `sha256sum`, and creates the GitHub Release.
+
+The `macos` and `upload-macos` jobs are commented out in the workflow because
+the macOS runner toolchain currently fails and prevents the rest of the release
+from completing. Restore both jobs together with the `upload-macos` entry in
+`publish.needs` once that build works.
 
 If a build job succeeds but a single matrix entry fails, the release is still
 published with the remaining artifacts (`fail-fast: false`). Check the artifact
 count before announcing a release: the expected number is
-`3 flavours × 2 languages × (3 linux + 2 windows + 3 macOS)`, plus the three
-Studio installers (`.deb`, AppImage, NSIS `.exe`).
+`3 flavours × 2 languages × (3 linux + 2 windows)`, plus the three Studio
+installers (`.deb`, AppImage, NSIS `.exe`).
 
 ## Local release build
 
@@ -102,7 +108,9 @@ Environment overrides:
 
 The script skips platforms the host cannot build (`host_can_build`) and warns
 instead of failing, so a Linux host produces Linux and Windows artifacts and a
-macOS host produces macOS artifacts. That is why CI has two build jobs.
+macOS host produces macOS artifacts. CI currently runs only the Linux/Windows
+build; macOS packaging is available from a macOS host but is not released from
+CI.
 
 ## Release checklist
 
@@ -123,6 +131,6 @@ macOS host produces macOS artifacts. That is why CI has two build jobs.
 | --- | --- |
 | Missing `.deb` or `.exe` | The corresponding upload matrix entry failed; re-run the job. |
 | `swalang-<version>-<hash>-...` artifact names | The tag was not `vX.Y.Z`. |
-| macOS artifacts absent | The `macos` job failed; it is `continue-on-error` by design. |
+| macOS artifacts absent | Expected: macOS CI is disabled until the runner toolchain is fixed. |
 | `minimal` archive contains `lib/` | `copy_native_libs` was bypassed or `bin/<platform>` was empty. |
 | Both languages behave like English | `-tags` was lost somewhere; check `build_binaries` and the artifact names. |
