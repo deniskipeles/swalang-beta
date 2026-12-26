@@ -120,20 +120,24 @@ cp -r "$REPO_ROOT/examples" "$RES/examples"
 find "$RES" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
 echo "==> manifest"
-"$PYTHON_BIN" - "$RES" "$REPO_ROOT" "$GO_BIN" <<'PY'
+"$PYTHON_BIN" - "$RES" "$REPO_ROOT" "$GO_BIN" "${SWALANG_VERSION:-}" <<'PY'
 import hashlib, json, subprocess, sys, datetime
 from pathlib import Path
 
 res, repo, go_bin = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
+release_version = sys.argv[4] if len(sys.argv) > 4 else ""
 try:
     go = subprocess.run([go_bin, "version"], capture_output=True, text=True, check=True).stdout.strip()
 except Exception:
     go = "unknown"
-try:
-    version = subprocess.run(["git", "-C", str(repo), "describe", "--tags", "--always", "--dirty"],
-                             capture_output=True, text=True, check=True).stdout.strip()
-except Exception:
-    version = "unknown"
+if release_version:
+    version = release_version
+else:
+    try:
+        version = subprocess.run(["git", "-C", str(repo), "describe", "--tags", "--always", "--dirty"],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+    except Exception:
+        version = "unknown"
 
 runtimes = []
 for engine in ("interpreter", "vm"):

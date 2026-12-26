@@ -158,6 +158,8 @@ jobs:
     name: Prepare Swalang Studio runtimes
     needs: prepare
     runs-on: ubuntu-22.04
+    env:
+      SWALANG_VERSION: ${{ needs.prepare.outputs.version }}
 
     steps:
     - name: Checkout Code
