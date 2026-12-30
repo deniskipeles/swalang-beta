@@ -118,6 +118,7 @@ cp -r "$REPO_ROOT/maktaba_sanifu" "$RES/maktaba_sanifu"
 cp -r "$REPO_ROOT/docs" "$RES/docs"
 cp -r "$REPO_ROOT/examples" "$RES/examples"
 find "$RES" -name '__pycache__' -type d -prune -exec rm -rf {} +
+chmod -R a+rX "$RES"
 
 echo "==> native libraries"
 native_src=""

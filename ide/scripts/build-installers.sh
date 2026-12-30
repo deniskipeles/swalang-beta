@@ -27,6 +27,10 @@ case "$(uname -s)" in
     LABEL="linux-x86_64"
     # linuxdeploy is itself an AppImage; run it without FUSE on CI runners.
     export APPIMAGE_EXTRACT_AND_RUN="${APPIMAGE_EXTRACT_AND_RUN:-1}"
+    native_libs="$IDE_DIR/src-tauri/resources/native/linux-x86_64"
+    if [ -d "$native_libs" ]; then
+      export LD_LIBRARY_PATH="$native_libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    fi
     ;;
   MINGW*|MSYS*|CYGWIN*)
     BUNDLES="${SWALANG_STUDIO_BUNDLES:-nsis}"
