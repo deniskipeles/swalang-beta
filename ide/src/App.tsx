@@ -57,6 +57,8 @@ export default function App() {
   const [outputHeight, setOutputHeight] = useState(240);
   const [panel, setPanel] = useState<BottomTab>("output");
   const [lspServers, setLspServers] = useState<string[]>([]);
+  const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
+  const contextMenuRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => tabs.find((tab) => tab.id === activeId) ?? null, [tabs, activeId]);
   const diagnostics = useMemo(
@@ -405,8 +407,8 @@ export default function App() {
     [openPath],
   );
 
-  const actions = useRef({ runActive, saveActive, newFile, openFile });
-  actions.current = { runActive, saveActive, newFile, openFile };
+  const actions = useRef({ runActive, saveActive, saveActiveAs, newFile, openFile, openFolder });
+  actions.current = { runActive, saveActive, saveActiveAs, newFile, openFile, openFolder };
 
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
@@ -439,6 +441,45 @@ export default function App() {
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
+  }, []);
+
+  // The webview otherwise shows the browser's page menu. Monaco keeps its own
+  // editor menu (cut/copy/command palette); everywhere else gets IDE actions.
+  useEffect(() => {
+    const close = () => setContextMenu(null);
+    const onContextMenu = (event: MouseEvent) => {
+      event.preventDefault();
+      const target = event.target as Element | null;
+      if (target?.closest(".monaco-editor")) {
+        setContextMenu(null);
+        return;
+      }
+      if (target?.closest(".context-menu")) return;
+      const width = 232;
+      const height = 380;
+      setContextMenu({
+        x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
+        y: Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)),
+      });
+    };
+    const onPointerDown = (event: MouseEvent) => {
+      if (!contextMenuRef.current?.contains(event.target as Node)) close();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    document.addEventListener("contextmenu", onContextMenu);
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("contextmenu", onContextMenu);
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+    };
   }, []);
 
   const startResize = (event: React.MouseEvent) => {
@@ -575,6 +616,108 @@ export default function App() {
         <span className="status-fill" />
         <span title={info?.resourcesRoot}>{info ? `Swalang ${info.version}` : "runtime unknown"}</span>
       </footer>
+
+      {contextMenu && (
+        <div
+          ref={contextMenuRef}
+          className="context-menu"
+          role="menu"
+          style={{ left: contextMenu.x, top: contextMenu.y }}
+        >
+          <button
+            role="menuitem"
+            disabled={!activeTab?.path || status.status === "running"}
+            onClick={() => {
+              setContextMenu(null);
+              void actions.current.runActive();
+            }}
+          >
+            <span>Run</span>
+            <kbd>Ctrl+Enter</kbd>
+          </button>
+          <button
+            role="menuitem"
+            disabled={!activeTab?.path || activeTab.content === activeTab.savedContent}
+            onClick={() => {
+              setContextMenu(null);
+              void actions.current.saveActive();
+            }}
+          >
+            <span>Save</span>
+            <kbd>Ctrl+S</kbd>
+          </button>
+          <button
+            role="menuitem"
+            disabled={!activeTab}
+            onClick={() => {
+              setContextMenu(null);
+              void actions.current.saveActiveAs();
+            }}
+          >
+            <span>Save As…</span>
+          </button>
+          <div className="context-menu-separator" role="separator" />
+          <button
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              void actions.current.newFile();
+            }}
+          >
+            <span>New File</span>
+            <kbd>Ctrl+N</kbd>
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              void actions.current.openFile();
+            }}
+          >
+            <span>Open File…</span>
+            <kbd>Ctrl+O</kbd>
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              void actions.current.openFolder();
+            }}
+          >
+            <span>Open Folder…</span>
+          </button>
+          <div className="context-menu-separator" role="separator" />
+          <button
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              setSidebar("docs");
+            }}
+          >
+            <span>Show Documentation</span>
+            <kbd>F1</kbd>
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              setPanel((current) => (current === "terminal" ? "output" : "terminal"));
+            }}
+          >
+            <span>{panel === "terminal" ? "Show Output" : "Show Terminal"}</span>
+            <kbd>Ctrl+`</kbd>
+          </button>
+          <button
+            role="menuitem"
+            onClick={() => {
+              setContextMenu(null);
+              setTheme(theme === "dark" ? "light" : "dark");
+            }}
+          >
+            <span>Toggle {theme === "dark" ? "Light" : "Dark"} Theme</span>
+          </button>
+        </div>
+      )}
 
       {toast && (
         <div className="toast" role="status" onClick={() => setToast(null)}>

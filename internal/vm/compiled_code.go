@@ -20,6 +20,8 @@ type CompiledFunction struct {
 	Name          string // Function/method name for debugging/reflection
 	ParamNames    []string
 	LocalNames    []string        // Slot index -> local name, for dynamic snippets
+	FreeNames     []string        // Free-variable names, for dynamic snippets
+	GlobalNames   map[string]int  // Global slots visible to this function
 	Defaults      []object.Object // nil entry means the parameter is required
 	VarArgName    string
 	KwArgName     string

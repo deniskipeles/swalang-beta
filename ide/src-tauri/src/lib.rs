@@ -9,6 +9,7 @@ mod examples;
 mod fsapi;
 pub mod lsp;
 mod lsp_bridge;
+mod process;
 mod resources;
 mod runner;
 pub mod terminal;

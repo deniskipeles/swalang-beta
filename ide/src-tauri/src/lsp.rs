@@ -48,6 +48,17 @@ impl Session {
         if let Some(root) = workspace {
             command.current_dir(root);
         }
+        if let Some(root) = binary
+            .parent()
+            .and_then(|path| path.parent())
+            .and_then(|path| path.parent())
+            .and_then(|path| path.parent())
+        {
+            for (key, value) in crate::resources::Resources::from_root(root).native_env() {
+                command.env(key, value);
+            }
+        }
+        crate::process::hide_console(&mut command);
         let mut child = command
             .spawn()
             .map_err(|err| format!("failed to start {}: {err}", binary.display()))?;

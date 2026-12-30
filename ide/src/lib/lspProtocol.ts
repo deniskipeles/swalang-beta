@@ -54,6 +54,7 @@ export interface WireCompletionItem {
   detail?: string;
   documentation?: string | { kind: string; value: string };
   insertText?: string;
+  insertTextFormat?: number;
   sortText?: string;
   filterText?: string;
   textEdit?: { range: LspRange; newText: string };
@@ -158,6 +159,10 @@ export function toCompletionSuggestion(
     detail: item.detail,
     documentation,
     insertText: item.textEdit?.newText ?? item.insertText ?? item.label,
+    insertTextRules:
+      item.insertTextFormat === 2
+        ? (2 as monaco.languages.CompletionItemInsertTextRule)
+        : undefined,
     filterText: item.filterText,
     sortText: item.sortText,
     range: item.textEdit ? toMonacoRange(item.textEdit.range) : fallbackRange,

@@ -1,6 +1,7 @@
 //! Locates the bundled Swalang runtime inside the app bundle (or the source
 //! tree during development) and reports what is available.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use serde::Serialize;
@@ -117,6 +118,51 @@ impl Resources {
 
     pub fn examples(&self) -> PathBuf {
         self.root.join("examples")
+    }
+
+    /// Directory containing the native libraries for the current platform.
+    pub fn native_dir(&self) -> PathBuf {
+        let label = if cfg!(windows) {
+            "windows-x86_64"
+        } else if cfg!(target_os = "macos") {
+            if cfg!(target_arch = "aarch64") {
+                "macos-arm64"
+            } else {
+                "macos-x86_64"
+            }
+        } else {
+            "linux-x86_64"
+        };
+        self.root.join("native").join(label)
+    }
+
+    /// Environment entries that let the bundled runtimes find their shared
+    /// libraries even when the app is installed outside the build tree.
+    pub fn native_env(&self) -> Vec<(String, OsString)> {
+        let dir = self.native_dir();
+        if !dir.is_dir() {
+            return Vec::new();
+        }
+
+        let mut vars = vec![(
+            "SWALANG_NATIVE_PATH".to_string(),
+            dir.clone().into_os_string(),
+        )];
+        let key = if cfg!(windows) {
+            "PATH"
+        } else if cfg!(target_os = "macos") {
+            "DYLD_LIBRARY_PATH"
+        } else {
+            "LD_LIBRARY_PATH"
+        };
+        let mut paths = vec![dir];
+        if let Some(current) = std::env::var_os(key) {
+            paths.extend(std::env::split_paths(&current));
+        }
+        if let Ok(joined) = std::env::join_paths(paths) {
+            vars.push((key.to_string(), joined));
+        }
+        vars
     }
 
     pub fn binary(&self, language: &str, engine: &str) -> Result<PathBuf, String> {

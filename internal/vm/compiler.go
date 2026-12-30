@@ -36,6 +36,13 @@ type Compiler struct {
 
 	predeclaredGlobals bool
 	constValues        map[string]object.Object
+
+	// classBodyAliases exposes methods to class-body expressions without
+	// leaking the names into the surrounding scope.
+	classBodyAliases map[string]Symbol
+
+	assignmentValueDepth int
+	tempCounter          int
 }
 
 // --- NEW: Loop Context Struct ---
@@ -222,6 +229,11 @@ func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*Com
 			localNames[symbol.Index] = name
 		}
 	}
+	freeNames := make([]string, len(freeSymbols))
+	for i, symbol := range freeSymbols {
+		freeNames[i] = symbol.Name
+	}
+	globalNames := c.symbolTable.OuterMost().globalNames
 	instructions := c.leaveScope()
 
 	// Create the shared core.CompiledFunction object
@@ -232,6 +244,8 @@ func (c *Compiler) compileFunction(node *ast.FunctionLiteral, name string) (*Com
 		Name:          name,
 		ParamNames:    paramNames,
 		LocalNames:    localNames,
+		FreeNames:     freeNames,
+		GlobalNames:   globalNames,
 		Defaults:      defaults,
 		VarArgName:    varArgName,
 		KwArgName:     kwArgName,
@@ -260,13 +274,24 @@ func (c *Compiler) compileAugmentedOperator(operator string) (Opcode, bool) {
 // compileAssignment emits code for both simple and augmented assignments.
 // The target is compiled after the current value for augmented assignments so
 // that index/attribute targets are evaluated only once.
+func (c *Compiler) defineAssignmentTemp() Symbol {
+	name := fmt.Sprintf("$assign:%d", c.tempCounter)
+	c.tempCounter++
+	return c.symbolTable.Define(name)
+}
+
 func (c *Compiler) compileAssignment(target ast.Expression, operator string, value ast.Expression) error {
 	augOp, isAugmented := c.compileAugmentedOperator(operator)
 	if operator != "=" && !isAugmented {
 		return fmt.Errorf(consts.VMErrUnsupportedAssignmentOperatorS, operator)
 	}
+	nested := c.assignmentValueDepth > 0
 
 	compileValue := func() error {
+		if _, isAssignment := value.(*ast.AssignStatement); isAssignment {
+			c.assignmentValueDepth++
+			defer func() { c.assignmentValueDepth-- }()
+		}
 		if err := c.Compile(value); err != nil {
 			return err
 		}
@@ -292,6 +317,9 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 		if err := compileValue(); err != nil {
 			return err
 		}
+		if nested {
+			c.emit(OpDup)
+		}
 		c.storeSymbol(symbol)
 
 	case *ast.DotExpression:
@@ -305,8 +333,17 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 		if err := compileValue(); err != nil {
 			return err
 		}
+		tempSymbol := Symbol{}
+		if nested {
+			tempSymbol = c.defineAssignmentTemp()
+			c.emit(OpDup)
+			c.storeSymbol(tempSymbol)
+		}
 		nameIndex := c.addConstant(&object.String{Value: targetNode.Identifier.Value})
 		c.emit(OpSetAttribute, nameIndex)
+		if nested {
+			c.loadSymbol(tempSymbol)
+		}
 
 	case *ast.IndexExpression:
 		if err := c.Compile(targetNode.Left); err != nil {
@@ -322,7 +359,16 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 		if err := compileValue(); err != nil {
 			return err
 		}
+		tempSymbol := Symbol{}
+		if nested {
+			tempSymbol = c.defineAssignmentTemp()
+			c.emit(OpDup)
+			c.storeSymbol(tempSymbol)
+		}
 		c.emit(OpSetIndex)
+		if nested {
+			c.loadSymbol(tempSymbol)
+		}
 
 	case *ast.TupleLiteral:
 		if isAugmented {
@@ -330,6 +376,9 @@ func (c *Compiler) compileAssignment(target ast.Expression, operator string, val
 		}
 		if err := c.Compile(value); err != nil {
 			return err
+		}
+		if nested {
+			c.emit(OpDup)
 		}
 		c.emit(OpUnpackSequence, len(targetNode.Elements))
 		for i := 0; i < len(targetNode.Elements); i++ {
@@ -692,9 +741,16 @@ func (c *Compiler) Compile(node ast.Node) error {
 
 	// --- Variables ---
 	case *ast.Identifier:
+		if symbol, ok := c.classBodyAliases[node.Value]; ok {
+			c.loadSymbol(symbol)
+			break
+		}
 		symbol, ok := c.symbolTable.Resolve(node.Value)
 		if !ok {
-			return fmt.Errorf(consts.VMErrUndefinedVariableS, node.Value)
+			// Python resolves unknown names at runtime (NameError). Define the
+			// name in the module scope so the VM can report the same error
+			// instead of rejecting the program at compile time.
+			symbol = c.symbolTable.OuterMost().Define(node.Value)
 		}
 		c.loadSymbol(symbol) // Emits appropriate Get instruction
 
@@ -1146,7 +1202,15 @@ func (c *Compiler) Compile(node ast.Node) error {
 		classSymbol := c.symbolTable.Define(className)
 		numMethods := 0
 		numClassVars := 0
-		// Compile methods defined in the body
+		classBodyAliases := make(map[string]Symbol)
+		type classMember struct {
+			name    string
+			symbol  Symbol
+			nameIdx int
+		}
+		var methods []classMember
+		var classVars []classMember
+		// Compile methods first so class-body expressions can refer to them.
 		debugf(">>> Compiler: Starting method compilation for class %s\n", className)
 		for _, stmt := range node.Body.Statements {
 			// Expect methods to be defined via LetStatement(Name, FunctionLiteral) due to parser
@@ -1156,20 +1220,18 @@ func (c *Compiler) Compile(node ast.Node) error {
 					debugf(">>> Compiler: Compiling method: %s\n", methodName)
 					if fnLit.Name == nil {
 						fnLit.Name = letStmt.Name
-					} // Ensure AST node has name
+					}
 					if fnLit.Name.Value != methodName {
 						return fmt.Errorf(consts.VMErrInternalCompilerErrorMismatchedASTNamesFor, methodName)
 					}
 
-					// Compile the method function (gets core.CompiledFunction)
 					compiledFn, freeSymbols, err := c.compileFunction(fnLit, methodName)
 					if err != nil {
 						return fmt.Errorf(consts.VMErrErrorCompilingMethodSW, methodName, err)
 					}
-					fnConstIdx := c.addConstant(compiledFn) // Add core.CompiledFunction
+					fnConstIdx := c.addConstant(compiledFn)
 					debugf("    Compiled method %s -> core.CompiledFunction constIdx=%d\n", methodName, fnConstIdx)
 
-					// Load free vars needed by this method's closure onto runtime stack
 					if len(freeSymbols) > 0 {
 						debugf("    Loading %d free vars for method %s\n", len(freeSymbols), methodName)
 						for _, s := range freeSymbols {
@@ -1177,52 +1239,77 @@ func (c *Compiler) Compile(node ast.Node) error {
 						}
 					}
 
-					// --- Push Name FIRST, then Closure ---
-					// 1. Push the method name constant
-					methodNameIdx := c.addConstant(&object.String{Value: methodName})
-					debugf("    Emitting OpConstant for method name '%s' (idx %d)\n", methodName, methodNameIdx)
-					c.emit(OpConstant, methodNameIdx)
-					// Stack Runtime Goal: [..., ClassNameString, ..., MethodNameString]
-
 					for _, decorator := range fnLit.Decorators {
 						if err := c.Compile(decorator); err != nil {
 							return fmt.Errorf(consts.VMErrErrorCompilingDecoratorForMethodSW, methodName, err)
 						}
 					}
 
-					// 2. Emit OpClosure for the method (pushes vm.Closure at runtime)
 					debugf("    Emitting OpClosure for method '%s' (fnIdx %d, free %d)\n", methodName, fnConstIdx, len(freeSymbols))
 					c.emit(OpClosure, fnConstIdx, len(freeSymbols))
 					for range fnLit.Decorators {
 						c.emit(OpCall, 1)
 					}
-					// Stack Runtime Goal: [..., ClassNameString, ..., MethodNameString, methodVmClosure]
 
-					numMethods++
+					methodSymbol := c.symbolTable.Define("$class:" + className + ":" + methodName)
+					classBodyAliases[methodName] = methodSymbol
+					c.storeSymbol(methodSymbol)
+					methods = append(methods, classMember{
+						name:    methodName,
+						symbol:  methodSymbol,
+						nameIdx: c.addConstant(&object.String{Value: methodName}),
+					})
 				} else {
-					if err := c.Compile(letStmt.Value); err != nil {
+					c.classBodyAliases = classBodyAliases
+					err := c.Compile(letStmt.Value)
+					c.classBodyAliases = nil
+					if err != nil {
 						return fmt.Errorf(consts.VMErrErrorCompilingClassVariableSW, letStmt.Name.Value, err)
 					}
-					varNameIdx := c.addConstant(&object.String{Value: letStmt.Name.Value})
-					c.emit(OpConstant, varNameIdx)
-					numClassVars++
+					varSymbol := c.symbolTable.Define("$class:" + className + ":var:" + letStmt.Name.Value)
+					classBodyAliases[letStmt.Name.Value] = varSymbol
+					c.storeSymbol(varSymbol)
+					classVars = append(classVars, classMember{
+						name:    letStmt.Name.Value,
+						symbol:  varSymbol,
+						nameIdx: c.addConstant(&object.String{Value: letStmt.Name.Value}),
+					})
 				}
 			} else if assignStmt, ok := classBodyAssignment(stmt); ok {
 				if ident, ok := assignStmt.Target.(*ast.Identifier); ok && assignStmt.Operator == "=" {
-					if err := c.Compile(assignStmt.Value); err != nil {
+					c.classBodyAliases = classBodyAliases
+					err := c.Compile(assignStmt.Value)
+					c.classBodyAliases = nil
+					if err != nil {
 						return fmt.Errorf(consts.VMErrErrorCompilingClassVariableSW, ident.Value, err)
 					}
-					varNameIdx := c.addConstant(&object.String{Value: ident.Value})
-					c.emit(OpConstant, varNameIdx)
-					numClassVars++
+					varSymbol := c.symbolTable.Define("$class:" + className + ":var:" + ident.Value)
+					classBodyAliases[ident.Value] = varSymbol
+					c.storeSymbol(varSymbol)
+					classVars = append(classVars, classMember{
+						name:    ident.Value,
+						symbol:  varSymbol,
+						nameIdx: c.addConstant(&object.String{Value: ident.Value}),
+					})
 					continue
 				}
 				debugf(consts.VMErrWarningCompilerIgnoringStatementInClassBody, stmt)
 			} else if _, isPass := stmt.(*ast.PassStatement); !isPass {
-				// Handle other statements (like docstrings) if needed, or ignore/warn
 				debugf(consts.VMErrWarningCompilerIgnoringNonAssignmentNonDef, stmt)
 			}
-		} // end loop over body statements
+		}
+
+		// OpBuildClass pops class variables first and methods last.
+		for _, member := range classVars {
+			c.loadSymbol(member.symbol)
+			c.emit(OpConstant, member.nameIdx)
+		}
+		for _, member := range methods {
+			c.emit(OpConstant, member.nameIdx)
+			c.loadSymbol(member.symbol)
+		}
+		numMethods = len(methods)
+		numClassVars = len(classVars)
 		debugf(">>> Compiler: Finished method compilation for class %s. Found %d methods.\n", className, numMethods)
 
 		// Emit OpBuildClass (operand is number of methods pushed)

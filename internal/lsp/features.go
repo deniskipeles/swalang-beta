@@ -165,6 +165,15 @@ func (s *Server) completion(doc *Document, pos Position) CompletionList {
 	scope := doc.Analysis.scopeAt(pos)
 	if dot {
 		receiver := receiverBeforeDot(doc.Text, pos)
+		if module := s.importedModule(receiver, doc, scope); module != "" {
+			for _, export := range s.moduleExports(module, doc) {
+				add(CompletionItem{
+					Label: export.Name, Kind: export.Kind,
+					Detail: export.Detail, SortText: "0" + export.Name,
+				})
+			}
+			return completionList(items, prefix)
+		}
 		typ, class := inferReceiverFromText(doc.Analysis, scope, receiver)
 		if class != nil {
 			for _, member := range classMembers(doc.Analysis, class) {
@@ -195,6 +204,25 @@ func (s *Server) completion(doc *Document, pos Position) CompletionList {
 			}
 		}
 	} else {
+		importCtx := importContext(doc.Text, pos)
+		if importCtx.mode == importCompletionModules {
+			for _, name := range moduleNames(s.moduleRoots(doc)) {
+				add(CompletionItem{
+					Label: name, Kind: CompletionModule,
+					Detail: constants.LSPTextStdlibModule, SortText: "0" + name,
+				})
+			}
+			return completionList(items, prefix)
+		}
+		if importCtx.mode == importCompletionNames {
+			for _, export := range s.moduleExports(importCtx.module, doc) {
+				add(CompletionItem{
+					Label: export.Name, Kind: export.Kind,
+					Detail: export.Detail, SortText: "0" + export.Name,
+				})
+			}
+			return completionList(items, prefix)
+		}
 		for name, sym := range doc.Analysis.visibleSymbols(pos) {
 			add(CompletionItem{
 				Label: name, Kind: completionKind(sym.Kind),
@@ -210,8 +238,15 @@ func (s *Server) completion(doc *Document, pos Position) CompletionList {
 		for keyword := range lexer.GetKeywords() {
 			add(CompletionItem{Label: keyword, Kind: CompletionKeyword, Detail: "keyword", SortText: "2" + keyword})
 		}
+		for _, snippet := range snippetCompletions() {
+			add(snippet)
+		}
 	}
 
+	return completionList(items, prefix)
+}
+
+func completionList(items map[string]CompletionItem, prefix string) CompletionList {
 	result := make([]CompletionItem, 0, len(items))
 	for _, item := range items {
 		if prefix != "" && !strings.HasPrefix(strings.ToLower(item.Label), strings.ToLower(prefix)) {
@@ -226,6 +261,78 @@ func (s *Server) completion(doc *Document, pos Position) CompletionList {
 		return result[i].Label < result[j].Label
 	})
 	return CompletionList{IsIncomplete: false, Items: result}
+}
+
+// snippetCompletions returns LSP snippets in the keyword set of this build.
+// InsertTextFormat 2 tells clients to expand ${1:...} placeholders.
+func snippetCompletions() []CompletionItem {
+	def := constants.LexerKeywordDef
+	class := constants.LexerKeywordClass
+	ifKw := constants.LexerKeywordIf
+	elifKw := constants.LexerKeywordElif
+	elseKw := constants.LexerKeywordElse
+	forKw := constants.LexerKeywordFor
+	inKw := constants.LexerKeywordIn
+	whileKw := constants.LexerKeywordWhile
+	tryKw := constants.LexerKeywordTry
+	exceptKw := constants.LexerKeywordExcept
+	finallyKw := constants.LexerKeywordFinally
+	withKw := constants.LexerKeywordWith
+	importKw := constants.LexerKeywordImport
+	fromKw := constants.LexerKeywordFrom
+	asKw := constants.LexerKeywordAs
+	asyncKw := constants.LexerKeywordAsync
+
+	return []CompletionItem{
+		{
+			Label: def, Kind: CompletionSnippet, Detail: "function", SortText: "3" + def,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s ${1:name}(${2:args}):\n\t$0", def),
+		},
+		{
+			Label: class, Kind: CompletionSnippet, Detail: "class with constructor", SortText: "3" + class,
+			InsertTextFormat: 2,
+			InsertText:       fmt.Sprintf("%s ${1:Name}(${2:object}):\n\t%s %s(%s, ${3:args}):\n\t\t$0", class, def, constants.DunderInit, constants.Self),
+		},
+		{
+			Label: ifKw, Kind: CompletionSnippet, Detail: "if/elif/else block", SortText: "3" + ifKw,
+			InsertTextFormat: 2,
+			InsertText:       fmt.Sprintf("%s ${1:condition}:\n\t$2\n%s ${3:other}:\n\t$4\n%s:\n\t$0", ifKw, elifKw, elseKw),
+		},
+		{
+			Label: forKw, Kind: CompletionSnippet, Detail: "for loop", SortText: "3" + forKw,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s ${1:item} %s ${2:items}:\n\t$0", forKw, inKw),
+		},
+		{
+			Label: whileKw, Kind: CompletionSnippet, Detail: "while loop", SortText: "3" + whileKw,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s ${1:condition}:\n\t$0", whileKw),
+		},
+		{
+			Label: tryKw, Kind: CompletionSnippet, Detail: "try/except/finally block", SortText: "3" + tryKw,
+			InsertTextFormat: 2,
+			InsertText:       fmt.Sprintf("%s:\n\t$1\n%s ${2:Exception} %s ${3:error}:\n\t$4\n%s:\n\t$0", tryKw, exceptKw, asKw, finallyKw),
+		},
+		{
+			Label: withKw, Kind: CompletionSnippet, Detail: "context manager", SortText: "3" + withKw,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s ${1:open(path, \"r\")} %s ${2:handle}:\n\t$0", withKw, asKw),
+		},
+		{
+			Label: importKw, Kind: CompletionSnippet, Detail: "import module", SortText: "3" + importKw,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s ${1:module}", importKw),
+		},
+		{
+			Label: fromKw, Kind: CompletionSnippet, Detail: "from module import name", SortText: "3" + fromKw,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s ${1:module} %s ${2:name}", fromKw, importKw),
+		},
+		{
+			Label: asyncKw, Kind: CompletionSnippet, Detail: "async function", SortText: "3" + asyncKw,
+			InsertTextFormat: 2, InsertText: fmt.Sprintf("%s %s ${1:name}(${2:args}):\n\t$0", asyncKw, def),
+		},
+		{
+			Label: "main", Kind: CompletionSnippet, Detail: "main guard", SortText: "3main",
+			InsertTextFormat: 2,
+			InsertText:       fmt.Sprintf("%s %s == \"%s\":\n\t$0", ifKw, constants.DunderName, constants.DunderMain),
+		},
+	}
 }
 
 func completionContext(text string, pos Position) (string, bool) {

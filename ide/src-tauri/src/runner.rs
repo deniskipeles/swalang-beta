@@ -151,10 +151,14 @@ pub async fn run_program(
     }
     command.current_dir(script.parent().unwrap_or(std::path::Path::new(".")));
     command.env("SWALANG_STDLIB_PATH", bundle.stdlib_for(&request.language));
+    for (key, value) in bundle.native_env() {
+        command.env(key, value);
+    }
     command.stdin(std::process::Stdio::piped());
     command.stdout(std::process::Stdio::piped());
     command.stderr(std::process::Stdio::piped());
     command.kill_on_drop(true);
+    crate::process::hide_console_tokio(&mut command);
 
     let mut child = command
         .spawn()

@@ -911,5 +911,8 @@ func evalAssignStatement(node *ast.AssignStatement, ctx *InterpreterContext) obj
 		}
 	}
 
-	return object.NULL // Assignments are statements and return NULL
+	if len(targets) > 1 {
+		return value
+	}
+	return valuesToAssign[0]
 }

@@ -57,7 +57,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 	// --- 2. Find Module File ---
 	foundPath, isPackage, err := imp.findModule(moduleName)
 	if err != nil {
-		return nil, object.NewError(consts.VMErrImportErrorNoModuleNamedS, moduleName)
+		return nil, object.NewError(consts.ImportError, consts.NoModuleNamed_STRINGFORMATER, moduleName)
 	}
 	if isPackage {
 		debugf("    Importer: Found package '%s' at '%s'\n", moduleName, foundPath)
@@ -79,7 +79,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 			return moduleObj, nil
 		} else if statErr != nil {
 			// Error statting __init__.py other than not exists
-			return nil, object.NewError(consts.VMErrImportErrorErrorAccessingPackageInitFileS, foundPath, statErr)
+			return nil, object.NewError(consts.ImportError, consts.VMErrImportErrorErrorAccessingPackageInitFileS, foundPath, statErr)
 		}
 		// If __init__.py exists, proceed to load it below using its path.
 		debugf("    Importer: Found package init file: '%s'\n", foundPath)
@@ -106,7 +106,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 			// TODO: Python's behavior here is complex. It often returns the partially
 			// initialized module object. For simplicity, we error out.
 			// Returning the placeholder itself might work if attribute access can handle it.
-			return nil, object.NewError(consts.VMErrImportErrorCircularImportDetectedForModuleS, moduleName)
+			return nil, object.NewError(consts.ImportError, consts.VMErrImportErrorCircularImportDetectedForModuleS, moduleName)
 		}
 		// Handle previous import error
 		if object.IsError(cachedModule) {
@@ -125,7 +125,7 @@ func (imp *Importer) ImportModule(moduleName string) (object.Object, error) {
 		imp.cacheLock.Lock()
 		imp.moduleCache[absPath] = object.IMPORT_PLACEHOLDER
 		imp.cacheLock.Unlock()
-		return nil, object.NewError(consts.VMErrImportErrorCircularImportDetectedDuringImportOf, moduleName)
+		return nil, object.NewError(consts.ImportError, consts.VMErrImportErrorCircularImportDetectedDuringImportOf, moduleName)
 	}
 	imp.currentlyImporting[absPath] = true
 	// Put placeholder in cache before starting compilation/execution
@@ -269,6 +269,7 @@ func (imp *Importer) loadAndExecModule(moduleName, absPath string) (*object.Modu
 		NumLocals:     numLocals, // Get actual local count from compiler
 		NumParameters: 0,
 		Name:          fmt.Sprintf("<module %s>", moduleName),
+		GlobalNames:   bytecode.GlobalNames,
 	}
 	moduleClosure := &Closure{Fn: moduleFunc, Constants: bytecode.Constants} // Use vm.Closure
 	// Calculate base pointer for module frame. Module code doesn't take arguments pushed

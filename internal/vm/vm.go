@@ -28,7 +28,7 @@ type Closure struct {
 	DeclaringClass *object.Class
 }
 
-func (c *Closure) Type() object.ObjectType { return VM_CLOSURE_OBJ } // Use core type if available
+func (c *Closure) Type() object.ObjectType { return object.FUNCTION_OBJ } // type() reports a function
 func (c *Closure) Inspect() string         { return fmt.Sprintf(consts.VMErrVmClosureFnS, c.Fn.Inspect()) }
 func (c *Closure) IsCallable() bool        { return true }
 
@@ -92,7 +92,7 @@ func (i *Instance) GetObjectAttribute(ctx object.ExecutionContext, name string) 
 	for _, cls := range searchClasses {
 		if cls.ClassVariables != nil {
 			if value, ok := cls.ClassVariables.Get(name); ok {
-				return value, true
+				return bindClassVariable(i, value), true
 			}
 		}
 		if methodObj, ok := cls.Methods[name]; ok {
@@ -161,6 +161,23 @@ func (bm *BoundMethod) Inspect() string {
 func (bm *BoundMethod) IsCallable() bool { return true }
 
 var _ object.Object = (*BoundMethod)(nil)
+
+func bindClassVariable(owner object.Object, value object.Object) object.Object {
+	switch desc := value.(type) {
+	case *object.ClassMethod:
+		classOwner := owner
+		if instance, ok := owner.(*Instance); ok {
+			classOwner = instance.Class
+		}
+		if closure, ok := desc.Function.(*Closure); ok {
+			return &BoundMethod{Instance: classOwner, Method: closure}
+		}
+		return desc.Function
+	case *object.StaticMethod:
+		return desc.Function
+	}
+	return value
+}
 
 // --- VM Frame holds vm.Closure ---
 type Frame struct {
@@ -236,7 +253,7 @@ type VM struct {
 
 // --- Constructors and Setup ---
 func NewVM(bytecode *Bytecode) *VM {
-	mainFn := &CompiledFunction{Instructions: bytecode.Instructions, Name: "<main>"}
+	mainFn := &CompiledFunction{Instructions: bytecode.Instructions, Name: "<main>", GlobalNames: bytecode.GlobalNames}
 	mainClosure := &Closure{Fn: mainFn}
 	mainFrame := NewFrame(mainClosure, 0, bytecode.Constants, nil)
 
@@ -934,7 +951,8 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		vm.ensureGlobal(int(globalIndex))
 		val := vm.globalSlots()[globalIndex]
 		if val == nil {
-			val = object.NULL
+			execErr = object.NewError(consts.NameError, consts.EvalExpressionsNameNotDefined, vm.globalNameForIndex(int(globalIndex)))
+			break
 		}
 		if debugEnabled {
 			debugf("    GetGlobal (VM wide) [%d] = %s\n", globalIndex, objInspect(val))
@@ -1771,10 +1789,13 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 		case *object.Tuple:
 			elements = s.Elements
 		default:
-			return false, object.NewError(consts.TypeError, consts.VMErrCannotUnpackNonIterableSObject, seq.Type())
+			return false, object.NewError(consts.TypeError, consts.VMErrSObjectIsNotIterable, seq.Type())
 		}
 
-		if len(elements) != count {
+		if len(elements) > count {
+			return false, object.NewError(consts.ValueError, consts.TooManyValuesToUnpackExpected_NUMBERFORMATER, count)
+		}
+		if len(elements) < count {
 			return false, object.NewError(consts.ValueError, consts.NotEnoughValuesToUnpackExpected_NUMBERFORMATER_Got_NUMBERFORMATER, count, len(elements))
 		}
 
@@ -1825,14 +1846,11 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 				flat = append(flat, arg)
 				continue
 			}
-			switch sequence := arg.(type) {
-			case *object.List:
-				flat = append(flat, sequence.Elements...)
-			case *object.Tuple:
-				flat = append(flat, sequence.Elements...)
-			default:
+			expanded, ok := expandStarArgument(arg)
+			if !ok {
 				return false, object.NewError(consts.TypeError, consts.VMErrArgumentAfterMustBeAnIterableNot, arg.Type())
 			}
+			flat = append(flat, expanded...)
 		}
 		vm.sp = argsStart - 1
 		if err := vm.push(callable); err != nil {
@@ -1868,14 +1886,11 @@ func (vm *VM) executeInstruction(currentFrame *Frame) (ipWasSetByJump bool, exec
 				flat = append(flat, arg)
 				continue
 			}
-			switch sequence := arg.(type) {
-			case *object.List:
-				flat = append(flat, sequence.Elements...)
-			case *object.Tuple:
-				flat = append(flat, sequence.Elements...)
-			default:
+			expanded, ok := expandStarArgument(arg)
+			if !ok {
 				return false, object.NewError(consts.TypeError, consts.VMErrArgumentAfterMustBeAnIterableNot, arg.Type())
 			}
+			flat = append(flat, expanded...)
 		}
 		vm.sp = argsStart - 1
 		if err := vm.push(callable); err != nil {
@@ -2101,6 +2116,13 @@ runLoop:
 				continue runLoop
 			}
 			if !handlerFound {
+				_, isStopIteration := execErr.(*object.StopIterationError)
+				if isStopIteration || pyErrInstance.ErrorClass == object.StopIterationClass {
+					runErr = nil
+					vm.frameIndex = -1
+					vm.sp = 0
+					break runLoop
+				}
 				runErr = pyErrInstance
 				vm.frameIndex = -1
 				break runLoop
@@ -2162,20 +2184,24 @@ func (vm *VM) executeSliceOperation() error {
 	default:
 		return object.NewError(consts.TypeError, consts.EvalExpressionsObjectNotSubscriptable, collection.Type())
 	}
-	start, err := indexValue(startObj, 0)
-	if err != nil {
-		return err
-	}
-	stop, err := indexValue(stopObj, length)
-	if err != nil {
-		return err
-	}
 	step, err := indexValue(stepObj, 1)
 	if err != nil {
 		return err
 	}
 	if step == 0 {
 		return object.NewError(consts.ValueError, consts.InterpreterEvalSlicesStepCannotBeZeroError)
+	}
+	startDefault, stopDefault := int64(0), length
+	if step < 0 {
+		startDefault, stopDefault = length-1, -length-1
+	}
+	start, err := indexValue(startObj, startDefault)
+	if err != nil {
+		return err
+	}
+	stop, err := indexValue(stopObj, stopDefault)
+	if err != nil {
+		return err
 	}
 	if start < 0 {
 		start += length
@@ -2198,13 +2224,16 @@ func (vm *VM) executeSliceOperation() error {
 		}
 	} else {
 		if start < 0 {
-			start = length - 1
+			start = -1
 		}
 		if start >= length {
 			start = length - 1
 		}
 		if stop < -1 {
 			stop = -1
+		}
+		if stop >= length {
+			stop = length - 1
 		}
 	}
 	var indices []int64
@@ -2362,7 +2391,7 @@ func (vm *VM) executeBinaryOperation(op Opcode) error {
 		}
 	}
 
-	return object.NewError(consts.TypeError, consts.VMErrUnsupportedOperandTypeSForVS, op, left.Type(), right.Type())
+	return object.NewError(consts.TypeError, consts.EvalExpressionsTypeErrorUnsupportedOperandType, binaryOpDisplay(op), left.Type(), right.Type())
 }
 
 func (vm *VM) tryBinaryDunder(left, right object.Object, methodName string) (bool, object.Object) {
@@ -2387,6 +2416,36 @@ func (vm *VM) tryBinaryDunder(left, right object.Object, methodName string) (boo
 		return true, ctx.Execute(&BoundMethod{Instance: instance, Method: methodClosure}, right)
 	}
 	return false, nil
+}
+
+func binaryOpDisplay(op Opcode) string {
+	switch op {
+	case OpAdd:
+		return "+"
+	case OpSubtract:
+		return "-"
+	case OpMultiply:
+		return "*"
+	case OpDivide:
+		return "/"
+	case OpFloorDivide:
+		return "//"
+	case OpModulo:
+		return "%"
+	case OpPower:
+		return "**"
+	case OpBitAnd:
+		return "&"
+	case OpBitOr:
+		return "|"
+	case OpBitXor:
+		return "^"
+	case OpShiftLeft:
+		return "<<"
+	case OpShiftRight:
+		return ">>"
+	}
+	return definitions[op].Name
 }
 
 func binaryDunderName(op Opcode) (string, bool) {
@@ -2591,105 +2650,29 @@ func (vm *VM) executeComparison(op Opcode) error {
 		return err
 	}
 
-	result := false
-	// Numeric Comparison
-	if object.IsNumeric(left) && object.IsNumeric(right) {
-		lF, rF := object.PromoteToFloats(left, right)
-		switch op {
-		case OpEqual:
-			result = lF.Value == rF.Value
-		case OpNotEqual:
-			result = lF.Value != rF.Value
-		case OpGreaterThan:
-			result = lF.Value > rF.Value
-		case OpGreaterThanEqual:
-			result = lF.Value >= rF.Value
-		case OpLesserThan:
-			result = lF.Value < rF.Value
-		case OpLesserThanEqual:
-			result = lF.Value <= rF.Value
-		default:
-			return fmt.Errorf(consts.VMErrUnknownNumericComparisonV, op)
-		}
-	} else if left.Type() == object.BOOLEAN_OBJ && right.Type() == object.BOOLEAN_OBJ {
-		lVal, rVal := left.(*object.Boolean).Value, right.(*object.Boolean).Value
-		switch op {
-		case OpEqual:
-			result = (lVal == rVal)
-		case OpNotEqual:
-			result = (lVal != rVal)
-		default:
-			return object.NewError(consts.TypeError, consts.VMErrVNotSupportedBetweenInstancesOfBool, op)
-		}
-	} else if left.Type() == object.STRING_OBJ && right.Type() == object.STRING_OBJ {
-		lVal, rVal := left.(*object.String).Value, right.(*object.String).Value
-		switch op {
-		case OpEqual:
-			result = lVal == rVal
-		case OpNotEqual:
-			result = lVal != rVal
-		case OpGreaterThan:
-			result = lVal > rVal
-		case OpGreaterThanEqual:
-			result = lVal >= rVal
-		case OpLesserThan:
-			result = lVal < rVal
-		case OpLesserThanEqual:
-			result = lVal <= rVal
-		default:
-			return fmt.Errorf(consts.VMErrUnknownStringComparisonV, op)
-		}
-	} else if left.Type() == object.BYTES_OBJ && right.Type() == object.BYTES_OBJ {
-		lVal := string(left.(*object.Bytes).Value)
-		rVal := string(right.(*object.Bytes).Value)
-		switch op {
-		case OpEqual:
-			result = lVal == rVal
-		case OpNotEqual:
-			result = lVal != rVal
-		case OpGreaterThan:
-			result = lVal > rVal
-		case OpGreaterThanEqual:
-			result = lVal >= rVal
-		case OpLesserThan:
-			result = lVal < rVal
-		case OpLesserThanEqual:
-			result = lVal <= rVal
-		default:
-			return fmt.Errorf(consts.VMErrUnknownBytesComparisonV, op)
-		}
-	} else if (left.Type() == object.LIST_OBJ && right.Type() == object.LIST_OBJ) || (left.Type() == object.TUPLE_OBJ && right.Type() == object.TUPLE_OBJ) {
-		switch op {
-		case OpEqual:
-			result = vm.valuesEqual(left, right)
-		case OpNotEqual:
-			result = !vm.valuesEqual(left, right)
-		default:
-			return object.NewError(consts.TypeError, consts.VMErrVNotSupportedBetweenInstancesOfS, op, left.Type(), right.Type())
-		}
-	} else if left == object.NULL || right == object.NULL {
-		switch op {
-		case OpEqual:
-			result = (left == right)
-		case OpNotEqual:
-			result = (left != right)
-		default:
-			return object.NewError(consts.TypeError, consts.VMErrVNotSupportedBetweenInstancesOfS2, op, left.Type())
-		}
-	} else { // Default comparison (identity for ==/!=, TypeError otherwise)
-		switch op {
-		case OpEqual:
-			result = (left == right)
-		case OpNotEqual:
-			result = (left != right)
-		default:
-			return object.NewError(consts.TypeError, consts.VMErrVNotSupportedBetweenInstancesOfS, op, left.Type(), right.Type())
-		}
+	operator := ""
+	switch op {
+	case OpEqual:
+		operator = consts.EqualsOperator
+	case OpNotEqual:
+		operator = consts.NotEqualsOperator
+	case OpGreaterThan:
+		operator = consts.GreaterThanOp
+	case OpGreaterThanEqual:
+		operator = consts.GreaterThanEqualsOp
+	case OpLesserThan:
+		operator = consts.LessThanOp
+	case OpLesserThanEqual:
+		operator = consts.LessThanEqualsOp
+	default:
+		return fmt.Errorf(consts.VMErrUnknownNumericComparisonV, op)
 	}
-	if result {
-		return vm.push(object.TRUE)
+
+	result := object.CompareObjects(operator, left, right, &VMContext{vm: vm})
+	if object.IsError(result) {
+		return result.(error)
 	}
-	return vm.push(object.FALSE)
+	return vm.push(result)
 }
 
 // --- Unary Ops ---
@@ -2872,7 +2855,7 @@ func (vm *VM) executeDictIndex(dict *object.Dict, index object.Object) error {
 	}
 	pair, ok := dict.Pairs[dictMapKey]
 	if !ok {
-		return object.NewError(consts.EvalExpressionsKeyError, index.Inspect())
+		return object.NewError(consts.KeyError, consts.EvalExpressionsKeyError, index.Inspect())
 	}
 	return vm.push(pair.Value)
 }
@@ -2905,6 +2888,16 @@ func (vm *VM) executeIndexAssignment(collection, index, value object.Object) err
 		}
 		coll.SetPairHash(hashKeyVal, index, value)
 		return nil
+	case *Instance:
+		methodObj, found := coll.GetObjectAttribute(&VMContext{vm: vm}, consts.DunderSetItem)
+		if !found {
+			return object.NewError(consts.TypeError, consts.VMErrSObjectDoesNotSupportItemAssignment, collection.Type())
+		}
+		result := (&VMContext{vm: vm}).Execute(methodObj, index, value)
+		if object.IsError(result) {
+			return result.(error)
+		}
+		return nil
 	case *object.Tuple, *object.Bytes, *object.String:
 		return object.NewError(consts.TypeError, consts.VMErrSObjectDoesNotSupportItemAssignment, collection.Type())
 	default:
@@ -2912,7 +2905,32 @@ func (vm *VM) executeIndexAssignment(collection, index, value object.Object) err
 	}
 }
 
+func (vm *VM) globalNameForIndex(index int) string {
+	if frame := vm.currentFrame(); frame != nil && frame.cl != nil && frame.cl.Fn != nil {
+		for name, candidate := range frame.cl.Fn.GlobalNames {
+			if candidate == index {
+				return name
+			}
+		}
+	}
+	for name, candidate := range vm.globalNames {
+		if candidate == index {
+			return name
+		}
+	}
+	return fmt.Sprintf("#%d", index)
+}
+
 func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
+	if closure, ok := obj.(*Closure); ok {
+		if attrName == consts.FUNCTION_GET_ATTR_NAME_ATTR || attrName == "__name__" || attrName == "__jina__" {
+			name := consts.Lambda
+			if closure.Fn != nil && closure.Fn.Name != "" {
+				name = closure.Fn.Name
+			}
+			return vm.push(&object.String{Value: name})
+		}
+	}
 	if superObj, ok := obj.(*object.Super); ok {
 		start := 0
 		if superObj.TargetType != nil && superObj.TargetType.MRO != nil {
@@ -2925,7 +2943,7 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 			for _, cls := range superObj.TargetType.MRO[start:] {
 				if cls.ClassVariables != nil {
 					if val, found := cls.ClassVariables.Get(attrName); found {
-						return vm.push(val)
+						return vm.push(bindClassVariable(superObj.SelfInstance, val))
 					}
 				}
 				if methodObj, found := cls.Methods[attrName]; found {
@@ -2969,7 +2987,7 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 		for _, cls := range searchClasses {
 			if cls.ClassVariables != nil {
 				if val, found := cls.ClassVariables.Get(attrName); found {
-					return vm.push(val)
+					return vm.push(bindClassVariable(class, val))
 				}
 			}
 			if methodObj, found := cls.Methods[attrName]; found {
@@ -3047,7 +3065,7 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 		for _, cls := range search {
 			if cls.ClassVariables != nil {
 				if val, found := cls.ClassVariables.Get(attrName); found {
-					return vm.push(val)
+					return vm.push(bindClassVariable(superObj.SelfInstance, val))
 				}
 			}
 			if methodObj, found := cls.Methods[attrName]; found {
@@ -3100,7 +3118,7 @@ func (vm *VM) executeGetAttribute(obj object.Object, attrName string) error {
 		for _, cls := range searchClasses {
 			if cls.ClassVariables != nil {
 				if val, found := cls.ClassVariables.Get(attrName); found {
-					return vm.push(val)
+					return vm.push(bindClassVariable(instance, val))
 				}
 			}
 			if methodObj, methodOk := cls.Methods[attrName]; methodOk {
@@ -3233,12 +3251,58 @@ func (vm *VM) newRangeIterator(r *object.Range) *object.GenericIterator {
 		return &object.Integer{Value: val}, false
 	}}
 }
+func expandStarArgument(arg object.Object) ([]object.Object, bool) {
+	switch sequence := arg.(type) {
+	case *object.List:
+		return sequence.Elements, true
+	case *object.Tuple:
+		return sequence.Elements, true
+	case *object.Dict:
+		keys := sequence.OrderedHashKeys()
+		values := make([]object.Object, 0, len(keys))
+		for _, hash := range keys {
+			values = append(values, sequence.Pairs[hash].Key)
+		}
+		return values, true
+	case *object.String:
+		runes := []rune(sequence.Value)
+		values := make([]object.Object, 0, len(runes))
+		for _, r := range runes {
+			values = append(values, &object.String{Value: string(r)})
+		}
+		return values, true
+	case *object.Bytes:
+		values := make([]object.Object, 0, len(sequence.Value))
+		for _, b := range sequence.Value {
+			values = append(values, &object.Integer{Value: int64(b)})
+		}
+		return values, true
+	case *object.Set:
+		values := make([]object.Object, 0, len(sequence.Elements))
+		for _, value := range sequence.Elements {
+			values = append(values, value)
+		}
+		sort.Slice(values, func(i, j int) bool { return values[i].Inspect() < values[j].Inspect() })
+		return values, true
+	case *object.Range:
+		values := make([]object.Object, 0)
+		if sequence.Step > 0 {
+			for i := sequence.Start; i < sequence.Stop; i += sequence.Step {
+				values = append(values, &object.Integer{Value: i})
+			}
+		} else if sequence.Step < 0 {
+			for i := sequence.Start; i > sequence.Stop; i += sequence.Step {
+				values = append(values, &object.Integer{Value: i})
+			}
+		}
+		return values, true
+	}
+	return nil, false
+}
+
 func (vm *VM) newDictIterator(dict *object.Dict) *object.GenericIterator {
-	keys := make([]object.HashKey, 0, len(dict.Pairs))
+	keys := dict.OrderedHashKeys()
 	idx := 0
-	for k := range dict.Pairs {
-		keys = append(keys, k)
-	} /* TODO: Sort keys? */
 	return &object.GenericIterator{Source: "dict_keys", NextFn: func() (object.Object, bool) {
 		if idx >= len(keys) {
 			return nil, true
@@ -3268,7 +3332,8 @@ func (vm *VM) newSetIterator(s *object.Set) *object.GenericIterator {
 	idx := 0
 	for _, elem := range s.Elements {
 		elems = append(elems, elem)
-	} /* TODO: Sort elements? */
+	}
+	sort.Slice(elems, func(i, j int) bool { return elems[i].Inspect() < elems[j].Inspect() })
 	return &object.GenericIterator{Source: "set", NextFn: func() (object.Object, bool) {
 		if idx >= len(elems) {
 			return nil, true
@@ -3506,9 +3571,10 @@ func (vm *VM) bindArguments(fn *CompiledFunction, args []object.Object, kwargs *
 		}
 	}
 
-	extraKeywords := make(map[object.HashKey]object.DictPair)
+	extraKwargs := &object.Dict{}
 	if kwargs != nil {
-		for _, pair := range kwargs.Pairs {
+		for _, hash := range kwargs.OrderedHashKeys() {
+			pair := kwargs.Pairs[hash]
 			key, ok := pair.Key.(*object.String)
 			if !ok {
 				return nil, object.NewError(consts.TypeError, consts.VMErrKeywordsMustBeStrings)
@@ -3532,17 +3598,17 @@ func (vm *VM) bindArguments(fn *CompiledFunction, args []object.Object, kwargs *
 				return nil, object.NewError(consts.TypeError, consts.VMErrSGotAnUnexpectedKeywordArgumentS, funcName, key.Value)
 			}
 			hashKey, _ := key.HashKey()
-			extraKeywords[hashKey] = pair
+			extraKwargs.SetPairHash(hashKey, pair.Key, pair.Value)
 		}
 	}
 
 	for i := 0; i < fixedCount; i++ {
 		if bound[i] == nil {
-			name := fmt.Sprintf(consts.VMErrArgumentD, i+1)
+			name := fmt.Sprintf("%d", i+1)
 			if i < len(fn.ParamNames) {
-				name = "'" + fn.ParamNames[i] + "'"
+				name = fn.ParamNames[i]
 			}
-			return nil, object.NewError(consts.TypeError, consts.VMErrSMissingRequiredPositionalArgumentS, funcName, name)
+			return nil, object.NewError(consts.TypeError, consts.InterpreterApplyFunctionMissingPositionalArgError, funcName, name)
 		}
 	}
 
@@ -3551,10 +3617,10 @@ func (vm *VM) bindArguments(fn *CompiledFunction, args []object.Object, kwargs *
 		if len(args) > fixedCount {
 			extras = append(extras, args[fixedCount:]...)
 		}
-		bound = append(bound, &object.Tuple{Elements: extras})
+		bound = append(bound, &object.List{Elements: extras})
 	}
 	if fn.KwArgName != "" {
-		bound = append(bound, &object.Dict{Pairs: extraKeywords})
+		bound = append(bound, extraKwargs)
 	}
 	return bound, nil
 }

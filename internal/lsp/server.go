@@ -13,6 +13,7 @@ import (
 
 type Server struct {
 	documents   map[string]*Document
+	modules     *moduleIndex
 	out         io.Writer
 	initialized bool
 	shutdown    bool
@@ -21,7 +22,7 @@ type Server struct {
 }
 
 func NewServer(out io.Writer) *Server {
-	return &Server{documents: make(map[string]*Document), out: out}
+	return &Server{documents: make(map[string]*Document), modules: newModuleIndex(), out: out}
 }
 
 // Run serves LSP messages from in until the exit notification or EOF.

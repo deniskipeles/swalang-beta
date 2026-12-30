@@ -5,6 +5,7 @@ import (
 	"reflect"
 
 	"github.com/deniskipeles/swalang/internal/ast"
+	consts "github.com/deniskipeles/swalang/internal/constants"
 	"github.com/deniskipeles/swalang/internal/object"
 )
 
@@ -383,7 +384,7 @@ func (c *Compiler) compileWithStatement(node *ast.WithStatement) error {
 	enterCall := &ast.CallExpression{
 		Function: &ast.DotExpression{
 			Left:       &ast.Identifier{Value: managerName},
-			Identifier: &ast.Identifier{Value: "__enter__"},
+			Identifier: &ast.Identifier{Value: consts.DunderEnter},
 		},
 	}
 	if err := c.Compile(enterCall); err != nil {
@@ -398,7 +399,7 @@ func (c *Compiler) compileWithStatement(node *ast.WithStatement) error {
 	exitCall := &ast.ExpressionStatement{Expression: &ast.CallExpression{
 		Function: &ast.DotExpression{
 			Left:       &ast.Identifier{Value: managerName},
-			Identifier: &ast.Identifier{Value: "__exit__"},
+			Identifier: &ast.Identifier{Value: consts.DunderExit},
 		},
 		Arguments: []ast.Expression{
 			&ast.NilLiteral{},

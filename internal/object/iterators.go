@@ -2,6 +2,7 @@ package object
 
 import (
 	"fmt"
+	"sort"
 
 	"github.com/deniskipeles/swalang/internal/constants"
 	"github.com/deniskipeles/swalang/internal/lexer" // For token info
@@ -153,7 +154,7 @@ func newSetIterator(s *Set) *GenericIterator {
 	for _, elem := range s.Elements {
 		elems = append(elems, elem)
 	}
-	// TODO: Sort elements maybe for deterministic testing?
+	sort.Slice(elems, func(i, j int) bool { return elems[i].Inspect() < elems[j].Inspect() })
 	return &GenericIterator{Source: constants.ITERATOR_SOURCE_SET, NextFn: func() (Object, bool) {
 		if idx >= len(elems) {
 			return nil, true

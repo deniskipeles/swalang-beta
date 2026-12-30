@@ -45,6 +45,7 @@
       "resources/maktaba_sanifu": "maktaba_sanifu",
       "resources/docs": "docs",
       "resources/examples": "examples",
+      "resources/native": "native",
       "resources/runtime-manifest.json": "runtime-manifest.json"
     }
   }

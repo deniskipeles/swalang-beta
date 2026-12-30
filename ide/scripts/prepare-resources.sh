@@ -119,6 +119,27 @@ cp -r "$REPO_ROOT/docs" "$RES/docs"
 cp -r "$REPO_ROOT/examples" "$RES/examples"
 find "$RES" -name '__pycache__' -type d -prune -exec rm -rf {} +
 
+echo "==> native libraries"
+native_src=""
+native_label=""
+case "$GOOS/$GOARCH" in
+  linux/amd64) native_src="x86_64-linux"; native_label="linux-x86_64" ;;
+  windows/amd64) native_src="x86_64-windows-gnu"; native_label="windows-x86_64" ;;
+  darwin/arm64) native_src="arm64-darwin"; native_label="macos-arm64" ;;
+  darwin/amd64) native_src="x86_64-darwin"; native_label="macos-x86_64" ;;
+esac
+if [ -n "$native_src" ] && [ -d "$REPO_ROOT/bin/$native_src" ]; then
+  native_dest="$RES/native/$native_label"
+  rm -rf "$native_dest"
+  mkdir -p "$native_dest"
+  find "$REPO_ROOT/bin/$native_src" \( -type f -o -type l \) \
+    \( -name '*.so' -o -name '*.so.*' -o -name '*.dll' -o -name '*.dylib' \) \
+    -exec cp -L {} "$native_dest/" \;
+  echo "    $native_dest"
+else
+  echo "    no native libraries under bin/${native_src:-$GOOS-$GOARCH}; the runtime will rely on system libraries"
+fi
+
 echo "==> manifest"
 "$PYTHON_BIN" - "$RES" "$REPO_ROOT" "$GO_BIN" "${SWALANG_VERSION:-}" <<'PY'
 import hashlib, json, subprocess, sys, datetime

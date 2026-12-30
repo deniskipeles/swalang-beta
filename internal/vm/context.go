@@ -89,6 +89,9 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 	}
 
 	comp := NewCompiler()
+	globalNames := vc.vm.globalNames
+	var freeValues []object.Object
+	var freeNames []string
 	if vc.vm != nil && vc.vm.frameIndex >= 0 {
 		frame := vc.vm.frames[vc.vm.frameIndex]
 		if frame != nil && frame.cl != nil && frame.cl.Fn != nil {
@@ -97,11 +100,22 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 					comp.symbolTable.DefineWithScope(name, ParentLocalScope, index)
 				}
 			}
-		}
-		for name, index := range vc.vm.globalNames {
-			if _, exists := comp.symbolTable.store[name]; !exists {
-				comp.symbolTable.DefineWithScope(name, GlobalScope, index)
+			for index, name := range frame.cl.Fn.FreeNames {
+				if name != "" {
+					comp.symbolTable.DefineWithScope(name, FreeScope, index)
+					freeNames = append(freeNames, name)
+				}
 			}
+			freeValues = frame.cl.Free
+			if frame.cl.Fn.GlobalNames != nil {
+				globalNames = frame.cl.Fn.GlobalNames
+			}
+		}
+		for name, index := range globalNames {
+			if existing, exists := comp.symbolTable.store[name]; exists && existing.Scope != GlobalScope {
+				continue
+			}
+			comp.symbolTable.DefineWithScope(name, GlobalScope, index)
 		}
 	}
 	if err := comp.Compile(programToCompile); err != nil {
@@ -113,8 +127,10 @@ func (vc *VMContext) EvaluateASTNode(node ast.Node, env *object.Environment) obj
 		NumLocals:     0,
 		NumParameters: 0,
 		Name:          "<dynamic_snippet>",
+		FreeNames:     freeNames,
+		GlobalNames:   globalNames,
 	}
-	closure := &Closure{Fn: compiledFn, Constants: bytecode.Constants}
+	closure := &Closure{Fn: compiledFn, Constants: bytecode.Constants, Free: freeValues}
 
 	execCtx := vc
 	if env != nil {

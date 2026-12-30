@@ -102,6 +102,16 @@ jobs:
         path: release_artifacts
         key: swalang-release-${{ github.run_id }}-${{ github.run_attempt }}-linux-windows
 
+    - name: Upload Native Libraries
+      uses: actions/upload-artifact@v4
+      with:
+        name: native-libs
+        path: |
+          bin/x86_64-linux
+          bin/x86_64-windows-gnu
+        if-no-files-found: error
+        compression-level: 0
+
   # macOS CLI builds are disabled while the macOS runner toolchain is
   # broken. Restore this block with upload-macos and the publish
   # dependency when the macOS build is fixed.
@@ -217,7 +227,7 @@ jobs:
 
   studio-linux:
     name: Build Swalang Studio for Linux
-    needs: [prepare, studio-resources]
+    needs: [prepare, studio-resources, linux-windows]
     runs-on: ubuntu-22.04
 
     steps:
@@ -245,8 +255,25 @@ jobs:
         name: studio-resources-linux
         path: ide/src-tauri/resources
 
+    - name: Download Native Libraries
+      uses: actions/download-artifact@v4
+      with:
+        name: native-libs
+        path: native-libs
+
+    - name: Stage Native Libraries
+      run: |
+        set -euo pipefail
+        mkdir -p ide/src-tauri/resources/native/linux-x86_64
+        find native-libs/x86_64-linux \( -type f -o -type l \) \
+          \( -name '*.so' -o -name '*.so.*' -o -name '*.dylib' -o -name '*.dll' \) \
+          -exec cp -L {} ide/src-tauri/resources/native/linux-x86_64/ \;
+        test -n "$(find ide/src-tauri/resources/native/linux-x86_64 -type f -print -quit)"
+
     - name: Verify Studio Resources
-      run: test -f ide/src-tauri/resources/runtime-manifest.json
+      run: |
+        test -f ide/src-tauri/resources/runtime-manifest.json
+        test -d ide/src-tauri/resources/native/linux-x86_64
 
     - name: Set Studio Version
       working-directory: ide
@@ -270,6 +297,7 @@ jobs:
         deb_contents="$(dpkg-deb -c "${debs[0]}")"
         grep -q 'runtime/en/interpreter/swalang' <<<"$deb_contents"
         grep -q 'maktaba_sanifu' <<<"$deb_contents"
+        grep -q 'native/linux-x86_64/.*\.so' <<<"$deb_contents"
         chmod +x "${appimages[0]}"
         rm -rf "$RUNNER_TEMP/squashfs-root"
         (cd "$RUNNER_TEMP" && "$GITHUB_WORKSPACE/${appimages[0]}" --appimage-extract >/dev/null)
@@ -287,7 +315,7 @@ jobs:
 
   studio-windows:
     name: Build Swalang Studio for Windows
-    needs: [prepare, studio-resources]
+    needs: [prepare, studio-resources, linux-windows]
     runs-on: windows-latest
 
     steps:
@@ -310,9 +338,27 @@ jobs:
         name: studio-resources-windows
         path: ide/src-tauri/resources
 
+    - name: Download Native Libraries
+      uses: actions/download-artifact@v4
+      with:
+        name: native-libs
+        path: native-libs
+
+    - name: Stage Native Libraries
+      shell: bash
+      run: |
+        set -euo pipefail
+        mkdir -p ide/src-tauri/resources/native/windows-x86_64
+        find native-libs/x86_64-windows-gnu \( -type f -o -type l \) \
+          \( -name '*.dll' -o -name '*.so' -o -name '*.dylib' \) \
+          -exec cp -L {} ide/src-tauri/resources/native/windows-x86_64/ \;
+        test -n "$(find ide/src-tauri/resources/native/windows-x86_64 -type f -print -quit)"
+
     - name: Verify Studio Resources
       shell: bash
-      run: test -f ide/src-tauri/resources/runtime-manifest.json
+      run: |
+        test -f ide/src-tauri/resources/runtime-manifest.json
+        test -d ide/src-tauri/resources/native/windows-x86_64
 
     - name: Set Studio Version
       working-directory: ide

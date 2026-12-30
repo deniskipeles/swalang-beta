@@ -1,6 +1,7 @@
 package lsp
 
 import (
+	"reflect"
 	"sort"
 	"strings"
 
@@ -52,6 +53,7 @@ type Symbol struct {
 	Bases          []string
 	InferredType   string
 	InferredClass  *Symbol
+	Module         string
 }
 
 type Occurrence struct {
@@ -250,6 +252,13 @@ func (w *analyzer) walkStatements(stmts []ast.Statement, scope *Scope) {
 }
 
 func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
+	if stmt == nil {
+		return
+	}
+	value := reflect.ValueOf(stmt)
+	if value.Kind() == reflect.Ptr && value.IsNil() {
+		return
+	}
 	switch s := stmt.(type) {
 	case *ast.ExpressionStatement:
 		w.walkExpr(s.Expression, scope)
@@ -347,7 +356,8 @@ func (w *analyzer) walkStatement(stmt ast.Statement, scope *Scope) {
 				name = s.Alias.Value
 				tok = s.Alias.Token
 			}
-			w.define(name, SymbolModule, tok, scope, "module", "")
+			sym := w.define(name, SymbolModule, tok, scope, "module", "")
+			sym.Module = s.Name.Value
 		}
 	case *ast.FromImportStatement:
 		if s.ImportAll {

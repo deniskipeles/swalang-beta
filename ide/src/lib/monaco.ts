@@ -9,6 +9,119 @@ export const LANGUAGE_ID = "swalang";
 
 export const ALL_KEYWORDS: readonly string[] = [...new Set([...EN_KEYWORDS, ...SW_KEYWORDS])].sort();
 
+export interface SwalangSnippet {
+  label: string;
+  detail: string;
+  insertText: string;
+}
+
+/** Snippets offered in both keyword sets. Tabs match the lexer's indent rules. */
+export const SWALANG_SNIPPETS: readonly SwalangSnippet[] = [
+  { label: "def", detail: "function (en)", insertText: "def ${1:name}(${2:args}):\n\t$0" },
+  { label: "fafanua", detail: "function (sw)", insertText: "fafanua ${1:jina}(${2:hoja}):\n\t$0" },
+  {
+    label: "class",
+    detail: "class with constructor (en)",
+    insertText: "class ${1:Name}(${2:object}):\n\tdef __init__(self, ${3:args}):\n\t\t$0",
+  },
+  {
+    label: "ainisha",
+    detail: "class with constructor (sw)",
+    insertText: "ainisha ${1:Jina}(${2:object}):\n\tfafanua __anza__(nafsi, ${3:hoja}):\n\t\t$0",
+  },
+  { label: "if", detail: "if block (en)", insertText: "if ${1:condition}:\n\t$0" },
+  { label: "ikiwa", detail: "if block (sw)", insertText: "ikiwa ${1:sharti}:\n\t$0" },
+  {
+    label: "ifelse",
+    detail: "if/elif/else block (en)",
+    insertText: "if ${1:condition}:\n\t$2\nelif ${3:other}:\n\t$4\nelse:\n\t$0",
+  },
+  {
+    label: "ikiwaingine",
+    detail: "if/elif/else block (sw)",
+    insertText: "ikiwa ${1:sharti}:\n\t$2\nikiwaingine ${3:sharti_engine}:\n\t$4\ningine:\n\t$0",
+  },
+  { label: "for", detail: "for loop (en)", insertText: "for ${1:item} in ${2:items}:\n\t$0" },
+  { label: "kwa", detail: "for loop (sw)", insertText: "kwa ${1:kitu} katika ${2:vitu}:\n\t$0" },
+  { label: "while", detail: "while loop (en)", insertText: "while ${1:condition}:\n\t$0" },
+  { label: "wakati", detail: "while loop (sw)", insertText: "wakati ${1:sharti}:\n\t$0" },
+  {
+    label: "try",
+    detail: "try/except/finally (en)",
+    insertText: "try:\n\t$1\nexcept ${2:Exception} as ${3:error}:\n\t$4\nfinally:\n\t$0",
+  },
+  {
+    label: "jaribu",
+    detail: "try/except/finally (sw)",
+    insertText: "jaribu:\n\t$1\nisipokuwa ${2:Isipokuwa} kama ${3:kosa}:\n\t$4\nmwishowe:\n\t$0",
+  },
+  {
+    label: "with",
+    detail: "context manager (en)",
+    insertText: "with ${1:open(path, \"r\")} as ${2:handle}:\n\t$0",
+  },
+  {
+    label: "pamoja",
+    detail: "context manager (sw)",
+    insertText: "pamoja ${1:fungua(njia, \"r\")} kama ${2:faili}:\n\t$0",
+  },
+  {
+    label: "import",
+    detail: "import module (en)",
+    insertText: "import ${1:module}",
+  },
+  {
+    label: "leta",
+    detail: "import module (sw)",
+    insertText: "leta ${1:moduli}",
+  },
+  {
+    label: "fromimport",
+    detail: "from module import name (en)",
+    insertText: "from ${1:module} import ${2:name}",
+  },
+  {
+    label: "kutoka",
+    detail: "from module import name (sw)",
+    insertText: "kutoka ${1:moduli} leta ${2:jina}",
+  },
+  {
+    label: "main",
+    detail: "main guard (en)",
+    insertText: "if __name__ == \"__main__\":\n\t$0",
+  },
+  {
+    label: "kuu",
+    detail: "main guard (sw)",
+    insertText: "ikiwa __jina__ == \"__kuu__\":\n\t$0",
+  },
+  {
+    label: "comprehension",
+    detail: "list comprehension (en)",
+    insertText: "[${1:item} for ${1:item} in ${2:items} if ${3:condition}]",
+  },
+  {
+    label: "orodha_kompyuta",
+    detail: "list comprehension (sw)",
+    insertText: "[${1:kitu} kwa ${1:kitu} katika ${2:vitu} ikiwa ${3:sharti}]",
+  },
+  {
+    label: "async",
+    detail: "async function (en)",
+    insertText: "async def ${1:name}(${2:args}):\n\t$0",
+  },
+  {
+    label: "sambamba",
+    detail: "async function (sw)",
+    insertText: "sambamba fafanua ${1:jina}(${2:hoja}):\n\t$0",
+  },
+  {
+    label: "docstring",
+    detail: "function/class docstring",
+    insertText: "\"\"\"${1:Summary.}\"\"\"\n$0",
+  },
+];
+
 let configured = false;
 
 export function setupMonaco(): void {
@@ -21,7 +134,7 @@ export function setupMonaco(): void {
 
   monaco.languages.register({
     id: LANGUAGE_ID,
-    extensions: [".py", ".swalang"],
+    extensions: [".py", ".sw", ".swa", ".swalang"],
     aliases: ["Swalang", "swalang"],
   });
   monaco.languages.setLanguageConfiguration(LANGUAGE_ID, {
@@ -202,38 +315,7 @@ function registerCompletions(): void {
         insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
         range,
       }));
-      const snippets = [
-        {
-          label: "def",
-          detail: "function (en)",
-          insertText: "def ${1:name}(${2:args}):\n\t$0",
-        },
-        {
-          label: "fafanua",
-          detail: "function (sw)",
-          insertText: "fafanua ${1:jina}(${2:hoja}):\n\t$0",
-        },
-        {
-          label: "class",
-          detail: "class (en)",
-          insertText: "class ${1:Name}(${2:object}):\n\tdef __init__(self, ${3:args}):\n\t\t$0",
-        },
-        {
-          label: "ainisha",
-          detail: "class (sw)",
-          insertText: "ainisha ${1:Jina}(${2:object}):\n\tfafanua __init__(self, ${3:hoja}):\n\t\t$0",
-        },
-        {
-          label: "if",
-          detail: "if block (en)",
-          insertText: "if ${1:condition}:\n\t$0",
-        },
-        {
-          label: "ikiwa",
-          detail: "if block (sw)",
-          insertText: "ikiwa ${1:sharti}:\n\t$0",
-        },
-      ].map((snippet) => ({
+      const snippets = SWALANG_SNIPPETS.map((snippet) => ({
         ...snippet,
         kind: monaco.languages.CompletionItemKind.Snippet,
         insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,

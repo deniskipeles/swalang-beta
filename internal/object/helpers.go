@@ -496,11 +496,9 @@ func CompareObjects(op string, left, right Object, ctx ExecutionContext) Object 
 				// defined in its Swalang class.
 				result = ApplyBoundMethod(ctx, boundMeth, []Object{right}, NoToken)
 			} else {
-				// The attribute was found but isn't a callable method as expected.
-				// Python might raise a TypeError here, or it might mean __eq__ is a value (unlikely for std dunders).
-				// For simplicity, let's assume it's an error or fall through.
-				// For now, let's assume it implies NotImplemented for comparison path.
-				result = NOT_IMPLEMENTED
+				// VM closures are bound at attribute lookup time and are not
+				// object.BoundMethod values, so let the context call them.
+				result = ctx.Execute(methodObj, right)
 			}
 
 			if result != nil && result != NOT_IMPLEMENTED {
@@ -542,7 +540,7 @@ func CompareObjects(op string, left, right Object, ctx ExecutionContext) Object 
 				} else if boundMeth, isBound := methodObj.(*BoundMethod); isBound {
 					result = ApplyBoundMethod(ctx, boundMeth, []Object{left}, NoToken)
 				} else {
-					result = NOT_IMPLEMENTED
+					result = ctx.Execute(methodObj, left)
 				}
 
 				if result != nil && result != NOT_IMPLEMENTED {

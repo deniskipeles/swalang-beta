@@ -272,7 +272,7 @@ func init() {
 	AssertionErrorClass = CreateExceptionClass(constants.AssertionError, ExceptionClass)
 
 	ImportErrorClass = CreateExceptionClass(constants.ImportError, ExceptionClass)
-	ModuleNotFoundErrorClass = CreateExceptionClass(constants.ModuleNotFoundError, ExceptionClass)
+	ModuleNotFoundErrorClass = CreateExceptionClass(constants.ModuleNotFoundError, ImportErrorClass)
 	ModuleImportErrorClass = CreateExceptionClass(constants.ModuleImportError, ExceptionClass)
 	OSErrorClass = CreateExceptionClass(constants.OSError, ExceptionClass)
 	NotImplementedErrorClass = CreateExceptionClass(constants.NotImplementedError, ExceptionClass)
@@ -300,8 +300,7 @@ func init() {
 
 	// Internal Error
 	InternalErrorClass = CreateExceptionClass(constants.InternalError, ExceptionClass)
-	// StopIteration is special, inherits directly from BaseException in Python 3
-	StopIterationClass = CreateExceptionClass(constants.StopIteration, BaseExceptionClass)
+	StopIterationClass = CreateExceptionClass(constants.StopIteration, ExceptionClass)
 
 	// Populate the lookup map
 	BuiltinExceptionClasses[BaseExceptionClass.Name] = BaseExceptionClass
